@@ -3,6 +3,7 @@
   stdenvNoCC,
   fetchurl,
   undmg,
+  makeWrapper,
 }:
 stdenvNoCC.mkDerivation (final: {
   pname = "blender-bin";
@@ -15,13 +16,20 @@ stdenvNoCC.mkDerivation (final: {
     ];
     hash = "sha256-BgM/i1eofcKc2TrQBGy5uKq/3MfwNBS/MdZSZw2nKI8=";
   };
-  nativeBuildInputs = [undmg];
+  nativeBuildInputs = [undmg makeWrapper];
   sourceRoot = ".";
   dontFixup = true;
   installPhase = ''
     mkdir -p "$out/Applications" "$out/bin"
     cp -R Blender.app "$out/Applications/"
-    ln -s "$out/Applications/Blender.app/Contents/MacOS/Blender" "$out/bin/blender"
+    app="$out/Applications/Blender.app/Contents"
+    resources="$app/Resources/${lib.versions.majorMinor final.version}"
+    test -d "$resources/python"
+    makeWrapper "$app/MacOS/Blender" "$out/bin/blender" \
+      --unset PYTHONPATH \
+      --set BLENDER_SYSTEM_PYTHON "$resources/python" \
+      --set BLENDER_SYSTEM_DATAFILES "$resources/datafiles" \
+      --set BLENDER_SYSTEM_SCRIPTS "$resources/scripts"
   '';
   meta = {
     description = "Official Apple Silicon distribution of Blender";
