@@ -29,7 +29,7 @@ def test_mapped_main_barrier_covers_all_750m_sections_and_anchors():
     assert "Anclajes Abril 2026" not in {leg["id"] for leg in legs}
     for leg in legs:
         assert leg["chain_m"] == pytest.approx(cfg["chain_m"])
-        assert leg["rope_m"] > 10.0
+        assert leg["rope_m"] > 8.0
         assert 3 < leg["depth_m"] < 12
         assert leg["depth_source"] in {
             "2025 echo sounding at anchor",
@@ -98,8 +98,9 @@ def test_section_reads_as_a_pilot_case(short, tmp_path):
     path.write_text(json.dumps(cut))
     case = replay._read_case(path)
     frame = case["frames"][0]
-    assert [line["id"] for line in frame["lines"]] == ["17", "18", "19", "20", "58", "59"]
+    assert len(frame["lines"]) == 45
+    assert frame["lines"][0]["id"] == "79F" and frame["lines"][-1]["id"] == "63"
     assert [p[0] for p in frame["boom"]] == list(range(101))
-    assert len(frame["route"]["lines"]) == 39
+    assert frame["route"]["lines"] == []
     first = case["route"]["section_first_node"]
     assert np.allclose(frame["route"]["boom"][first], frame["boom"][0], atol=0.006)

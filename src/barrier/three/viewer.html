@@ -796,7 +796,8 @@
       }
       #anchors,
       #places,
-      #dipLabel {
+      #dipLabel,
+      #leg-tension {
         pointer-events: none;
         position: absolute;
       }
@@ -993,6 +994,30 @@
         font-size: 12px;
         transform: translate(-50%, -145%);
         white-space: nowrap;
+      }
+      #leg-tension {
+        padding: 7px 10px;
+        font-size: 11.5px;
+        line-height: 1.35;
+        transform: translate(-50%, -130%);
+        white-space: nowrap;
+        z-index: 3;
+      }
+      #leg-tension b {
+        display: block;
+        color: var(--sea);
+        font-size: 12px;
+        font-weight: 650;
+        margin-bottom: 2px;
+      }
+      #leg-tension span {
+        display: block;
+        color: #effafd;
+      }
+      #leg-tension small {
+        display: block;
+        color: var(--dim);
+        font-size: 10.5px;
       }
       .metric {
         width: 100%;
@@ -1703,6 +1728,7 @@
           <small id="probe-source"></small>
         </div>
         <div id="dipLabel" class="hud" hidden></div>
+        <div id="leg-tension" class="hud" aria-live="polite" hidden></div>
         <div id="pins" aria-hidden="true">
           <div class="pin" id="top-pin"><i></i><b>Upper eye</b></div>
           <div class="pin" id="foot-pin"><i></i><b>Lower eye</b></div>
@@ -2156,11 +2182,13 @@
       <p>
         The <b>100 m reach</b> uses uniform depth. The drawn bed is levelled to
         that depth around the rig and follows the survey elsewhere. A
-        <b>Whole barrier</b> case moves all 750 m of the mapped main barrier
-        (excluding the northern extension) on the April 2026 anchor coordinates
-        resting on the surveyed bed, with fixed 10 m chains and rope lengths
-        adjusted per leg to keep sections aligned, and shows its middle 100 m in
-        detail. Shoreward current is positive. The net follows the waves unless
+        <b>Whole barrier</b> case moves all 750 m of the main barrier
+        (excluding the northern extension) on a smooth, slightly offshore-convex
+        alignment with 100 kN longitudinal pretension so each 25 m section pulls
+        straight, anchored on all 45 April 2026 map coordinates with fixed 10 m
+        chains and stretch-adjusted ropes. Every mooring along the full 750 m
+        barrier can be selected, plotted and inspected. Shoreward current is
+        positive. The net follows the waves unless
         the case allows free heave. The water uses the saved wave phases, with
         fine ripples added for appearance. Floating sargassum is illustrative.
       </p>

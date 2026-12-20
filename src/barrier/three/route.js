@@ -10,7 +10,7 @@ function createRoute(scene, run) {
   const first = run.frames[0].route;
   const nodes = first.boom.length;
   const legs = first.lines.length;
-  const along = first.lines[0].nodes.length;
+  const along = legs ? first.lines[0].nodes.length : 0;
   const outside = (i) => i < start || i >= end;
   const root = new T.Group();
   root.name = "Whole barrier";
@@ -58,33 +58,43 @@ function createRoute(scene, run) {
     new T.MeshStandardMaterial({ color: 0xf2600f, roughness: 0.55 }),
     posts.length,
   );
-  const buoys = new T.InstancedMesh(
-    new T.SphereGeometry(rig.float_diameter_m / 2, 14, 10),
-    new T.MeshStandardMaterial({ color: 0xf2600f, roughness: 0.5 }),
-    legs,
-  );
   const squash = (2 * rig.float_height_m) / rig.float_diameter_m;
-
-  const reach = new T.BufferGeometry();
-  const rope = new Float32Array(legs * (along - 1) * 6);
-  const shade = new Float32Array(rope.length);
   const grey = new T.Color(0x50505a),
     tan = new T.Color(0xaf9567),
     load = new T.Color();
-  reach.setAttribute("position", new T.BufferAttribute(rope, 3));
-  reach.setAttribute("color", new T.BufferAttribute(shade, 3));
-  const lines = new T.LineSegments(
-    reach,
-    new T.LineBasicMaterial({ vertexColors: true }),
-  );
-  const ties = new T.BufferGeometry();
-  const tie = new Float32Array(legs * 12);
-  ties.setAttribute("position", new T.BufferAttribute(tie, 3));
-  const bridles = new T.LineSegments(
-    ties,
-    new T.LineBasicMaterial({ color: 0xfe711b }),
-  );
+  let buoys = null,
+    reach = null,
+    rope = null,
+    shade = null,
+    lines = null,
+    ties = null,
+    tie = null,
+    bridles = null;
+  if (legs) {
+    buoys = new T.InstancedMesh(
+      new T.SphereGeometry(rig.float_diameter_m / 2, 14, 10),
+      new T.MeshStandardMaterial({ color: 0xf2600f, roughness: 0.5 }),
+      legs,
+    );
+    reach = new T.BufferGeometry();
+    rope = new Float32Array(legs * (along - 1) * 6);
+    shade = new Float32Array(rope.length);
+    reach.setAttribute("position", new T.BufferAttribute(rope, 3));
+    reach.setAttribute("color", new T.BufferAttribute(shade, 3));
+    lines = new T.LineSegments(
+      reach,
+      new T.LineBasicMaterial({ vertexColors: true }),
+    );
+    ties = new T.BufferGeometry();
+    tie = new Float32Array(legs * 12);
+    ties.setAttribute("position", new T.BufferAttribute(tie, 3));
+    bridles = new T.LineSegments(
+      ties,
+      new T.LineBasicMaterial({ color: 0xfe711b }),
+    );
+  }
   for (const part of [screen, top, floats, buoys, lines, bridles]) {
+    if (!part) continue;
     part.frustumCulled = false;
     root.add(part);
   }
@@ -118,42 +128,44 @@ function createRoute(scene, run) {
       );
     });
     floats.instanceMatrix.needsUpdate = true;
-    state.lines.forEach((leg, k) => {
-      const [x, y, z] = leg.buoy;
-      buoys.setMatrixAt(
-        k,
-        matrix.makeScale(1, squash, 1).setPosition(x, z, -y),
-      );
-      const share = gauge?.leg(leg);
-      if (share != null) load.setHex(gauge.color(share));
-      for (let j = 0; j < along - 1; j++) {
-        const at = (k * (along - 1) + j) * 6;
-        put(rope, at, leg.nodes[j]);
-        put(rope, at + 3, leg.nodes[j + 1]);
-        // Thinned nodes: the chain ends a third of the way up each leg.
-        const c = share != null ? load : j < (along - 1) / 3 ? grey : tan;
-        c.toArray(shade, at);
-        c.toArray(shade, at + 3);
-      }
-      const head = leg.post;
-      put(tie, k * 12, head);
-      put(tie, k * 12 + 3, leg.buoy, rig.eye_above_center_m);
-      put(tie, k * 12 + 6, head, -spec.freeboard_m - spec.draft_m);
-      put(tie, k * 12 + 9, leg.buoy, -rig.eye_below_center_m);
-    });
-    buoys.instanceMatrix.needsUpdate = true;
-    reach.getAttribute("position").needsUpdate = true;
-    reach.getAttribute("color").needsUpdate = true;
+    if (legs) {
+      state.lines.forEach((leg, k) => {
+        const [x, y, z] = leg.buoy;
+        buoys.setMatrixAt(
+          k,
+          matrix.makeScale(1, squash, 1).setPosition(x, z, -y),
+        );
+        const share = gauge?.leg(leg);
+        if (share != null) load.setHex(gauge.color(share));
+        for (let j = 0; j < along - 1; j++) {
+          const at = (k * (along - 1) + j) * 6;
+          put(rope, at, leg.nodes[j]);
+          put(rope, at + 3, leg.nodes[j + 1]);
+          // Thinned nodes: the chain ends a third of the way up each leg.
+          const c = share != null ? load : j < (along - 1) / 3 ? grey : tan;
+          c.toArray(shade, at);
+          c.toArray(shade, at + 3);
+        }
+        const head = leg.post;
+        put(tie, k * 12, head);
+        put(tie, k * 12 + 3, leg.buoy, rig.eye_above_center_m);
+        put(tie, k * 12 + 6, head, -spec.freeboard_m - spec.draft_m);
+        put(tie, k * 12 + 9, leg.buoy, -rig.eye_below_center_m);
+      });
+      buoys.instanceMatrix.needsUpdate = true;
+      reach.getAttribute("position").needsUpdate = true;
+      reach.getAttribute("color").needsUpdate = true;
+      ties.getAttribute("position").needsUpdate = true;
+      buoys.visible = !solo && !hidden.has("buoys");
+      lines.visible = !solo && !(hidden.has("rope") && hidden.has("chain"));
+      bridles.visible = !solo && !(hidden.has("upper") && hidden.has("lower"));
+    }
     top.material.color.setHex(
       gauge?.net == null ? 0xff6a1f : gauge.color(gauge.net),
     );
-    ties.getAttribute("position").needsUpdate = true;
     screen.visible = !hidden.has("net");
     top.visible = !hidden.has("edge");
     floats.visible = !hidden.has("floats");
-    buoys.visible = !solo && !hidden.has("buoys");
-    lines.visible = !solo && !(hidden.has("rope") && hidden.has("chain"));
-    bridles.visible = !solo && !(hidden.has("upper") && hidden.has("lower"));
   }
   function dispose() {
     scene.remove(root);

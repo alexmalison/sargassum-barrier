@@ -456,8 +456,10 @@ function fitReach(target) {
   const up = new THREE.Vector3().crossVectors(dir, side);
   const focal = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
   let distance = 0;
-  for (const x of [0, 100])
-    for (const z of reachSpan)
+  const xs = run.route ? [target.x - 50, target.x + 50] : [0, 100];
+  const zs = run.route ? [target.z - 35, target.z + 35] : reachSpan;
+  for (const x of xs)
+    for (const z of zs)
       for (const y of [-run.depth_m, 3]) {
         const p = new THREE.Vector3(x, y, z).sub(target);
         const depth = p.dot(dir);
@@ -607,8 +609,17 @@ function focus() {
       new THREE.Vector3(0, run.assumptions.freeboard_m, 0),
     );
   if (view === "reach")
-    return new THREE.Vector3(50, -2, (reachSpan[0] + reachSpan[1]) / 2);
-  if (view === "bay") return new THREE.Vector3(50, 0, -150);
+    return run.route
+      ? new THREE.Vector3(
+          leg.bridle_upper[0][0],
+          -2,
+          -leg.bridle_upper[0][1],
+        )
+      : new THREE.Vector3(50, -2, (reachSpan[0] + reachSpan[1]) / 2);
+  if (view === "bay")
+    return run.route
+      ? new THREE.Vector3(10, 0, -20)
+      : new THREE.Vector3(50, 0, -150);
   if (view === "dive")
     return point(leg.bridle_lower[1])
       .lerp(point(leg.bridle_lower[0]), 0.32)
@@ -645,7 +656,13 @@ function setView(next, resetWater = true, measure = false) {
       : new THREE.Vector3(...positions[view]);
   const aspect = camera.aspect;
   if (isInshore(current()) && view === "dive") offset.z *= -1;
-  if (current().bridle_upper[0][0] > 80 && !wide()) offset.x *= -1;
+  if (
+    !wide() &&
+    (run.route
+      ? current().bridle_upper[0][0] > 350
+      : current().bridle_upper[0][0] > 80)
+  )
+    offset.x *= -1;
   if (view !== "reach") offset.multiplyScalar(Math.max(1, 1.27 / aspect));
   camera.position.copy(target).add(offset);
   controls.target.copy(target);
@@ -739,8 +756,11 @@ function paint() {
   el("labels").title = wide() ? "Label moorings" : "Label buoy fittings";
   el("labels").setAttribute("aria-label", el("labels").title);
   const legend = el("anchors");
-  legend.hidden = !labels || view !== "reach" || layers.hidden.has("anchors");
-  // Six buttons collapse onto one spot at bay scale.
+  legend.hidden =
+    !labels ||
+    layers.hidden.has("anchors") ||
+    !(view === "reach" || (run.route && view === "bay" && range < 750));
+  // Buttons collapse onto one spot at full-bay distance.
   if (range > 1200) legend.hidden = true;
   if (!legend.hidden)
     frame.lines.forEach((l, i) => {
@@ -759,6 +779,47 @@ function paint() {
         Math.abs(p.y) > 0.93 ||
         p.z > 1;
     });
+  const callout = el("leg-tension");
+  const showCallout = labels && !measuring && leg;
+  callout.hidden = !showCallout;
+  if (showCallout) {
+    const spot = wide()
+      ? point(leg.buoy_center).lerp(point(leg.anchor_site || leg.nodes[0]), 0.4)
+      : point(leg.buoy_center).add(new THREE.Vector3(0, 0.55, 0));
+    const at = onScreen(spot);
+    callout.hidden = !at.visible;
+    if (at.visible) {
+      const meta = run.route?.legs?.find((item) => item.id === leg.id);
+      const where = meta
+        ? (meta.side === "inshore" ? "Inshore " : "Offshore ") +
+          Math.round(meta.chainage_m) +
+          " m"
+        : (isInshore(leg) ? "Inshore " : "Offshore ") +
+          Math.round(leg.bridle_upper[0][0]) +
+          " m";
+      const padX = 110;
+      const x = clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX));
+      const y = clamp(at.y, 92, Math.max(92, canvas.clientHeight - 28));
+      callout.style.left = x + "px";
+      callout.style.top = y + "px";
+      callout.innerHTML =
+        "<b>" +
+        leg.id +
+        " · " +
+        where +
+        "</b><span>Rope " +
+        kN(leg.tension_N) +
+        " kN · Anchor " +
+        kN(leg.anchor_N) +
+        " kN</span><small>Upper " +
+        kN(leg.bridle_upper_N) +
+        " · Lower " +
+        kN(leg.bridle_lower_N) +
+        " kN" +
+        (meta ? " · Rope " + meta.rope_m + " m" : "") +
+        "</small>";
+    }
+  }
   const measurement = el("dipLabel");
   measurement.hidden = !measuring;
   if (measuring) {
@@ -779,6 +840,14 @@ function paint() {
   const pins = el("pins");
   pins.hidden = !labels || wide() || measuring || layers.hidden.has("hardware");
   if (!pins.hidden) {
+    el("top-pin").querySelector("b").textContent =
+      "Upper eye · " + kN(leg.bridle_upper_N) + " kN";
+    el("foot-pin").querySelector("b").textContent =
+      "Lower eye · " +
+      kN(leg.bridle_lower_N) +
+      " kN · Rope " +
+      kN(leg.tension_N) +
+      " kN";
     const base = point(leg.bridle_upper[0]).project(camera);
     let lastY = -Infinity;
     for (const [id, p] of [
@@ -875,7 +944,7 @@ function placeNames(range) {
       box.append(tag);
     }
   box.firstChild.textContent = run.route
-    ? "Detailed 100 m section"
+    ? "Main barrier · " + Math.round(run.route.length_m) + " m"
     : "Modelled 100 m reach";
   const taken = [];
   for (const tag of box.children) {
@@ -1230,13 +1299,18 @@ async function acceptBarrierCase(id, data) {
       : ids.includes("O3")
         ? "O3"
         : offshore[0]?.id || ids[0];
+    const legMeta = new Map((run.route?.legs || []).map((l) => [l.id, l]));
     for (const l of frame.lines) {
+      const meta = legMeta.get(l.id);
+      const stationM = meta
+        ? Math.round(meta.chainage_m)
+        : l.bridle_upper[0][0];
       const name =
         l.id +
         " · " +
         (isInshore(l) ? "Inshore" : "Offshore") +
         " " +
-        l.bridle_upper[0][0] +
+        stationM +
         " m";
       el("station").add(new Option(name, l.id));
     }

@@ -39,6 +39,35 @@ def barrier_line(marks: list[Mark], *, include_south_section: bool) -> LineStrin
     return LineString([tip, *main.coords])
 
 
+def _smooth_convex_arm(
+    y_end: float, target_length: float, spacing: float, sign_dir: int
+) -> np.ndarray:
+    """Quadratic offshore-convex arc of exact arc length, sampled at integer spacing steps."""
+
+    def arc_length(span: float) -> float:
+        u = np.linspace(0.0, span, 2000)
+        y = y_end * (u / span) ** 2
+        return float(np.hypot(np.diff(u), np.diff(y)).sum())
+
+    lo, hi = target_length * 0.85, target_length
+    for _ in range(44):
+        mid = 0.5 * (lo + hi)
+        if arc_length(mid) < target_length:
+            lo = mid
+        else:
+            hi = mid
+    span = 0.5 * (lo + hi)
+    u = np.linspace(0.0, span, 4000)
+    y = y_end * (u / span) ** 2
+    curve = LineString(np.column_stack((u, y)))
+    count = round(target_length / spacing)
+    distances = np.arange(1, count + 1, dtype=float) * spacing
+    pts = np.array([curve.interpolate(d).coords[0] for d in distances])
+    if sign_dir < 0:
+        return np.column_stack((-pts[::-1, 0], pts[::-1, 1]))
+    return np.column_stack((SECTION_M + pts[:, 0], pts[:, 1]))
+
+
 def course(cfg: dict) -> dict:
     """Evenly spaced nodes on the mapped main route, in the pilot reach's local axes."""
     plan = json.loads(CONFIG.read_text())
@@ -47,6 +76,10 @@ def course(cfg: dict) -> dict:
     line = barrier_line(marks, include_south_section=include_south)
     frame = reach(cfg["spacing_m"])
     spacing = plan["node_spacing_m"]
+    bearing = math.radians(frame["grid_bearing_deg"])
+    axes = np.array(
+        [[math.sin(bearing), math.cos(bearing)], [-math.cos(bearing), math.sin(bearing)]]
+    )
     if include_south:
         origin_chainage = line.project(Point(*frame["origin_utm16n_m"]))
         south_nodes = int(math.floor(origin_chainage / spacing))
@@ -56,11 +89,19 @@ def course(cfg: dict) -> dict:
         half = int(line.length / 2 // spacing)
         chainage = line.length / 2 + spacing * np.arange(-half, half + 1)
     utm = np.array([line.interpolate(c).coords[0] for c in chainage])
-    bearing = math.radians(frame["grid_bearing_deg"])
-    axes = np.array(
-        [[math.sin(bearing), math.cos(bearing)], [-math.cos(bearing), math.sin(bearing)]]
-    )
     rest = (utm - frame["origin_utm16n_m"]) @ axes.T
+    if include_south and plan.get("smooth_convex"):
+        mid_count = round(SECTION_M / spacing)
+        north_len = (len(rest) - 1 - south_nodes - mid_count) * spacing
+        south_pts = _smooth_convex_arm(float(rest[0, 1]), south_nodes * spacing, spacing, -1)
+        mid_pts = np.column_stack(
+            (np.arange(mid_count + 1, dtype=float) * spacing, np.zeros(mid_count + 1))
+        )
+        north_pts = _smooth_convex_arm(float(rest[-1, 1]), north_len, spacing, +1)
+        rest = np.vstack([south_pts, mid_pts, north_pts])
+        chainage = np.arange(len(rest), dtype=float) * spacing
+        utm = frame["origin_utm16n_m"] + rest @ axes
+        line = LineString(utm)
     tangent = np.gradient(rest, axis=0)
     tangent /= np.linalg.norm(tangent, axis=1)[:, None]
     normal = np.column_stack((-tangent[:, 1], tangent[:, 0]))
@@ -181,13 +222,22 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
 
     target_surge = float(plan.get("target_surge_m", 6.0))
     reach_m, eye_z = lower_eye(cfg)
+    ea_rope = float(cfg["rope"]["ea_N"])
     for leg in legs:
         px, py = rest[leg["node"]]
         ax, ay = leg["anchor"]
         sign = leg["sign"]
         ey = py - sign * target_surge + sign * reach_m
+        dy = abs(ey - ay)
         slant = math.hypot(math.hypot(px - ax, ey - ay), leg["depth_m"] + eye_z)
-        rope = round(slant - leg["chain_m"], 2)
+        rope = slant - leg["chain_m"]
+        if leg["side"] == "offshore":
+            # Compensate elastic rope stretch at nominal Case 1 working drag so every joint aligns.
+            end = leg["node"] in (0, len(rest) - 1)
+            fy = 8000.0 if end else 16000.0
+            t_est = fy * slant / max(dy, 1.0)
+            rope -= t_est * rope / ea_rope
+        rope = round(rope, 2)
         if rope <= 0:
             raise ValueError(f"Anchor {leg['id']} is too close to fit a {leg['chain_m']} m chain")
         leg["rope_m"] = rope
@@ -448,14 +498,19 @@ class Buoys(Bridles):
 
 
 def chords(
-    place: np.ndarray, speed: np.ndarray, rest: np.ndarray, net: dict
+    place: np.ndarray,
+    speed: np.ndarray,
+    rest: np.ndarray,
+    net: dict,
+    pretension_N: float = 0.0,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Elastic, tension-only chords with axial dashpots between 3D post positions."""
+    """Elastic, tension-only chords with axial dashpots and optional longitudinal pretension."""
     span = np.diff(place, axis=0)
     length = np.linalg.norm(span, axis=1)
     rate = (span * np.diff(speed, axis=0)).sum(axis=1) / length
     tension = np.maximum(
-        0.0, (net["combined_ea_N"] * (length - rest) + net["damping_Ns"] * rate) / rest
+        0.0,
+        pretension_N + (net["combined_ea_N"] * (length - rest) + net["damping_Ns"] * rate) / rest,
     )
     pull = (tension / length)[:, None] * span
     force = np.zeros_like(place)
@@ -504,7 +559,11 @@ def simulate(
     amplitude, orbital = (np.concatenate(v) for v in zip(kinematics(depth), kinematics(leg_depth)))
     # Current, wind and waves all travel along the shoreward axis. Cross-flow on an oblique screen.
     cross = normal[:, 1]
-    chord_rest = np.linalg.norm(np.diff(rest, axis=0), axis=1)
+    span_rest = np.diff(rest, axis=0)
+    chord_rest = np.linalg.norm(span_rest, axis=1)
+    pretension = float(path["plan"].get("longitudinal_pretension_N", 0.0))
+    end_ty_south = float(span_rest[0, 1] / chord_rest[0])
+    end_ty_north = float(span_rest[-1, 1] / chord_rest[-1])
     width = np.zeros(count)
     width[:-1] += chord_rest / 2
     width[1:] += chord_rest / 2
@@ -557,8 +616,16 @@ def simulate(
             drag *= cross
             place = np.column_stack((rest[:, 0], rest[:, 1] + q, z))
             coupling, axial = chords(
-                place, np.column_stack((np.zeros(count), v, vz)), chord_rest, net
+                place,
+                np.column_stack((np.zeros(count), v, vz)),
+                chord_rest,
+                net,
+                pretension_N=ramp * pretension,
             )
+            if pretension:
+                # End tensioners anchor the longitudinal pretension along the barrier end tangents.
+                coupling[0, 1] -= ramp * pretension * end_ty_south
+                coupling[-1, 1] += ramp * pretension * end_ty_north
             if n >= 0:
                 peak_axial = max(peak_axial, float(axial.max()))
                 peak["tension_N"] = np.maximum(peak["tension_N"], moorings.top_tensions())
@@ -633,6 +700,7 @@ def simulate(
             "target_surge_m": path["plan"].get("target_surge_m")
             if path["plan"].get("use_mapped_anchors") and not path["plan"].get("moorings")
             else None,
+            "longitudinal_pretension_N": pretension,
             "length_m": round(float(path["chainage"][-1] - path["chainage"][0]), 3),
             "node_spacing_m": path["plan"]["node_spacing_m"],
             "first_chainage_m": round(float(path["chainage"][0]), 3),
@@ -674,9 +742,9 @@ def annotate(rig: Buoys, cfg: dict, lines: list[dict], boom: np.ndarray, surface
 
 
 def section(result: dict, first: int | None = None) -> dict:
-    """Cut the detailed 100 m stretch (local x = 0..100 m) for the Blender-rigged viewer.
+    """Package the full barrier with its 100 m Blender-rigged stretch and all monitored moorings.
 
-    The stretch keeps the pilot's whole-metre stations. Every other leg is thinned for drawing.
+    Every leg stays fully inspectable in ``frame['lines']`` with no 100 m monitoring restriction.
     """
     plan = result["route"]
     nodes = round(SECTION_M / plan["node_spacing_m"])
@@ -686,15 +754,15 @@ def section(result: dict, first: int | None = None) -> dict:
     wanted = [(first + nodes * j // 4, "offshore") for j in range(5)]
     wanted.append((first + nodes // 2, "inshore"))
     index = {(leg["node"], leg["side"]): i for i, leg in enumerate(plan["legs"])}
-    if not plan.get("mapped_anchors") and all(key in index for key in wanted):
+    pilot_layout = not plan.get("mapped_anchors") and all(key in index for key in wanted)
+    if pilot_layout:
         chosen = [index[key] for key in wanted]
         names = ("O1", "O2", "O3", "O4", "O5", "I1")
+        others = [i for i in range(len(plan["legs"])) if i not in chosen]
     else:
-        chosen = [i for i, leg in enumerate(plan["legs"]) if first <= leg["node"] <= first + nodes]
-        if not chosen:
-            raise ValueError("This stretch contains no mooring legs")
-        names = tuple(plan["legs"][i]["id"] for i in chosen)
-    others = [i for i in range(len(plan["legs"])) if i not in chosen]
+        chosen = list(range(len(plan["legs"])))
+        names = tuple(leg["id"] for leg in plan["legs"])
+        others = []
     stations = np.arange(nodes + 1) * plan["node_spacing_m"]
     frames = []
     for frame in result["frames"]:
@@ -703,13 +771,17 @@ def section(result: dict, first: int | None = None) -> dict:
         if np.abs(cut[:, 0] - stations).max() > 0.005:
             raise ValueError("This stretch is not aligned with the viewer's stations")
         cut[:, 0] = stations
+        boom_out = boom.copy()
+        boom_out[first : first + nodes + 1, 0] = stations
         lines = []
         for i, name in zip(chosen, names, strict=True):
-            line = {**frame["lines"][i], "id": name, "side": plan["legs"][i]["side"]}
-            for key in ("bridle_upper", "bridle_lower"):
-                post, fitting = line[key]
-                at = float(stations[plan["legs"][i]["node"] - first])
-                line[key] = [[at, *post[1:]], fitting]
+            leg = plan["legs"][i]
+            line = {**frame["lines"][i], "id": name, "side": leg["side"]}
+            if first <= leg["node"] <= first + nodes:
+                at = float(stations[leg["node"] - first])
+                for key in ("bridle_upper", "bridle_lower"):
+                    post, fitting = line[key]
+                    line[key] = [[at, *post[1:]], fitting]
             lines.append(line)
         frames.append(
             {
@@ -717,7 +789,7 @@ def section(result: dict, first: int | None = None) -> dict:
                 "boom": cut.tolist(),
                 "lines": lines,
                 "route": {
-                    "boom": boom.round(2).tolist(),
+                    "boom": boom_out.round(3).tolist(),
                     "lines": [
                         {
                             "nodes": np.round(frame["lines"][i]["nodes"][::3], 2).tolist(),

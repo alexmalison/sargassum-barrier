@@ -115,7 +115,10 @@ def _check_case(case: dict, path: Path) -> dict:
             boom = frame.get("boom")
             if not isinstance(boom, list) or not boom or not all(map(_point, boom)):
                 raise ValueError(f"{path}: invalid net post geometry at {frame['t_s']} s")
-            posts = {point[0]: point for point in boom}
+            route_boom = frame.get("route", {}).get("boom")
+            if isinstance(route_boom, list) and route_boom and all(map(_point, route_boom)):
+                posts.update({point[0]: point for point in route_boom})
+            posts.update({point[0]: point for point in boom})
         for line in frame["lines"]:
             if not isinstance(line.get("nodes"), list) or not all(map(_point, line["nodes"])):
                 raise ValueError(f"{path}: invalid mooring nodes on {line['id']}")
