@@ -1,0 +1,10 @@
+{
+  "height_m": 2.0,
+  "period_s": 5.0,
+  "depth_m": 7.1,
+  "wavelength_m": 33.8228,
+  "group_velocity_mps": 4.6649,
+  "regular_flux_kW_m": 23.453,
+  "reported_flux_kW_m": 5.0,
+  "note": "Regular wave in still water. Significant height and peak period alone cannot identify a spectrum or its energy flux. Reported power is not added to drag."
+}

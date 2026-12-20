@@ -1,0 +1,21 @@
+{
+  "description": "Uncalibrated 100 m interior test reach. Offsets and station assignments are idealized. No field GPS ID is assigned to a mooring.",
+  "spacing_m": 25,
+  "horizontal_offset_m": 20,
+  "rope_m": 25,
+  "chain_m": 10,
+  "chain": {"diameter_m": 0.022, "mass_kg_m": 3.0, "ea_N": 20000000, "damping_ratio": 0.8, "elements": 5},
+  "rope": {"diameter_m": 0.022, "mass_kg_m": 0.42, "ea_N": 900000, "damping_ratio": 0.8, "elements": 10},
+  "junction_mass_kg": 2.0,
+  "net": {"combined_ea_N": 1400000, "damping_Ns": 12000, "inertia_kg_m": 65, "clean_cd": 0.25, "blocked_cd": 1.1, "air_cd": 0.25},
+  "seawater_kg_m3": 1025.0,
+  "air_kg_m3": 1.225,
+  "g_m_s2": 9.81,
+  "cases": {
+    "case1": {"title": "Case 1"},
+    "calm": {"title": "Light weather", "height_m": 0.5, "period_s": 5.0, "current_mps": 0.2, "wind_mps": 5.0},
+    "clean": {"title": "Clean mesh", "blocked_fraction": 0.0},
+    "blocked": {"title": "Heavy blockage", "blocked_fraction": 0.6},
+    "shorter": {"title": "Shorter moorings", "rope_m": 24.0}
+  }
+}

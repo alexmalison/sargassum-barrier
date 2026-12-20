@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half Moon Bay • Mooring replay</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #fffaf0;
+  --muted: #a3bfd1;
+  --sea: #6febd7;
+  --sun: #ffca6c;
+  --line: #23415a;
+  --panel: #06243d;
+  --control: #0f354f;
+  --bay: #001a30;
+  font: 15px/1.4 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #001427;
+  color: var(--ink);
+}
+* {box-sizing: border-box}
+body, h1, h2, p {margin: 0}
+button, select, input {font: inherit; color: inherit; cursor: pointer; touch-action: manipulation}
+button, select {background: var(--control); border: 0; border-radius: 7px; padding: 0 12px; min-height: 36px}
+button {display: inline-flex; align-items: center; justify-content: center; gap: 7px}
+button:hover, select:hover {background: #1b4863}
+:focus-visible {outline: 2px solid var(--sun); outline-offset: 2px}
+svg {width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; flex: none}
+main {width: min(1340px, 95%); margin: auto; padding: clamp(16px, 2.7vw, 36px) 0 26px}
+header, .toolbar, .legend, .timeline, .chart-heading, .conditions, .case {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header, .toolbar, .legend {justify-content: space-between}
+header {margin: 0 0 17px}
+h1 {font-size: clamp(24px, 2.8vw, 36px); font-weight: 625; letter-spacing: -.035em; line-height: 1.2}
+h1 span {font-weight: 355; color: var(--sea); margin-left: .27em}
+header p {color: var(--muted); font-size: 14px; margin-top: 6px}
+.case {font-size: 14px; gap: 9px; color: var(--muted)}
+.case select {width: clamp(155px, 22vw, 300px); color: var(--ink); font-weight: 590; min-height: 40px}
+.conditions {justify-content: space-between; flex-wrap: wrap; gap: 6px 15px; color: var(--muted); font-size: 14px; padding: 10px 0 14px; border-top: 1px solid var(--line)}
+.conditions b {color: var(--ink); font-weight: 600; white-space: nowrap; margin-left: 3px}
+#workspace {background: var(--bay); border-radius: 12px; overflow: hidden}
+.model {display: grid; grid-template-columns: minmax(0,1fr) clamp(255px, 26%, 332px)}
+.stage {position: relative; min-width: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at center, #093552, var(--bay) 76%)}
+.toolbar {padding: 14px 16px 0; gap: 8px}
+.toolbar small {color: var(--muted)}
+.group {display: flex; gap: 2px}
+.group button {border-radius: 2px; font-size: 13px; font-weight: 550}
+.group button:first-child {border-radius: 8px 2px 2px 8px}
+.group button:last-child {border-radius: 2px 8px 8px 2px}
+.group [aria-pressed="true"] {background: #215771; color: #fff}
+.group [aria-pressed="true"]::after {content: ""; position: absolute; bottom: 2px; border-bottom: 2px solid var(--sea); width: 18px}
+.group [aria-pressed] {position: relative}
+.zoom button {padding: 0 10px}
+.viewport {position: relative; flex: 1 0 auto; aspect-ratio: 2.25; width: 100%; min-height: 245px}
+canvas {display: block; width: 100%; height: 100%}
+#scene {position: absolute; inset: 0; touch-action: none; cursor: grab}
+#scene:active {cursor: grabbing}
+.legend {padding: 3px 18px 14px; font-size: 13px; color: var(--muted)}
+.legend span {display: inline-flex; align-items: center; gap: 6px}
+.legend svg {width: 26px}
+.legend .scale {margin-left: auto; gap: 7px}
+.ramp {display: inline-block; height: 6px; width: clamp(55px, 8vw, 104px); border-radius: 3px}
+.loads {display: flex; flex-direction: column; padding: 17px 16px 13px; background: var(--panel)}
+h2 {font-size: 17px; font-weight: 600; letter-spacing: -.01em}
+.loads h2 .unit {font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 4px}
+.load-grid {display: grid; grid-template-columns: .85fr 1fr 1fr; gap: 8px; align-items: center; text-align: right; padding: 0 10px}
+.load-grid > :first-child {text-align: left}
+.labels {margin-top: 12px; padding-bottom: 8px; font-size: 13px; color: var(--muted)}
+#stations {display: grid; grid-auto-rows: 1fr; gap: 2px; flex: 1}
+#stations button {position: relative; font-size: 15px; font-weight: 550; background: transparent; min-height: 38px}
+#stations button:hover {background: var(--control)}
+#stations button[aria-pressed="true"] {background: #16455c; box-shadow: inset 3px 0 var(--sea)}
+#stations .tag {display: flex; align-items: center; gap: 9px}
+.tag::before {content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--color)}
+#stations .anchor {color: #c6d9e5}
+.bar {position: absolute; height: 3px; border-radius: 4px; left: 11px; bottom: 3px; background: var(--color); width: calc(100% - 22px); transform-origin: left}
+.station-guide {font-size: 13px; color: var(--muted); margin: 10px 0}
+#case-peak {justify-content: space-between; padding: 9px 10px; color: var(--sea); gap: 4px; font-size: 13px; font-weight: 530}
+#case-peak span {font-weight: 630}
+.timeline {padding: 12px 18px; background: var(--panel); border-top: 1px solid var(--line)}
+#play {background: var(--sea); color: #002d39; width: 41px; height: 41px; padding: 0; border-radius: 50%; flex: none}
+#play:hover {background: #affcea}
+#play svg {fill: currentColor; stroke: none; width: 22px; height: 22px}
+#play[aria-pressed="true"] .start, #play[aria-pressed="false"] .pause {display: none}
+.clock {white-space: nowrap; font-size: 14px; color: var(--muted)}
+#now {color: var(--ink); display: inline-block; min-width: 4.6ch; font-weight: 600; text-align: right}
+#time {min-width: 0; flex: 1; height: 32px; accent-color: var(--sea)}
+#speed {font-size: 14px; padding: 0 7px}
+.chart-heading {margin: 20px 0 8px; flex-wrap: wrap; gap: 10px 22px}
+.traces {display: flex; gap: 18px; font-size: 14px}
+.traces span {white-space: nowrap}
+.traces span::before {display: inline-block; content: ""; width: 20px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--sea)}
+.traces span:last-child::before {border-top: 2px dashed var(--sun)}
+.traces b {font-weight: 600}
+#line-peak {margin-left: auto; font-size: 14px}
+#chart {cursor: crosshair; height: 156px; touch-action: pan-y}
+.reach-stats {display: flex; justify-content: space-evenly; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 13px}
+.reach-stats b {display: inline-block; color: var(--ink); font-size: 14px; font-weight: 600; min-width: 6.6em; text-align: right}
+footer {margin-top: 12px; border-top: 1px solid var(--line); padding-top: 13px; font-size: 14px; color: var(--muted)}
+footer strong {color: var(--ink); font-weight: 550}
+footer p + p {margin-top: 7px}
+details {margin-top: 8px; max-width: 80ch}
+summary {cursor: pointer; color: var(--sea); width: fit-content; padding: 2px 0}
+details p {margin: 8px 0}
+#error {color: var(--sun)}
+[hidden] {display: none}
+@media (min-width: 700px) and (max-height: 900px) {
+  main {padding-top: 14px}
+  header {margin-bottom: 10px}
+  h1 {font-size: 27px}
+  .conditions {padding: 8px 0}
+  .viewport {aspect-ratio: 2.55; max-height: 355px}
+  .loads {padding-top: 12px}
+  .timeline {padding-block: 8px}
+  .chart-heading {margin-top: 12px}
+  #chart {height: 130px}
+}
+@media (max-width: 940px) {
+  main {width: 96%}
+  .model {grid-template-columns: minmax(0, 1fr) 218px}
+  .case {flex-direction: column; gap: 2px; align-items: flex-start}
+  .case select {width: 190px}
+  .conditions {font-size: 13px; gap: 6px 9px}
+  .loads {padding: 12px 9px}
+  .labels {margin-top: 6px; padding-bottom: 4px}
+  .station-guide {margin: 7px 0}
+  #case-peak {font-size: 12px; padding: 8px 6px}
+  .toolbar {padding: 10px 10px 0}
+  .toolbar small {display: none}
+  .legend {padding: 3px 9px 13px; font-size: 12px; gap: 8px}
+  .legend .scale {gap: 5px}
+  .chart-heading {gap: 8px 12px}
+  .chart-heading h2 {font-size: 16px}
+  .traces {font-size: 13px; gap: 12px}
+  #line-peak {font-size: 13px; padding: 0 9px}
+}
+@media (max-width: 699px) {
+  main {width: 100%; padding-top: 14px}
+  header, .conditions, .chart-heading, footer {margin-inline: 13px}
+  header {align-items: stretch; flex-direction: column; gap: 10px; margin-bottom: 10px}
+  header p {font-size: 13px}
+  .case {flex-direction: row; align-items: center; gap: 10px}
+  .case select {flex: 1; min-width: 0; min-height: 36px}
+  .conditions {font-size: 12px; justify-content: flex-start; gap: 4px 16px; padding: 8px 0}
+  .model {display: block}
+  #workspace {border-radius: 0}
+  .viewport {aspect-ratio: 1.85; min-height: 190px}
+  .legend {padding: 2px 11px 10px}
+  .legend svg {width: 20px}
+  .legend span, .legend .scale {gap: 4px}
+  .ramp {width: 38px}
+  .group button {padding: 0 10px}
+  .loads {display: grid; grid-template-columns: 1fr auto; padding: 7px 10px; align-items: center}
+  .loads h2 {font-size: 14px; font-weight: 450}
+  .loads h2 .unit {font-size: 12px}
+  .labels, .station-guide, #stations .anchor {display: none}
+  #case-peak {grid-area: 1 / 2; min-height: 32px; padding: 5px 7px}
+  #stations {grid-area: 2 / 1 / 3 / 3; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 6px}
+  #stations button {display: flex; flex-direction: column; font-size: 14px; gap: 0; padding: 4px 1px 9px}
+  #stations .tag {gap: 4px; color: var(--muted); font-size: 12px}
+  .bar {left: 5px; width: calc(100% - 10px)}
+  .timeline {gap: 8px; padding: 6px 12px 9px; border: none}
+  .clock {font-size: 13px}
+  #speed {font-size: 13px; padding: 0 3px}
+  .chart-heading {margin-top: 10px}
+  .traces {order: 3; width: 100%; gap: 17px}
+  #line-peak {font-size: 12px}
+  #chart {height: 140px}
+  .reach-stats {display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; font-size: 12px}
+  .reach-stats b {display: block; min-width: 0; text-align: center}
+  footer {font-size: 13px}
+}
+@media (max-width: 410px) {
+  h1 {font-size: 21px}
+  .legend {font-size: 11px; gap: 6px}
+  .legend .scale {gap: 3px}
+  .group button {padding: 0 8px; font-size: 12px}
+  .loads h2 {font-size: 12px}
+  .clock .duration, .legend .length {display: none}
+  .chart-heading {gap: 6px}
+  .chart-heading h2 {font-size: 14px}
+  .traces {gap: 12px}
+}
+@media (max-width: 360px) {
+  #stations button {font-size: 12px}
+  .chart-heading {margin-inline: 9px}
+  .traces, .reach-stats {font-size: 11px}
+  #line-peak {font-size: 11px; padding-inline: 6px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Half Moon Bay <span>Mooring replay</span></h1>
+      <p>Illustrative <span id="reach"></span> m reach of sargassum barrier. Assumed stations and uncalibrated loads.</p>
+    </div>
+    <label class="case">Scenario <select id="case"></select></label>
+  </header>
+  <noscript>Enable JavaScript to view the simulation.</noscript>
+  <p id="error" role="alert" hidden></p>
+  <div id="viewer" hidden>
+    <div class="conditions">
+      <span>Depth <b id="depth"></b></span>
+      <span>Wave height <b id="height"></b></span>
+      <span>Period <b id="period"></b></span>
+      <span>Current <b id="current"></b></span>
+      <span>Wind <b id="wind"></b></span>
+      <span>Blocked depth <b id="blockage"></b></span>
+    </div>
+    <section id="workspace" aria-label="Simulation replay">
+      <div class="model">
+        <div class="stage">
+          <div class="toolbar">
+            <div class="group" role="group" aria-label="View">
+              <button data-view="3d" aria-pressed="true">3D</button>
+              <button data-view="plan" aria-pressed="false">Plan</button>
+              <button data-view="profile" aria-pressed="false" title="Cross-section of the selected mooring">Profile</button>
+            </div>
+            <small id="view-help">Drag to rotate</small>
+            <div class="group zoom">
+              <button id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+              <button id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+              <button id="reset" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 1.4 8M3 3v6h6"/></svg></button>
+            </div>
+          </div>
+          <div class="viewport">
+            <canvas id="scene" tabindex="0" aria-label="Mooring geometry. Use arrow keys to rotate, plus or minus to zoom and Home to reset." aria-describedby="view-keys"></canvas>
+          </div>
+          <div class="legend">
+            <span><svg viewBox="0 0 26 12"><path d="M1 6h24" stroke-width="3"/></svg>Rope <b class="length" id="rope"></b></span>
+            <span><svg viewBox="0 0 26 12"><rect x="1" y="3" width="9" height="6" rx="3"/><rect x="16" y="3" width="9" height="6" rx="3"/><path d="M8 6h10"/></svg>Chain <b class="length" id="chain"></b></span>
+            <span class="scale">Boom tension &nbsp;0 <i class="ramp"></i><b id="max-label"></b></span>
+          </div>
+        </div>
+        <div class="loads">
+          <h2><span id="loads-title">Line tensions</span> <span class="unit">kN</span></h2>
+          <div class="labels load-grid" aria-hidden="true"><span>Line</span><span>Boom</span><span>Anchor</span></div>
+          <div id="stations" role="group" aria-label="Select a mooring"></div>
+          <p class="station-guide">O = offshore &nbsp; I = inshore</p>
+          <button id="case-peak" title="Jump to the highest sampled boom tension across all lines">
+            Case peak <span id="peak-case-value"></span>
+            <svg viewBox="0 0 24 24"><path d="m2 18 5-8 3 5 6-11 6 14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="timeline">
+        <button id="play" aria-pressed="false" aria-label="Play" title="Play">
+          <svg viewBox="0 0 24 24"><path class="start" d="M6 3 21 12 6 21Z"/><path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+        </button>
+        <span class="clock"><span id="now"></span><span class="duration"> / <span id="end"></span></span> s</span>
+        <input id="time" type="range" min="0" step="1" value="0" aria-label="Simulation time">
+        <select id="speed" aria-label="Playback speed">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+      </div>
+    </section>
+    <section aria-label="Selected mooring history">
+      <div class="chart-heading">
+        <h2 id="selection"></h2>
+        <div class="traces">
+          <span>Boom <b id="boom-now"></b></span>
+          <span>Anchor <b id="anchor-now"></b></span>
+        </div>
+        <button id="line-peak" title="Jump to this line’s highest sampled boom tension"></button>
+      </div>
+      <canvas id="chart" aria-label="Selected line tension in kilonewtons over time. Seek with the simulation time slider."></canvas>
+    </section>
+    <div class="reach-stats" role="group" aria-label="Entire modeled reach at this sample">
+      <span>Screen drag <b id="drag"></b></span>
+      <span>Max net tension <b id="axial"></b></span>
+      <span>Max offset <b id="surge"></b></span>
+    </div>
+    <footer>
+      <p><strong>Illustrative model only.</strong> The short reach uses assumed anchor positions, a flat bed and a single regular wave. These samples cannot predict site loads or establish safe working limits.</p>
+      <p><strong>Model assumptions.</strong> At the free ends of the reach, O1 and O5 each serve half the width of an interior station. <span id="slack"></span> The wave prescribes the screen’s vertical motion. Only the net receives direct wind and water drag.</p>
+      <details>
+        <summary>Reading the replay and using the controls</summary>
+        <p>O marks an offshore mooring and I an inshore mooring. Choose a line on the scene or in the load table. The chart shows tension at its two ends, measured in kilonewtons. Select a peak to jump to that sample, or drag across the chart to scrub.</p>
+        <p>Color and bar length compare boom-end tension with the largest sampled boom tension in this scenario. The same color runs along each line. Anchor-end tension can differ. Peaks use the exported samples, so faster events between them may be missed.</p>
+        <p id="assumptions"></p>
+        <p>Screen drag combines water and wind loading across the entire reach. Positive is shoreward. Max net tension is the largest combined longitudinal tension along the screen at this instant. Max offset is the largest transverse displacement from the original alignment.</p>
+        <p>The geometry follows the exported boom and MoorDyn nodes at true scale. Line widths, links, mesh, floats and station markers are schematic. The tension-only model can collapse slack segments, so their shape and bed contact are uncertain. Profile projects just the selected line across the barrier.</p>
+        <p id="view-keys">Drag the 3D view to rotate. Use Shift and drag to pan, or drag in plan and profile. With two fingers, pinch to zoom or drag to pan. Focus the scene and use the arrow keys, +, − and Home. The time slider steps through individual samples with the arrow keys.</p>
+      </details>
+    </footer>
+  </div>
+</main>
+<script id="samples" type="application/octet-stream">__REPLAY_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const fmt = n => Number(n.toFixed(2));
+const kN = n => (n / 1000).toFixed(Math.abs(n) < 10 ? 4 : Math.abs(n) < 1000 ? 3 : 2);
+const colors = [[89, 193, 255], [92, 242, 217], [255, 218, 100], [255, 101, 108]];
+function colorAt(f) {
+  const pos = clamp(f, 0, 1) * (colors.length - 1);
+  const i = Math.min(Math.floor(pos), colors.length - 2);
+  const rgb = colors[i].map((v, j) => Math.round(v + (pos - i) * (colors[i + 1][j] - v)));
+  return "rgb(" + rgb.join(",") + ")";
+}
+document.querySelector(".ramp").style.background = "linear-gradient(90deg," +
+  colors.map(c => "rgb(" + c.join(",") + ")").join(",") + ")";
+
+let cases, run, frames, peaks, maximum, station = 0, step = 0;
+let playing = false, lastTick = 0, playTime = 0, animation;
+const wide = matchMedia("(min-width: 700px)");
+const camera = {view: "3d"};
+const scene = $("scene"), chart = $("chart");
+const buttons = [...document.querySelectorAll("[data-view]")];
+let pickTargets = [], plot;
+const origin = () => frames[0].t_s;
+const finish = () => frames.at(-1).t_s;
+const label = i => frames[0].lines[i].id;
+const side = i => frames[0].lines[i].nodes[0][1] < 0 ? "Offshore" : "Inshore";
+
+function nearest(t) {
+  let lo = 0, hi = frames.length - 1;
+  while (hi > lo + 1) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid].t_s > t) hi = mid;
+    else lo = mid;
+  }
+  return t - frames[lo].t_s < frames[hi].t_s - t ? lo : hi;
+}
+
+function setCase(index) {
+  pause();
+  const previousTime = frames?.[step].t_s ?? 0;
+  const previousStation = frames?.[0].lines[station].id;
+  run = cases[index];
+  frames = run.frames;
+  const {wave, assumptions, numerics} = run;
+  const boom = frames[0].boom;
+  $("reach").textContent = fmt(boom.at(-1)[0] - boom[0][0]);
+  $("depth").textContent = fmt(run.depth_m) + " m";
+  $("height").textContent = fmt(2 * wave.amplitude_m) + " m";
+  $("period").textContent = wave.amplitude_m && wave.omega_rad_s ? fmt(2 * Math.PI / wave.omega_rad_s) + " s" : "—";
+  $("current").textContent = fmt(run.current_mps) + " m/s";
+  $("wind").textContent = fmt(run.wind_mps) + " m/s";
+  $("blockage").textContent = fmt(run.blocked_fraction * 100) + "%";
+  $("chain").textContent = assumptions.chain_m + " m";
+  $("rope").textContent = assumptions.rope_m + " m";
+  const leg = assumptions.chain_m + assumptions.rope_m;
+  const chord = Math.hypot(run.depth_m, assumptions.horizontal_offset_m);
+  $("slack").textContent = "Each " + fmt(leg) + " m leg initially spans " + chord.toFixed(1) +
+    " m in a straight line." + (leg > chord ? " That slack allows large offsets." : "");
+  $("assumptions").textContent =
+    "Assumed stations are " + assumptions.spacing_m + " m apart along the barrier, with anchors " +
+    assumptions.horizontal_offset_m + " m to either side of the original alignment. Each leg has " +
+    assumptions.chain_m + " m of chain and " + assumptions.rope_m + " m of rope at rest. " +
+    "The screen extends " + assumptions.freeboard_m + " m above the boom and " +
+    assumptions.draft_m + " m below it. The run shows " + run.fps +
+    " samples per second after " + numerics.warmup_s + " s of warmup.";
+  $("end").textContent = finish().toFixed(2);
+  $("time").max = frames.length - 1;
+  $("stations").replaceChildren();
+  peaks = frames[0].lines.map((line, i) => {
+    const button = document.createElement("button");
+    button.className = "load-grid";
+    button.innerHTML = '<span class="tag"></span><span></span><span class="anchor"></span><i class="bar"></i>';
+    button.firstElementChild.textContent = line.id;
+    button.addEventListener("click", () => select(i));
+    $("stations").append(button);
+    return frames.reduce((best, f, j) => f.lines[i].tension_N >= best.load ?
+      {line: i, index: j, load: f.lines[i].tension_N} : best, {load: -Infinity});
+  });
+  maximum = peaks.reduce((a, b) => b.load > a.load ||
+    (b.load === a.load && label(b.line) > label(a.line)) ? b : a);
+  const tied = peaks.filter(p => p.load === maximum.load).map(p => label(p.line));
+  $("peak-case-value").textContent = tied.join("/") + "  " + kN(maximum.load) + " kN";
+  $("max-label").textContent = kN(maximum.load) + " kN";
+  step = nearest(previousTime);
+  const matched = frames[0].lines.findIndex(l => l.id === previousStation);
+  select(matched >= 0 ? matched : maximum.line);
+}
+
+function select(i) {
+  station = i;
+  const peak = peaks[i];
+  $("selection").textContent = label(i) + " · " + side(i) + " " + fmt(frames[0].lines[i].nodes[0][0]) + " m";
+  $("line-peak").textContent = "Peak " + kN(peak.load) + " kN at " + frames[peak.index].t_s.toFixed(2) + " s";
+  for (const [j, button] of [...$("stations").children].entries()) {
+    button.setAttribute("aria-pressed", String(i === j));
+  }
+  paint();
+}
+
+function paint() {
+  const frame = frames[step];
+  $("time").value = step;
+  $("time").setAttribute("aria-valuetext", frame.t_s.toFixed(2) + " seconds");
+  $("now").textContent = frame.t_s.toFixed(2);
+  frame.lines.forEach((l, i) => {
+    const button = $("stations").children[i];
+    const fraction = l.tension_N / (maximum.load || 1);
+    button.style.setProperty("--color", colorAt(fraction));
+    button.children[1].textContent = kN(l.tension_N);
+    button.children[2].textContent = kN(l.anchor_N);
+    button.lastElementChild.style.transform = "scaleX(" + fraction + ")";
+    button.setAttribute("aria-label", l.id + " " + side(i) + ", boom " + kN(l.tension_N) + " kN, anchor " + kN(l.anchor_N) + " kN");
+  });
+  $("boom-now").textContent = kN(frame.lines[station].tension_N) + " kN";
+  $("anchor-now").textContent = kN(frame.lines[station].anchor_N) + " kN";
+  $("loads-title").textContent = wide.matches ? "Line tensions" : "Boom";
+  $("drag").textContent = (frame.screen_force_N / 1000).toFixed(2) + " kN";
+  $("axial").textContent = (frame.max_net_axial_N / 1000).toFixed(2) + " kN";
+  $("surge").textContent = frame.max_surge_m.toFixed(2) + " m";
+  drawScene();
+  drawChart();
+}
+
+function pause() {
+  playing = false;
+  cancelAnimationFrame(animation);
+  $("play").setAttribute("aria-pressed", "false");
+  $("play").setAttribute("aria-label", "Play");
+  $("play").title = "Play";
+}
+
+function seek(index) {
+  pause();
+  step = index;
+  paint();
+}
+
+function tick(now) {
+  playTime += (now - lastTick) / 1000 * Number($("speed").value);
+  lastTick = now;
+  if (playTime >= finish()) return seek(frames.length - 1);
+  const next = nearest(playTime);
+  if (step !== next) {
+    step = next;
+    paint();
+  }
+  animation = requestAnimationFrame(tick);
+}
+
+$("play").onclick = () => {
+  if (playing) return pause();
+  playing = true;
+  $("play").setAttribute("aria-pressed", "true");
+  $("play").setAttribute("aria-label", "Pause");
+  $("play").title = "Pause";
+  if (step === frames.length - 1) step = 0;
+  playTime = frames[step].t_s;
+  lastTick = performance.now();
+  paint();
+  animation = requestAnimationFrame(tick);
+};
+$("case").onchange = e => setCase(e.target.selectedIndex);
+$("time").oninput = e => seek(Number(e.target.value));
+$("line-peak").onclick = () => seek(peaks[station].index);
+$("case-peak").onclick = () => {
+  pause();
+  step = maximum.index;
+  select(maximum.line);
+};
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+
+function surface(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const ratio = Math.min(3, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+  }
+  const c = canvas.getContext("2d");
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, w, h);
+  c.lineCap = c.lineJoin = "round";
+  c.font = '12px "Segoe UI", system-ui, sans-serif';
+  c.textBaseline = "middle";
+  return {c, w, h};
+}
+
+function path(c, points, stroke, width = 1, fill = null) {
+  c.beginPath();
+  c.moveTo(...points[0]);
+  for (let i = 1; i < points.length; i++) c.lineTo(...points[i]);
+  if (fill) {
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+  }
+  if (stroke) {
+    c.lineWidth = width;
+    c.strokeStyle = stroke;
+    c.stroke();
+  }
+}
+
+function dot(c, p, radius, fill, stroke = null, width = 1) {
+  c.beginPath();
+  c.arc(...p, radius, 0, 2 * Math.PI);
+  c.fillStyle = fill;
+  c.fill();
+  if (stroke) {
+    c.lineWidth = width;
+    c.strokeStyle = stroke;
+    c.stroke();
+  }
+}
+
+function drawChart() {
+  const {c, w, h} = surface(chart);
+  const pair = frames.map(f => f.lines[station]);
+  const limit = Math.max(0.01, peaks[station].load / 1000, ...pair.map(l => l.anchor_N / 1000));
+  const order = 10 ** Math.floor(Math.log10(limit / 3));
+  const gap = [1, 2, 2.5, 5, 10].find(x => x * order * 3 >= limit) * order;
+  const ticksY = [0,1,2,3].map(i => Number((gap * i).toPrecision(4)));
+  const left = Math.max(49, ...ticksY.map(t => 34 + Math.ceil(c.measureText(t).width)));
+  const top = 13, bottom = h - 25, right = w - 21;
+  const X = t => left + (t - origin()) / (finish() - origin()) * (right - left);
+  const Y = k => bottom - (k / (gap * 3)) * (bottom - top);
+  plot = {left, right};
+  c.fillStyle = "#a3bfd1";
+  c.textAlign = "right";
+  c.fillText("kN", 19, top);
+  for (let i = 0; i <= 3; i++) {
+    const y = Y(gap * i);
+    path(c, [[left, y], [right, y]], "#23435b");
+    c.fillText(ticksY[i], left - 6, y);
+  }
+  c.textAlign = "center";
+  const ticks = w >= 750 ? 10 : 5;
+  for (let i = 0; i <= ticks; i++) {
+    const t = origin() + (finish() - origin()) * i / ticks;
+    const x = X(t);
+    path(c, [[x, top], [x, bottom]], "#1b344a");
+    c.fillText(fmt(t) + " s", x, bottom + 15);
+  }
+  const curve = key => pair.map((l,i) => [X(frames[i].t_s), Y(l[key] / 1000)]);
+  const boom = curve("tension_N"), anchor = curve("anchor_N");
+  const shade = c.createLinearGradient(0, top, 0, bottom);
+  shade.addColorStop(0, "#4adac539");
+  shade.addColorStop(1, "#4adac503");
+  path(c, [[left, bottom], ...boom, [right, bottom]], null, 0, shade);
+  path(c, boom, "#6febd7", 2.4);
+  c.setLineDash([5, 5]);
+  path(c, anchor, "#ffca6c", 1.8);
+  c.setLineDash([]);
+  const x = boom[step][0];
+  path(c, [[x, top - 5], [x, bottom]], "#fffaf0", 1.4);
+  dot(c, boom[step], 5.3, "#6febd7", "#001a30", 1.5);
+  dot(c, anchor[step], 3.1, "#ffca6c", "#001a30", 1.4);
+}
+
+function scrub(e) {
+  const x = e.clientX - chart.getBoundingClientRect().left;
+  const f = clamp((x - plot.left) / (plot.right - plot.left), 0, 1);
+  seek(nearest(origin() + f * (finish() - origin())));
+}
+chart.onpointerdown = e => { chart.setPointerCapture(e.pointerId); scrub(e); };
+chart.onpointermove = e => { if (chart.hasPointerCapture(e.pointerId)) scrub(e); };
+
+function cameraFor(w, h) {
+  const top = camera.view === "plan";
+  const profile = camera.view === "profile";
+  const azimuth = profile ? -Math.PI / 2 : top ? 0 : camera.yaw;
+  const pitch = profile ? 0 : top ? Math.PI / 2 : camera.pitch;
+  const C = Math.cos(azimuth), S = Math.sin(azimuth);
+  const P = Math.sin(pitch), Q = Math.cos(pitch);
+  const x0 = frames[0].boom[0][0] - 5, x1 = frames[0].boom.at(-1)[0] + 5;
+  const middle = (x0 + x1) / 2;
+  const y1 = Math.max(run.assumptions.horizontal_offset_m, ...frames.map(f => f.max_surge_m)) + 4;
+  const y0 = -y1;
+  const d = run.depth_m, crest = run.wave.amplitude_m + run.assumptions.freeboard_m;
+  const spanX = (x1 - x0) * Math.abs(C) + (y1 - y0) * Math.abs(S);
+  const spanY = ((x1 - x0) * Math.abs(S) + (y1 - y0) * Math.abs(C)) * P + (d + crest) * Q;
+  const scale = camera.zoom * Math.min((w - 32) / spanX, (h - 42) / spanY);
+  const project = (x, y, z) => [
+    w / 2 + camera.dx + scale * ((x - middle) * C - y * S),
+    h / 2 + camera.dy - scale * (((x - middle) * S + y * C) * P + (z + (d - crest) / 2) * Q)
+  ];
+  return {x0, x1, y0, y1, d, profile, top, scale, project, C, S, P};
+}
+
+function water(c, view, time) {
+  const {x0, x1, y0, y1, d, project: p, C, S, profile, top} = view;
+  const {amplitude_m: a, k_rad_m: k, omega_rad_s: omega} = run.wave;
+  const z = y => a * Math.cos(k * y - omega * time);
+  const rows = Array.from({length: 97}, (_,i) => y0 + (y1 - y0) * i / 96);
+  const outer = x => rows.map(y => p(x, y, z(y)));
+  const bottom = (x, y) => p(x, y, -d);
+  const bed = [bottom(x0, y0), bottom(x1, y0), bottom(x1, y1), bottom(x0, y1)];
+  const bedColor = c.createLinearGradient(...bed[0], ...bed[2]);
+  bedColor.addColorStop(0, "#0c405c");
+  bedColor.addColorStop(0.65, "#14657a");
+  bedColor.addColorStop(1, "#248194");
+  path(c, bed, "#6bc2cf80", 1, bedColor);
+  for (let x = 0; x < x1; x += 5) {
+    path(c, [bottom(x, y0), bottom(x, y1)], x % run.assumptions.spacing_m === 0 ? "#c6f8ff64" : "#c6f8ff28");
+  }
+  for (let y = Math.ceil(y0/5)*5; y <= y1; y += 5) {
+    path(c, [bottom(x0, y), bottom(x1, y)], y % 20 === 0 ? "#c6f8ff64" : "#c6f8ff2c");
+  }
+
+  const nearX = S > 0 ? x0 : x1, nearY = C > 0 ? y0 : y1;
+  if (!top) {
+    const near = [bottom(x0, nearY), bottom(x1, nearY), p(x1,nearY,z(nearY)), p(x0,nearY,z(nearY))];
+    const side = [...outer(nearX), bottom(nearX, y1), bottom(nearX, y0)];
+    const tint = c.createLinearGradient(...bottom(nearX, nearY), ...p(nearX, nearY, 1));
+    tint.addColorStop(0, profile ? "#053857" : "#04618d88");
+    tint.addColorStop(1, profile ? "#118d9f" : "#15bcb79a");
+    if (!profile) path(c, near, "#7bcfe450", 1, "#13799f7d");
+    path(c, side, "#64beda80", 1, tint);
+  }
+
+  if (profile) {
+    path(c, outer(nearX), "#6bf3e4", 2);
+    for (let y = Math.ceil(y0/5)*5; y <= y1; y += 5) {
+      path(c, [bottom(50,y), p(50,y,z(y))], "#bcf8ff26");
+    }
+    c.setLineDash([5, 4]);
+    path(c, [p(50,y0,0), p(50,y1,0)], "#c8f9ff88");
+    c.setLineDash([]);
+    path(c, [bottom(50,y0),bottom(50,y1)], "#d8ba86", 2.5);
+    return;
+  }
+
+  // Each strip follows the imposed sinusoid. Brightness follows its local slope.
+  for (let j = 0; j < rows.length - 1; j++) {
+    const y = rows[j], next = rows[j + 1];
+    const slope = a * Math.sin(k * (y + next) / 2 - omega * time);
+    const opacity = 0.14 + 0.14 * (1 + slope) + 0.1 * Math.pow(Math.max(0, slope), 6);
+    const band = [p(x0,y,z(y)), p(x1,y,z(y)), p(x1,next,z(next)), p(x0,next,z(next))];
+    path(c, band, "rgba(32,216,203," + opacity * .41 + ")", .8, "rgba(32,216,203," + opacity + ")");
+    if (j % 8 === 0) path(c, band.slice(0,2), "#c1fff93d", .8);
+  }
+  for (let x = 0; x < x1; x += 10) path(c, outer(x), "#d1fff628", .8);
+  path(c, outer(x0), "#9dfff1bd", 1.2);
+  path(c, outer(x1), "#9dfff1bd", 1.2);
+  for (const y of [y0, y1]) path(c, [p(x0,y,z(y)),p(x1,y,z(y))], "#9dfff1bc", 1.3);
+}
+
+function drawScreen(c, view, frame) {
+  const {project: p, profile, scale} = view;
+  const {draft_m: draft, freeboard_m: free} = run.assumptions;
+  const screen = frame.boom;
+  if (profile) {
+    const [x, y, z] = frame.lines[station].nodes.at(-1);
+    const segment = [p(x,y,z-draft), p(x,y,z+free)];
+    path(c, segment, "#001527", 6);
+    path(c, segment, "#ff6b34", 3.5);
+    dot(c, p(x,y,z), clamp(scale * .18, 4, 8), "#ff6225", "#001527");
+    return;
+  }
+  const lower = screen.map(([x,y,z]) => p(x,y,z-draft));
+  const upper = screen.map(([x,y,z]) => p(x,y,z+free));
+  path(c, [...lower, ...upper.slice().reverse()], "#143348", 2, "#d3ebe8a3");
+  path(c, lower, "#5d3027", 1.4);
+  const floats = [];
+  screen.forEach(([x,y,z],i) => {
+    if (!i) return;
+    const [x0,y0,z0] = screen[i-1];
+    const n = Math.max(1, Math.round(x - x0));
+    for (let j = 0; j < n; j++) {
+      const u = j/n, v = (j+1)/n;
+      const between = (t,dz) => p(x0+t*(x-x0), y0+t*(y-y0), z0+t*(z-z0)+dz);
+      if (scale > 5) {
+        path(c, [between(u,-draft), between(v,free)], "#042e447d", .65);
+        path(c, [between(v,-draft), between(u,free)], "#042e447d", .65);
+      }
+      path(c, [between(u,-draft), between(u,free)], "#ee562f", 1.1);
+      floats.push(between(u,0));
+    }
+  });
+  path(c, [lower.at(-1), upper.at(-1)], "#ee562f", 1.1);
+  floats.push(p(...screen.at(-1)));
+  path(c, upper, "#582014", 3.1);
+  path(c, upper, "#ff632c", 2);
+  for (const point of floats) {
+    dot(c, point, clamp(scale * .19, 1.25, 4), "#ff5b24", "#642117", .6);
+  }
+}
+
+function drawLine(c, view, line, index) {
+  const selected = station === index;
+  const points = line.nodes.map(n => view.project(...n));
+  const chain = points.slice(0, line.chain_end + 1);
+  const rope = points.slice(line.chain_end);
+  const color = colorAt(line.tension_N / (maximum.load || 1));
+  const width = selected ? 3.6 : 2.45;
+  if (selected) path(c, points, "#f7ffffe0", width + 5);
+  path(c, points, "#001c33", width + 2.6);
+  path(c, rope, color, width);
+  path(c, chain, color, width + 1.3);
+  c.setLineDash([3, 5]);
+  path(c, chain, "#001b31", 1.65);
+  c.setLineDash([]);
+  dot(c, rope[0], width + .5, color, "#002039", 1.5);
+  dot(c, points[0], selected ? 5.3 : 4.5, color, "#00192b", 1.7);
+  if (selected) dot(c, rope.at(-1), 4.3, color, "#fffaf0", 1.7);
+  pickTargets.push({index, points});
+}
+
+function drawLabels(c, view, frame, w, h) {
+  const small = w < 530;
+  c.textAlign = "center";
+  c.font = (small ? "600 11px" : "600 13px") + " system-ui, sans-serif";
+  for (const target of pickTargets) {
+    const {index, points} = target;
+    const chosen = index === station;
+    const [x,y] = points[0];
+    const direction = frame.lines[index].nodes[0][1] < 0 ? -1 : 1;
+    const dx = -view.S * direction, dy = -view.C * view.P * direction;
+    const length = Math.hypot(dx, dy) || 1;
+    const dist = view.profile ? 35 :
+      direction > 0 && !view.top ? 15 + 5.5 * view.scale : small ? 18 : 25;
+    const cx = clamp(x + dx * dist / length, 17, w - 17);
+    const cy = clamp(view.profile ? y + 20 : y + dy * dist / length, 13, h - 13);
+    if (x < -1 || y < -1 || x > w+1 || y > h+1) continue;
+    const boxW = small ? 24 : 32, boxH = small ? 17 : 21;
+    path(c, [[x,y], [cx,cy]], "#ddf8ffb0", 1.2);
+    c.beginPath();
+    c.roundRect(cx - boxW/2, cy - boxH/2, boxW,boxH,5);
+    c.fillStyle = chosen ? "#fffaf0" : "#022138ed";
+    c.fill();
+    c.strokeStyle = chosen ? "#001629" : "#9bc3d588";
+    c.stroke();
+    c.fillStyle = chosen ? "#042139" : "#edfafd";
+    c.fillText(label(index),cx,cy+.4);
+    target.tag = [cx,cy];
+  }
+  c.font = "12px system-ui, sans-serif";
+  c.fillStyle = "#b8d3e2";
+  const meters = [50, 25, 10, 5, 2, 1].find(m => view.scale * m < (small ? 66 : 105)) || 1;
+  const x0 = w - 18 - meters * view.scale, y0 = h - 15;
+  path(c, [[x0,y0-4],[x0,y0],[w-18,y0],[w-18,y0-4]],"#b8d3e2",1.5);
+  c.fillText(meters + " m", (x0+w-18)/2,y0-13);
+  if (view.profile) {
+    const [x,y,z] = frame.lines[station].nodes.at(-1);
+    const [start,crest] = view.project(x,0,run.wave.amplitude_m + 1);
+    const [end,boomY] = view.project(x,y,z+run.assumptions.freeboard_m);
+    const level = Math.max(22,crest-21);
+    if (start > 0 && end < w && level + 12 < boomY) {
+      c.setLineDash([4,4]);
+      path(c, [[start,view.project(x,0,-view.d)[1]], [start,level], [end,level], [end,boomY]], "#c5f4faaa");
+      c.setLineDash([]);
+      path(c, [[start,level-4],[start,level+4],[start,level],[end,level],[end,level+4],[end,level-4]],"#bddeeb",1.2);
+      c.fillText(Math.abs(y).toFixed(2) + " m offset", (start+end)/2,level-12);
+    }
+    if (crest > 14) {
+      c.fillText("Offshore",w*.13,crest-4);
+      c.fillText("Inshore",w*.89,crest-4);
+    }
+  } else {
+    const x = small ? 25 : 34, y = 29;
+    const theta = Math.atan2(-view.C * view.P, -view.S);
+    c.save();
+    c.translate(x,y);
+    c.rotate(theta);
+    path(c, [[-13,0],[13,0],[6,-4],[13,0],[6,4]],"#b8d3e2",1.7);
+    c.restore();
+    c.strokeStyle = "#001a30";
+    c.lineWidth = 3;
+    c.strokeText("Shore",x,y+23);
+    c.fillText("Shore",x,y+23);
+  }
+}
+
+function drawScene() {
+  const {c,w,h} = surface(scene);
+  const view = cameraFor(w,h);
+  const frame = frames[step];
+  pickTargets = [];
+  water(c,view,frame.t_s);
+  frame.lines.forEach((line,index) => {
+    if (!view.profile && index !== station) drawLine(c, view, line, index);
+  });
+  drawLine(c,view,frame.lines[station],station);
+  drawScreen(c,view,frame);
+  drawLabels(c,view,frame,w,h);
+}
+
+function setView(view) {
+  Object.assign(camera, {view, yaw: .34, pitch: .57, zoom: 1, dx: 0, dy: 0});
+  buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+  $("view-help").textContent = view === "3d" ? "Drag to rotate" : "Drag to pan";
+  if (frames) drawScene();
+}
+
+function zoom(factor, x = 0, y = 0) {
+  const previous = camera.zoom;
+  camera.zoom = clamp(previous * factor, .65, 5);
+  camera.dx = x + (camera.dx - x) * camera.zoom / previous;
+  camera.dy = y + (camera.dy - y) * camera.zoom / previous;
+  drawScene();
+}
+
+function move(dx,dy,pan) {
+  if (pan || camera.view !== "3d") {
+    camera.dx += dx;
+    camera.dy += dy;
+  } else {
+    camera.yaw += dx * .009;
+    camera.pitch = clamp(camera.pitch + dy * .009, .12, 1.5);
+  }
+  drawScene();
+}
+
+function pick(e) {
+  const bounds = scene.getBoundingClientRect();
+  const x = e.clientX - bounds.left, y = e.clientY - bounds.top;
+  let best = Infinity, choice = -1;
+  for (const {index, points, tag} of pickTargets) {
+    if (tag && Math.abs(x - tag[0]) < 17 && Math.abs(y - tag[1]) < 13) return select(index);
+    for (let j=1; j<points.length; j++) {
+      const [ax,ay] = points[j-1];
+      const dx = points[j][0]-ax, dy = points[j][1]-ay;
+      const distance = dx*dx + dy*dy;
+      const f = distance ? clamp(((x-ax)*dx+(y-ay)*dy) / distance,0,1) : 0;
+      const d = Math.hypot(ax+dx*f-x, ay+dy*f-y);
+      if (d < best) {
+        choice = index;
+        best = d;
+      }
+    }
+  }
+  if (best < 13) select(choice);
+}
+
+const pointers = new Map();
+function gesture() {
+  const [a,b] = pointers.values();
+  const box = scene.getBoundingClientRect();
+  return {
+    x: (a.x + b.x - box.width) / 2 - box.left,
+    y: (a.y + b.y - box.height) / 2 - box.top,
+    size: Math.max(1, Math.hypot(a.x-b.x, a.y-b.y))
+  };
+}
+scene.onpointerdown = e => {
+  if (pointers.size === 2) return;
+  scene.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY, moved:false});
+  if (pointers.size === 2) for (const p of pointers.values()) p.moved = true;
+};
+scene.onpointermove = e => {
+  const drag = pointers.get(e.pointerId);
+  if (!drag) return;
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+  if (!drag.moved && Math.hypot(dx,dy) < 4) return;
+  const previous = pointers.size === 2 && gesture();
+  Object.assign(drag, {x:e.clientX, y:e.clientY, moved:true});
+  if (previous) {
+    const next = gesture();
+    camera.dx += next.x - previous.x;
+    camera.dy += next.y - previous.y;
+    zoom(next.size / previous.size, next.x, next.y);
+  } else move(dx,dy,e.shiftKey);
+};
+scene.onpointerup = e => {
+  const drag = pointers.get(e.pointerId);
+  if (drag && !drag.moved) pick(e);
+  pointers.delete(e.pointerId);
+};
+scene.onlostpointercapture = scene.onpointercancel = e => pointers.delete(e.pointerId);
+scene.onkeydown = e => {
+  const directions = {ArrowUp:[0,-10], ArrowDown:[0,10], ArrowLeft:[-10,0], ArrowRight:[10,0]};
+  if (directions[e.key]) move(...directions[e.key], e.shiftKey);
+  else if (e.key === "Home") setView(camera.view);
+  else if (e.key === "+" || e.key === "=") zoom(1.25);
+  else if (e.key === "-") zoom(.8);
+  else return;
+  e.preventDefault();
+};
+$("zoom-in").onclick = () => zoom(1.25);
+$("zoom-out").onclick = () => zoom(.8);
+$("reset").onclick = () => setView(camera.view);
+buttons.forEach(b => b.onclick = () => setView(b.dataset.view));
+
+async function load() {
+  const data = Uint8Array.from(atob($("samples").textContent), c => c.charCodeAt(0));
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate"));
+  cases = await new Response(stream).json();
+  cases.forEach((item, i) => $("case").add(new Option(item.title, i)));
+  $("viewer").hidden = false;
+  setView("3d");
+  setCase(0);
+  const observer = new ResizeObserver(paint);
+  observer.observe(scene);
+  observer.observe(chart);
+}
+
+load().catch(error => {
+  $("error").textContent = "Replay unavailable. Open this file in a current desktop or mobile browser. " + error.message;
+  $("error").hidden = false;
+  console.error(error);
+});
+</script>
+</body>
+</html>
