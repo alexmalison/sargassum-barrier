@@ -10,7 +10,11 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -18,3 +22,8 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
       - run: nix flake check --no-build
       - run: nix develop .#ci --command just check
+      - name: Open baked Blender scenes on Apple Silicon
+        if: runner.os == 'macOS'
+        run: |
+          nix build .#blender
+          nix develop .#ci --command bash -ec "export PATH=$PWD/result/bin:\$PATH && just verify-blender"
