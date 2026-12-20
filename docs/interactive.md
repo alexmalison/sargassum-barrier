@@ -63,6 +63,7 @@ Restrict access to trusted tailnet devices. Any device allowed to call the servi
 ## Regeneration and checks
 
 - `just waterline` rebuilds the source scene and refreshes its GLB. `just export-three` alone re-exports an edited scene.
+- On Linux, `nix run .#check-viewer` opens the packaged page in headless Chromium. It checks that mouse and touch panning move the camera and target together, that links preserve the camera and layers, and that every anchor remains selectable on phone and desktop layouts.
 - `just three` packages the saved replays. `just verify-three` checks the Blender source hash and uses Three.js to evaluate actual skinned vertices, pin centres and line segments across three animations.
 - `just vendor-three` rebuilds the pinned, locally served Three.js, glTF loader, environment and orbit controls. The [MIT license](../reports/assets/three.LICENSE.txt) travels with the bundle.
 - `just verify-blender` and `just verify-movies` check scene and film outputs separately.

@@ -119,7 +119,15 @@
           inherit (mooring) moordyn moordynLib moorpy;
           default = barrier;
         }
-        // lib.optionalAttrs linux {inherit femnet;};
+        // lib.optionalAttrs linux {
+          inherit femnet;
+          check-viewer = pkgs.writeShellScriptBin "check-viewer" ''
+            unset DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE NIXOS_OZONE_WL
+            export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers-chromium}
+            export PLAYWRIGHT_DRIVER=${pkgs.playwright-driver}
+            exec ${pkgs.nodejs}/bin/node scripts/check_viewer.cjs
+          '';
+        };
       devShells.default = mkShell ([science barrier pkgs.ffmpeg filmGraphics pkgs.esbuild pkgs.gnutar pkgs.gzip] ++ desktop ++ lib.optional linux femnet);
       devShells.ci = mkShell [analysis];
     });

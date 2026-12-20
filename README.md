@@ -82,6 +82,7 @@ Alternatively run `nix develop` from a checkout. The full shell includes Python 
 | `just limits 3`, `just freeboard 3`, `just crossings 3` | Recompute the load and clearance searches, then reproduce both sides of each crossing at 240 Hz. |
 | `just longrun 3`, `just peaks 3` | Compute all twelve 30-minute realizations, then verify and extract the 20 s peak clips. |
 | `just open-three`, `just export-three` | Open the offline model or refresh its meshes from the saved waterline scene. |
+| `nix run .#check-viewer` | Test the 3D controls, camera sharing, layers and anchor buttons in headless Chromium on Linux. |
 | `just three`, `just verify-three` | Package each case and check all net seams, pins and rope segments in three representative animations. The pinned [Three.js library](reports/assets/three.LICENSE.txt) is included. `just vendor-three` rebuilds it from the verified upstream archive. |
 | `just screening`, `just clearance`, `just loads`, `just replay` | Rebuild the viewers from existing numerical archives without rerunning the simulations. |
 | `just simulate case1` | Recalculate just the baseline regular case. |

@@ -21,6 +21,9 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - run: nix flake check --no-build
       - run: nix develop .#ci --command just check
+      - name: Exercise the 3D controls in Chromium
+        if: runner.os == 'Linux'
+        run: nix run .#check-viewer
       - name: Install Blender for Apple Silicon
         if: runner.os == 'macOS'
         run: nix build --print-build-logs .#blender
