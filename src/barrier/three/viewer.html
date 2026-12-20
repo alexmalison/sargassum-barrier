@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23062d40'/%3E%3Cpath d='M5 17q5-8 11 0t11 0' stroke='%2368e4ce' fill='none' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <meta name="theme-color" content="#061c29" />
+    <title>Half Moon Bay · Three.js model</title>
+    <meta name="cycles-port" content="0" />
+    <style>
+      :root {
+        font:
+          14px/1.4 "Inter",
+          ui-sans-serif,
+          system-ui,
+          sans-serif;
+        color-scheme: dark;
+        --navy: #061c29;
+        --rule: #214252;
+        --dim: #a0becb;
+        --sea: #68e4ce;
+        --warm: #ffc475;
+        --blue: #8cd1ff;
+        color: #effafd;
+        background: var(--navy);
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      a,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      button,
+      select {
+        background: none;
+        border: 1px solid transparent;
+        padding: 0;
+      }
+      button:hover,
+      a:hover,
+      select:hover {
+        color: #fff;
+        background-color: #ffffff12;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      canvas:focus-visible {
+        outline: 2px solid var(--warm);
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button[aria-pressed="true"] {
+        color: var(--navy);
+        background: var(--sea);
+        font-weight: 650;
+      }
+      svg {
+        display: block;
+        flex: none;
+        width: 19px;
+        height: 19px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.65;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #app {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 540px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 282px;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      header,
+      footer,
+      .row,
+      .brand,
+      .icon,
+      .control,
+      .headtools,
+      .tabs,
+      .metric,
+      .media,
+      .tools {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        gap: 28px;
+        padding: 13px 20px 13px 16px;
+        grid-column: 1/-1;
+        border-bottom: 1px solid var(--rule);
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 670;
+        letter-spacing: -0.4px;
+        gap: 10px;
+        white-space: nowrap;
+      }
+      .brand svg {
+        color: var(--sea);
+        width: 23px;
+        height: 23px;
+      }
+      .headtools {
+        margin-left: auto;
+        gap: 8px;
+      }
+      .icon,
+      .control {
+        display: inline-flex;
+        justify-content: center;
+        gap: 7px;
+        font-weight: 520;
+        border-radius: 8px;
+        min-height: 37px;
+      }
+      .icon {
+        width: 37px;
+        flex-shrink: 0;
+      }
+      .control {
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .outline {
+        border-color: #305564;
+      }
+      .select {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        position: relative;
+        gap: 10px;
+      }
+      .select svg {
+        position: absolute;
+        right: 10px;
+        width: 15px;
+        pointer-events: none;
+      }
+      select {
+        border: 1px solid #305564;
+        appearance: none;
+        padding: 9px 32px 9px 12px;
+        border-radius: 8px;
+        width: 100%;
+        background-color: #102d3a;
+        font-weight: 550;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      select option,
+      select optgroup {
+        background: #102d3a;
+        color: white;
+      }
+      .case-select {
+        width: min(33vw, 410px);
+        margin-right: auto;
+      }
+      #stage {
+        background: linear-gradient(#0a7b91, #063a50);
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        min-width: 0;
+      }
+      #viewport,
+      #pins {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #viewport {
+        touch-action: none;
+        outline-offset: -2px;
+        cursor: grab;
+      }
+      #viewport:active {
+        cursor: grabbing;
+      }
+      #pins {
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .pin {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 0;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        filter: drop-shadow(0px 1px 1px #00141f66);
+      }
+      .pin b {
+        font: inherit;
+        background: #032637e6;
+        padding: 5px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .pin i {
+        display: block;
+        width: 30px;
+        height: 1px;
+        background: #fff;
+      }
+      .pin:before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: var(--sea);
+        border: 1.5px solid white;
+        border-radius: 50%;
+      }
+      #top-pin:before {
+        background: var(--warm);
+      }
+      .pin.left {
+        flex-direction: row-reverse;
+        transform: translate(calc(-100% + 4px), -50%);
+      }
+      .pin.right {
+        transform: translate(-4px, -50%);
+      }
+      .hud {
+        background: #042234dd;
+        backdrop-filter: blur(14px);
+        border: 1px solid #d4f9ff36;
+        box-shadow: 0 2px 8px #03162429;
+        border-radius: 11px;
+      }
+      .tabs {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        padding: 4px;
+        gap: 2px;
+      }
+      .tabs button {
+        border-radius: 7px;
+        min-height: 34px;
+        padding: 5px 12px;
+        font-size: 13px;
+        font-weight: 560;
+      }
+      .tools {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        gap: 4px;
+        padding: 3px;
+      }
+      #water-tools {
+        position: absolute;
+        bottom: 16px;
+        right: 16px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px;
+      }
+      #water {
+        min-width: 110px;
+      }
+      aside {
+        border-left: 1px solid var(--rule);
+        padding: 21px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 19px;
+        overflow: auto;
+        min-height: 0;
+      }
+      .kicker {
+        text-transform: uppercase;
+        letter-spacing: 1.6px;
+        color: var(--dim);
+        font-size: 10.5px;
+        font-weight: 660;
+      }
+      #station {
+        margin-top: 8px;
+      }
+      .leg .select svg {
+        margin-top: 8px;
+      }
+      .metrics {
+        display: grid;
+        gap: 0;
+      }
+      .metric {
+        gap: 9px;
+        border-top: 1px solid var(--rule);
+        padding: 13px 0;
+        font-size: 13px;
+      }
+      .metric:before {
+        content: "";
+        background: var(--dot);
+        width: 7px;
+        height: 7px;
+        flex-shrink: 0;
+        border-radius: 50%;
+      }
+      .metric b {
+        font-weight: 620;
+        letter-spacing: -0.42px;
+        font-size: 19px;
+        margin-left: auto;
+      }
+      .metric small {
+        color: var(--dim);
+        font-size: 11px;
+        margin-left: -5px;
+      }
+      .metric:first-child {
+        border-top: none;
+      }
+      .metric:last-child {
+        border-bottom: 1px solid var(--rule);
+      }
+      .peak {
+        display: flex;
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+        text-align: left;
+        padding: 12px;
+        border-radius: 10px;
+        background: #0d3844;
+        color: var(--sea);
+        align-items: center;
+      }
+      .peak span {
+        font-size: 12px;
+      }
+      .peak strong {
+        display: block;
+        font-size: 15px;
+        margin-top: 3px;
+        letter-spacing: -0.1px;
+      }
+      .notes {
+        margin-top: auto;
+      }
+      p {
+        margin: 7px 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--dim);
+      }
+      .notes a,
+      dialog a,
+      .message a {
+        color: var(--sea);
+        font-weight: 550;
+      }
+      .notes a {
+        display: inline-flex;
+        margin-top: 5px;
+        font-size: 13px;
+        align-items: center;
+        gap: 6px;
+      }
+      footer {
+        grid-column: 1/-1;
+        gap: 24px;
+        padding: 13px 22px 14px;
+        border-top: 1px solid var(--rule);
+      }
+      .media {
+        gap: 7px;
+        flex-shrink: 0;
+      }
+      #play {
+        background: var(--sea);
+        color: var(--navy);
+        border-radius: 50%;
+        width: 43px;
+        height: 43px;
+      }
+      #play svg {
+        fill: currentColor;
+        stroke: none;
+      }
+      #clock {
+        display: block;
+        font-size: 14px;
+        font-weight: 630;
+        letter-spacing: -0.15px;
+        text-align: right;
+        white-space: nowrap;
+      }
+      #clock small {
+        font-size: 12px;
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .trace {
+        flex: 1;
+        min-width: 0;
+      }
+      .row {
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .row small {
+        color: var(--dim);
+        font-size: 11.5px;
+      }
+      .track {
+        position: relative;
+        height: 49px;
+        margin: 1px 0;
+      }
+      #trace,
+      #time {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: ew-resize;
+      }
+      #time {
+        appearance: none;
+        opacity: 0;
+        margin: 0;
+        touch-action: pan-y;
+      }
+      .track:focus-within {
+        outline: 1px solid var(--sea);
+      }
+      #timeText {
+        color: var(--sea);
+      }
+      .message {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        pointer-events: none;
+        background: #041a28a6;
+        padding: 20px;
+        z-index: 5;
+      }
+      .message > div {
+        border-radius: 12px;
+        background: #061f2ee6;
+        padding: 14px 22px;
+        pointer-events: auto;
+      }
+      .message a {
+        display: block;
+        margin-top: 9px;
+      }
+      dialog {
+        background: #092836;
+        color: #f4fcff;
+        max-width: min(92vw, 480px);
+        border-radius: 15px;
+        padding: 23px;
+        border: 1px solid #49717f;
+      }
+      dialog::backdrop {
+        background: #001421aa;
+        backdrop-filter: blur(4px);
+      }
+      dialog h2 {
+        font-size: 20px;
+        line-height: 1.2;
+        letter-spacing: -0.4px;
+        margin: 0;
+      }
+      dialog p {
+        font-size: 14px;
+        margin: 16px 0;
+      }
+      dialog input {
+        width: 100%;
+        font: inherit;
+        border: 1px solid #537483;
+        background: #061c29;
+        border-radius: 8px;
+        padding: 8px;
+      }
+      @media (max-width: 1070px) {
+        #app {
+          grid-template-columns: minmax(0, 1fr) 240px;
+        }
+        aside {
+          padding: 17px 14px;
+          gap: 15px;
+        }
+        header {
+          gap: 17px;
+        }
+        .metric b {
+          font-size: 17px;
+        }
+        .tabs button {
+          padding: 5px 9px;
+        }
+        .notes p {
+          font-size: 11.5px;
+        }
+        .desktop {
+          display: none;
+        }
+        .headtools {
+          gap: 3px;
+        }
+        .case-select {
+          width: min(43vw, 400px);
+        }
+      }
+      @media (max-width: 840px), (max-height: 620px) {
+        #app {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto minmax(295px, 1fr) auto auto;
+          min-height: 570px;
+        }
+        header {
+          gap: 12px;
+          padding: 9px 12px;
+        }
+        .brand {
+          font-size: 15px;
+          gap: 7px;
+        }
+        .case-select {
+          width: auto;
+          flex: 1;
+        }
+        .headtools {
+          gap: 0;
+        }
+        aside {
+          padding: 11px 14px;
+          min-height: max-content;
+          display: grid;
+          grid-template-columns: 134px 1fr auto;
+          align-items: center;
+          gap: 12px;
+          border-left: none;
+          border-top: 1px solid var(--rule);
+          overflow: visible;
+        }
+        .notes,
+        .leg .kicker,
+        .metric:before,
+        .peak span strong {
+          display: none;
+        }
+        .metric,
+        .metric:last-child {
+          display: block;
+          border: 0;
+          padding: 0;
+          color: var(--dim);
+          font-size: 11px;
+        }
+        .metric b {
+          color: white;
+          display: block;
+          margin: 3px 0 0;
+          font-size: 16px;
+          line-height: 1.1;
+        }
+        .metrics {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 6px;
+        }
+        .metric small {
+          display: none;
+        }
+        .metric .label::after {
+          content: " · kN";
+          font-size: 9px;
+        }
+        .peak {
+          width: auto;
+          justify-content: center;
+          padding: 10px;
+          gap: 6px;
+        }
+        #station,
+        .leg .select svg {
+          margin-top: 0;
+        }
+        footer {
+          padding: 8px 15px 11px;
+          gap: 12px;
+        }
+        .tabs {
+          left: 10px;
+          top: 10px;
+        }
+        .tools {
+          top: 10px;
+          right: 10px;
+        }
+        #water-tools {
+          bottom: 10px;
+          right: 10px;
+        }
+        #clock {
+          font-size: 13px;
+        }
+        .track {
+          height: 40px;
+        }
+      }
+      @media (max-width: 620px) {
+        #app {
+          min-height: 590px;
+        }
+        header {
+          flex-wrap: wrap;
+          gap: 5px 7px;
+          padding: 7px 10px;
+        }
+        .case-select {
+          order: 4;
+          flex: 1 0 100%;
+        }
+        select {
+          font-size: 13px;
+          padding: 7px 28px 7px 9px;
+          min-height: 35px;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        .headtools .control {
+          min-height: 33px;
+          padding: 4px 8px;
+          font-size: 12px;
+        }
+        .headtools .icon {
+          min-height: 33px;
+          width: 34px;
+        }
+        .tabs {
+          gap: 0;
+          top: 9px;
+          left: 8px;
+          right: 8px;
+        }
+        .tabs button {
+          font-size: 12px;
+          min-height: 32px;
+          padding: 5px 3px;
+          flex: 1;
+        }
+        .tools {
+          top: 60px;
+          right: 8px;
+          padding: 2px;
+          flex-direction: column;
+          gap: 0;
+        }
+        .tools .icon,
+        #water-tools .icon {
+          width: 32px;
+          min-height: 32px;
+        }
+        #water-tools {
+          right: 8px;
+          bottom: 8px;
+          padding: 2px;
+          gap: 0;
+        }
+        #water {
+          font-size: 11px;
+          min-height: 32px;
+          min-width: 80px;
+          padding: 4px 6px;
+          gap: 4px;
+        }
+        .pin {
+          font-size: 10.5px;
+        }
+        .pin i {
+          width: 13px;
+        }
+        .pin b {
+          padding: 4px 5px;
+        }
+        aside {
+          grid-template-columns: 1fr auto;
+          gap: 9px;
+          padding: 8px 12px;
+        }
+        .leg {
+          max-width: 235px;
+        }
+        .metrics {
+          grid-row: 2;
+          grid-column: 1/-1;
+          gap: 6px;
+        }
+        .metric {
+          font-size: 11px;
+        }
+        .metric b {
+          font-size: 16px;
+        }
+        .metric .label::after {
+          content: "";
+        }
+        .peak {
+          padding: 6px 9px;
+          height: 35px;
+        }
+        footer {
+          flex-wrap: wrap;
+          gap: 5px;
+          padding: 8px 12px max(9px, env(safe-area-inset-bottom));
+        }
+        .trace {
+          order: -1;
+          flex: 1 0 100%;
+        }
+        .track {
+          height: 34px;
+        }
+        .media {
+          gap: 4px;
+        }
+        #play {
+          height: 37px;
+          width: 37px;
+        }
+        #clock {
+          margin-left: auto;
+        }
+        #slower {
+          min-width: 44px;
+        }
+        .row small {
+          font-size: 11px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        #app {
+          min-height: 320px;
+          grid-template-rows: auto minmax(195px, 1fr) auto;
+        }
+        aside {
+          display: none;
+        }
+        header {
+          padding: 4px 12px;
+          flex-wrap: nowrap;
+        }
+        .case-select {
+          order: 0 !important;
+          flex: 1 1 auto !important;
+        }
+        footer {
+          padding: 6px 12px;
+        }
+        .tabs {
+          top: 7px;
+        }
+        .brand {
+          font-size: 13px;
+        }
+      }
+      #anchors,
+      #dipLabel {
+        pointer-events: none;
+        position: absolute;
+      }
+      #anchors {
+        inset: 0;
+      }
+      #anchors button {
+        pointer-events: auto;
+        position: absolute;
+        background: #032637ec;
+        box-shadow: 0 2px 7px #0326374a;
+        border: 1px solid #ffffff65;
+        color: white;
+        font-size: 12px;
+        font-weight: 625;
+        border-radius: 6px;
+        padding: 5px 9px;
+        transform: translate(-50%, -50%);
+      }
+      #anchors button[aria-pressed="true"] {
+        background: var(--sea);
+        color: var(--navy);
+      }
+      #anchors button:hover {
+        background: #336272;
+      }
+      #dipLabel {
+        padding: 6px 9px;
+        font-size: 12px;
+        transform: translate(-50%, -145%);
+        white-space: nowrap;
+      }
+      .metric {
+        width: 100%;
+        text-align: left;
+        justify-content: flex-start;
+        border-inline: 0;
+        border-bottom: 0;
+        background: none;
+      }
+      .metric[aria-pressed="true"] {
+        background: none;
+        font-weight: 500;
+        color: var(--sea);
+      }
+      .metric[aria-pressed="true"] b {
+        color: var(--sea);
+      }
+      .metric:hover {
+        background: #123443;
+      }
+      #event {
+        font-size: 12px;
+      }
+      #goto {
+        color: #ffe2ab;
+        background: #3a322a;
+        font-size: 12px;
+      }
+      #eventDetails {
+        color: #ffddaf;
+        margin: 7px 0;
+      }
+      #other {
+        color: var(--sea);
+        font-weight: 550;
+      }
+      #other[href="#"] {
+        display: none;
+      }
+      @media (max-width: 840px), (max-height: 620px) {
+        #event {
+          grid-column: 1/-1;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 12px;
+          align-items: center;
+        }
+        #eventDetails {
+          margin: 0;
+          font-size: 11px;
+          flex: 1 1 135px;
+        }
+        #goto {
+          padding: 6px 8px;
+          max-width: 190px;
+        }
+        #other {
+          margin-left: auto;
+          font-size: 11px;
+        }
+        .metric[aria-pressed="true"] {
+          font-weight: 500;
+        }
+      }
+      @media (max-width: 620px) {
+        .metric .label::after {
+          content: " kN";
+          font-size: 9px;
+        }
+        .metric {
+          font-size: 10.5px;
+        }
+        #weather {
+          line-height: 1.3;
+        }
+        #anchors button {
+          font-size: 11px;
+          padding: 4px 7px;
+        }
+      }
+      #layers {
+        gap: 7px;
+        font-size: 13px;
+        padding: 0 10px;
+        min-height: 34px;
+        border-radius: 7px;
+      }
+      #layers[aria-expanded="true"] {
+        color: var(--sea);
+        background: #1c4857;
+      }
+      #layers.filtered::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--warm);
+      }
+      #layers-panel {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        min-height: 0;
+        border-radius: 0;
+        border: none;
+        border-top: 1px solid var(--rule);
+        background: var(--navy);
+        box-shadow: none;
+      }
+      @media (min-width: 841px) and (min-height: 621px) {
+        aside:has(#layers-panel:not([hidden])) {
+          padding-bottom: 0;
+          overflow: hidden;
+        }
+        #layers-panel {
+          margin: 0 -13px;
+          flex: 1;
+        }
+        #layers-panel:not([hidden]) ~ * {
+          display: none;
+        }
+      }
+      #layers-panel .row {
+        justify-content: space-between;
+        padding: 7px 9px 7px 15px;
+        border-bottom: 1px solid var(--rule);
+      }
+      #restore {
+        font-size: 12px;
+        color: var(--sea);
+        padding: 7px;
+        border-radius: 5px;
+      }
+      #layer-checks {
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        padding: 6px 9px 11px;
+      }
+      #layer-checks .kicker {
+        margin: 12px 7px 5px;
+      }
+      #layer-checks label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px;
+        cursor: pointer;
+        border-radius: 7px;
+        font-size: 13px;
+      }
+      #layer-checks label:hover {
+        background: #ffffff10;
+      }
+      #layer-checks input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--sea);
+      }
+      #layer-checks label:has(:disabled) {
+        opacity: 0.55;
+        cursor: default;
+      }
+      #layer-checks small {
+        display: block;
+        margin: 10px 7px 0;
+        color: var(--dim);
+      }
+      @media (max-width: 1070px) {
+        #layers {
+          padding: 0 7px;
+        }
+      }
+      @media (max-width: 840px), (max-height: 620px) {
+        #app {
+          position: relative;
+        }
+        #layers-panel {
+          position: absolute;
+          bottom: 0;
+          right: 0;
+          left: 0;
+          z-index: 4;
+          max-height: min(43dvh, 335px);
+          padding-bottom: env(safe-area-inset-bottom);
+          border-top: 1px solid #7dabb9;
+          box-shadow: 0 -8px 24px #03162440;
+        }
+        #layer-checks {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding: 6px 10px 12px;
+        }
+        #layer-checks :is(.kicker, small) {
+          grid-column: 1/-1;
+        }
+        #layer-checks label {
+          font-size: 12px;
+          gap: 7px;
+          padding: 10px 5px;
+        }
+        #layer-checks input {
+          flex-shrink: 0;
+        }
+      }
+      @media (max-width: 700px) {
+        #layers span {
+          display: none;
+        }
+        #layers {
+          gap: 1px;
+          padding: 0;
+          width: 32px;
+          justify-content: center;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        aside:has(#layers-panel:not([hidden])) {
+          display: contents;
+        }
+        aside:has(#layers-panel:not([hidden])) > :not(#layers-panel) {
+          display: none;
+        }
+        #layers-panel {
+          top: 0;
+          left: auto;
+          max-height: none;
+          width: 235px;
+          border-left: 1px solid var(--rule);
+        }
+        #layer-checks {
+          display: block;
+        }
+      }
+      #render-view {
+        color: var(--sea);
+        background: #113d45;
+      }
+      #render-view:hover {
+        background: #20565b;
+      }
+      #still {
+        width: min(94vw, 1120px);
+        max-width: none;
+        padding: 14px 16px;
+      }
+      #still .row {
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      #still .row h2 {
+        font-size: 17px;
+        margin-right: auto;
+      }
+      #still .row .icon {
+        margin-left: auto;
+      }
+      #still .picture {
+        display: grid;
+        place-items: center;
+        background: #001824;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+      #still img {
+        max-width: 100%;
+        max-height: 67dvh;
+        display: block;
+      }
+      #still-status {
+        font-size: 13px;
+        line-height: 1.45;
+        color: #c2dbe4;
+        flex: 1;
+        min-width: min(215px, 100%);
+      }
+      #save-still {
+        border-radius: 7px;
+        background: var(--sea);
+        color: var(--navy);
+        font-weight: 650;
+      }
+      #still-source {
+        margin-right: 5px;
+      }
+      #still .working {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      #still .working::before {
+        content: "";
+        border: 2px solid #87ccd545;
+        border-top-color: var(--sea);
+        width: 13px;
+        height: 13px;
+        flex: none;
+        border-radius: 50%;
+        animation: turn 1.2s linear infinite;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #still .working::before {
+          animation: none;
+        }
+      }
+      @media (max-width: 1190px) {
+        #limits {
+          display: none;
+        }
+      }
+      @media (max-width: 940px) {
+        #render-view span {
+          display: none;
+        }
+      }
+      @media (max-width: 620px) {
+        #still {
+          padding: 10px;
+        }
+        #still .row {
+          gap: 6px;
+        }
+        #still img {
+          max-height: 55dvh;
+        }
+        #still-status {
+          flex-basis: 100%;
+          margin-bottom: 8px;
+        }
+        #render-view span {
+          display: inline;
+        }
+        #share span {
+          display: none;
+        }
+      }
+      @media (max-width: 405px) {
+        #render-view span {
+          display: none;
+        }
+      }
+      .case-select {
+        min-width: 0;
+      }
+      #weather {
+        color: var(--dim);
+        font-size: 11.5px;
+        line-height: 1.3;
+        min-height: 1lh;
+        margin: 4px 3px 0;
+      }
+      header {
+        padding-block: 9px;
+      }
+      #viewport {
+        cursor: grab;
+      }
+      #viewport[data-drag="pan"] {
+        cursor: move;
+      }
+      #viewport:active {
+        cursor: grabbing;
+      }
+      #navigation {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        padding: 4px 4px 7px;
+      }
+      #navigation :is(.camera-buttons, button, .zoom) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      #navigation button {
+        min-height: 35px;
+        font-size: 13px;
+        border-radius: 7px;
+        padding: 5px 10px;
+        gap: 7px;
+        touch-action: manipulation;
+      }
+      #navigation .zoom {
+        margin-inline: 2px;
+        gap: 0;
+        border-inline: 1px solid #8ecadc40;
+        padding-inline: 3px;
+        color: #cbe1ed;
+        font-size: 12px;
+      }
+      #navigation .zoom button {
+        min-width: 33px;
+        padding: 4px;
+      }
+      #navigation svg {
+        width: 17px;
+        height: 17px;
+        stroke-width: 1.8;
+      }
+      #gesture {
+        padding: 5px 5px 0;
+        text-align: center;
+        color: #c4e0ea;
+        font-size: 11.5px;
+        line-height: 1.35;
+      }
+      @media (max-width: 1000px) {
+        #navigation button {
+          font-size: 12px;
+          padding: 4px 7px;
+          min-height: 34px;
+        }
+        #navigation .zoom {
+          padding-inline: 1px;
+        }
+        #navigation {
+          left: 10px;
+          bottom: 10px;
+        }
+        #gesture {
+          font-size: 11px;
+        }
+        #water-tools {
+          right: 10px;
+          bottom: 10px;
+        }
+      }
+      @media (max-width: 620px) {
+        #weather {
+          font-size: 11px;
+          margin: 3px 2px 0;
+        }
+        #navigation {
+          left: 8px;
+          right: 8px;
+          bottom: 8px;
+        }
+        #navigation .camera-buttons {
+          justify-content: space-between;
+          gap: 0;
+        }
+        #navigation button {
+          min-height: 36px;
+          flex: 1;
+          gap: 5px;
+        }
+        #navigation .zoom button {
+          min-width: 35px;
+        }
+        #water-tools {
+          right: 8px;
+          bottom: 84px;
+        }
+      }
+      @media (max-width: 390px) {
+        #navigation button {
+          padding: 3px 5px;
+        }
+        #navigation .zoom button {
+          min-width: 32px;
+        }
+      }
+      @media (max-width: 361px) {
+        #navigation #reset span {
+          display: none;
+        }
+        #navigation #reset {
+          flex: 0 0 37px;
+        }
+      }
+      @media (max-width: 620px) and (min-height: 501px) {
+        #layers {
+          flex-direction: column;
+          width: 44px;
+          min-height: 44px;
+          font-size: 10.5px;
+        }
+        #layers span {
+          display: inline;
+        }
+        .tools .icon {
+          width: 44px;
+        }
+      }
+      @media (max-width: 350px) {
+        #navigation .zoom span {
+          display: none;
+        }
+        #gesture {
+          font-size: 10.5px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        #weather {
+          display: none;
+        }
+        #navigation {
+          padding-bottom: 3px;
+          bottom: 6px;
+        }
+        #gesture {
+          display: none;
+        }
+        #water-tools {
+          bottom: 6px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) and (max-width: 620px) {
+        #navigation {
+          right: auto;
+        }
+        .tabs {
+          right: 96px;
+        }
+        .tools {
+          top: 8px;
+          flex-direction: row;
+        }
+        .trace {
+          order: 0;
+          flex: 1;
+        }
+        #render-view span,
+        #share span {
+          display: none;
+        }
+        #navigation #reset span {
+          display: none;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) and (max-width: 500px) {
+        #navigation .zoom span,
+        #water span {
+          display: none;
+        }
+        #water {
+          min-width: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript
+      >JavaScript is required for the interactive model.
+      <a href="rigging.html">See the rendered assembly</a>.</noscript
+    >
+    <svg aria-hidden="true" style="display: none">
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+    </svg>
+    <div id="app">
+      <header>
+        <a
+          class="brand"
+          href="../index.html"
+          title="Back to all Half Moon Bay reports"
+          ><svg viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16" /></svg>Half
+          Moon Bay</a
+        >
+        <div class="case-select">
+          <label class="select">
+            <select id="case" aria-label="Simulation"></select>
+            <svg><use href="#down" /></svg>
+          </label>
+          <div id="weather"></div>
+        </div>
+        <div class="headtools">
+          <a class="control desktop" id="limits" href="limits.html"
+            >Limiting scenarios</a
+          >
+          <button
+            id="help"
+            class="icon"
+            aria-label="Controls and assumptions"
+            title="Controls and assumptions"
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v6m0-10v.3" />
+            </svg>
+          </button>
+          <button
+            id="render-view"
+            class="control"
+            title="Save a still of this view"
+            aria-label="Save a still of this view"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M5 7h2l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"
+              />
+              <circle cx="12" cy="13" r="4" /></svg
+            ><span>Save still</span>
+          </button>
+          <button
+            id="share"
+            aria-label="Share view"
+            class="control outline"
+            title="Copy a link to this view"
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4" /></svg
+            ><span>Share view</span>
+          </button>
+        </div>
+      </header>
+      <main id="stage" aria-label="Interactive 3D barrier model">
+        <canvas
+          id="viewport"
+          tabindex="0"
+          aria-label="Interactive barrier"
+          aria-describedby="gesture"
+        ></canvas>
+        <div id="anchors" hidden></div>
+        <div id="dipLabel" class="hud" hidden></div>
+        <div id="pins" aria-hidden="true">
+          <div class="pin" id="top-pin"><i></i><b>Upper eye</b></div>
+          <div class="pin" id="foot-pin"><i></i><b>Lower eye</b></div>
+        </div>
+        <div class="hud tabs" aria-label="Camera views">
+          <button data-view="rig" aria-pressed="true">Connections</button>
+          <button data-view="surface" aria-pressed="false">Waterline</button>
+          <button data-view="dive" aria-pressed="false">Underwater</button>
+          <button data-view="reach" aria-pressed="false">Full reach</button>
+        </div>
+        <div class="tools hud">
+          <button
+            id="layers"
+            class="control"
+            aria-controls="layers-panel"
+            aria-label="Layers"
+            aria-expanded="false"
+            title="Show and hide model layers"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"
+              /></svg
+            ><span>Layers</span>
+          </button>
+          <button
+            id="expand"
+            class="icon"
+            title="Full screen"
+            aria-label="Toggle full screen"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" />
+            </svg>
+          </button>
+        </div>
+        <div
+          id="navigation"
+          class="hud"
+          role="group"
+          aria-label="Move the camera"
+        >
+          <div class="camera-buttons">
+            <button
+              data-drag="orbit"
+              aria-pressed="true"
+              title="Drag to rotate around the model (O)"
+            >
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3" />
+                <ellipse
+                  cx="12"
+                  cy="12"
+                  rx="11"
+                  ry="5"
+                  transform="rotate(-32 12 12)"
+                />
+                <path d="M8 5q4-4 8 1M8 18q4 5 8 1" />
+              </svg>
+              Orbit
+            </button>
+            <button
+              data-drag="pan"
+              aria-pressed="false"
+              title="Translate the view with one finger or a left drag (P)"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2v20M2 12h20M8 6l4-4 4 4M6 8l-4 4 4 4M8 18l4 4 4-4M18 8l4 4-4 4"
+                />
+              </svg>
+              Pan
+            </button>
+            <div class="zoom" role="group" aria-label="Zoom">
+              <button id="zoom-out" aria-label="Zoom out" title="Zoom out (−)">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+              </button>
+              <span>Zoom</span>
+              <button id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></svg>
+              </button>
+            </div>
+            <button
+              id="reset"
+              title="Return to the current camera preset (Home)"
+              aria-label="Recenter camera"
+            >
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2" />
+                <path d="M12 2v4m10 6h-4M12 22v-4M2 12h4" />
+              </svg>
+              <span>Recenter</span>
+            </button>
+          </div>
+          <div id="gesture" aria-live="polite"></div>
+        </div>
+        <div id="water-tools" class="hud">
+          <button
+            class="control"
+            id="water"
+            title="Cycle between cutaway, translucent water and no water"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
+              /></svg
+            ><span>Cutaway</span>
+          </button>
+          <button
+            id="labels"
+            class="icon"
+            aria-label="Label buoy fittings"
+            aria-pressed="true"
+            title="Label buoy fittings"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 4h10l8 8-9 9-9-9z" />
+              <circle cx="8.2" cy="9.2" r="1.6" />
+            </svg>
+          </button>
+        </div>
+        <div id="loading" role="status" class="message">
+          <div>
+            <span>Loading the 3D model…</span
+            ><a href="replay.html#case1" hidden>Open the Canvas replay ↗</a>
+          </div>
+        </div>
+      </main>
+      <aside>
+        <div class="leg">
+          <div class="kicker">Selected mooring</div>
+          <label class="select"
+            ><select id="station" aria-label="Selected mooring"></select
+            ><svg><use href="#down" /></svg
+          ></label>
+        </div>
+        <section id="layers-panel" class="hud" aria-label="Scene layers" hidden>
+          <div class="row">
+            <b>Scene layers</b>
+            <button id="restore">Show all</button>
+            <button id="close-layers" class="icon" aria-label="Close layers">
+              <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
+            </button>
+          </div>
+          <div id="layer-checks">
+            <label
+              ><input type="checkbox" id="solo" /><span
+                >Only <b id="solo-leg">O3</b> mooring</span
+              ></label
+            >
+            <label
+              ><input type="checkbox" id="colored" /><span
+                >Highlight selected lines</span
+              ></label
+            >
+            <div class="kicker">Environment</div>
+            <label><input type="checkbox" id="surface-water" />Water</label>
+            <label><input type="checkbox" data-part="rafts" />Sargassum</label>
+            <label><input type="checkbox" data-part="bed" />Seabed</label>
+            <div class="kicker">Barrier</div>
+            <label><input type="checkbox" data-part="net" />Net mesh</label>
+            <label
+              ><input type="checkbox" data-part="edge" />Edge lines &amp;
+              lacing</label
+            >
+            <label
+              ><input type="checkbox" data-part="posts" />Posts &amp;
+              bindings</label
+            >
+            <label
+              ><input type="checkbox" data-part="floats" />Post floats</label
+            >
+            <div class="kicker">Moorings</div>
+            <label
+              ><input type="checkbox" data-part="buoys" />Buoy bodies</label
+            >
+            <label
+              ><input type="checkbox" data-part="hardware" />Buoy eyes &amp;
+              pins</label
+            >
+            <label
+              ><input type="checkbox" data-part="upper" />Upper bridles</label
+            >
+            <label
+              ><input type="checkbox" data-part="lower" />Lower bridles</label
+            >
+            <label
+              ><input type="checkbox" data-part="rope" />Mooring ropes</label
+            >
+            <label><input type="checkbox" data-part="chain" />Chains</label>
+            <label
+              ><input type="checkbox" data-part="anchors" />Bed fittings</label
+            >
+            <small
+              >Hiding parts only changes the view. Loads still include the
+              complete assembly.</small
+            >
+          </div>
+        </section>
+        <div class="metrics" role="group" aria-label="Choose the force to plot">
+          <button
+            class="metric"
+            data-metric="upper"
+            aria-pressed="false"
+            style="--dot: var(--warm)"
+          >
+            <span class="label">Upper tie</span><b id="upper">—</b
+            ><small>kN</small>
+          </button>
+          <button
+            class="metric"
+            data-metric="lower"
+            aria-pressed="false"
+            style="--dot: var(--sea)"
+          >
+            <span class="label">Lower tie</span><b id="lower">—</b
+            ><small>kN</small>
+          </button>
+          <button
+            class="metric"
+            data-metric="rope"
+            aria-pressed="true"
+            style="--dot: #f5fafb"
+          >
+            <span class="label">Rope</span><b id="rope">—</b><small>kN</small>
+          </button>
+          <button
+            class="metric"
+            data-metric="anchor"
+            aria-pressed="false"
+            style="--dot: var(--blue)"
+          >
+            <span class="label">Anchor</span><b id="anchor">—</b
+            ><small>kN</small>
+          </button>
+        </div>
+        <button class="peak" id="peak">
+          <span>Peak pull<strong id="peakText"></strong></span
+          ><svg><use href="#arrow" /></svg>
+        </button>
+        <div id="event" hidden>
+          <button id="goto" class="peak">
+            <span id="eventName"></span><svg><use href="#arrow" /></svg>
+          </button>
+          <p id="eventDetails"></p>
+          <a id="other" href="#">See other setting</a>
+        </div>
+        <div class="notes">
+          <div class="kicker">Connections</div>
+          <p>
+            The net meets each post from top to foot. The upper tie goes to the
+            top of the buoy. The lower tie and anchor rope share its bottom eye.
+          </p>
+          <p>
+            Estimated geometry and loads. This simulation gives no operating
+            limit.
+          </p>
+          <a href="rigging.html#cutaway"
+            >Open the cutaway <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+      </aside>
+      <footer>
+        <div class="media">
+          <button
+            class="icon"
+            id="prev"
+            title="Previous sample"
+            aria-label="Previous sample"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M5 5v14M18 5 8 12l10 7z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="icon" id="play" aria-label="Play simulation">
+            <svg viewBox="0 0 24 24">
+              <path id="play-path" d="M6 4v16l13-8z" />
+            </svg>
+          </button>
+          <button
+            class="icon"
+            id="next"
+            title="Next sample"
+            aria-label="Next sample"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M19 5v14M6 5l10 7-10 7z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="control" id="slower" title="Change playback speed">
+            1×
+          </button>
+        </div>
+        <div class="trace">
+          <div class="row">
+            <small id="series">Rope tension · kN</small
+            ><small id="timeText"></small>
+          </div>
+          <div class="track">
+            <canvas id="trace" aria-hidden="true"></canvas
+            ><input
+              id="time"
+              type="range"
+              aria-label="Simulation time"
+              min="0"
+              max="240"
+              step="1"
+              value="0"
+            />
+          </div>
+        </div>
+        <output id="clock">0.00 <small>/ 10.00 s</small></output>
+      </footer>
+    </div>
+    <dialog id="still" aria-labelledby="still-title">
+      <div class="row">
+        <h2 id="still-title">Inspection still</h2>
+        <button id="close-still" class="icon" aria-label="Close still">
+          ✕
+        </button>
+      </div>
+      <div class="picture">
+        <img id="still-image" alt="Barrier from the selected viewpoint" />
+      </div>
+      <div class="row">
+        <div role="status" id="still-status"></div>
+        <button id="still-source" class="control outline" hidden>
+          Show 3D preview
+        </button>
+        <a id="save-still" class="control" download>Save PNG</a>
+      </div>
+    </dialog>
+    <dialog id="about">
+      <div class="row">
+        <h2>Inspect the barrier</h2>
+        <button
+          class="icon"
+          aria-label="Close"
+          onclick="this.closest('dialog').close()"
+        >
+          ✕
+        </button>
+      </div>
+      <p>
+        Choose <b>Pan</b> and drag to translate the view. Choose <b>Orbit</b> to
+        rotate. In either mode, pinch or scroll to zoom, right-drag or use two
+        fingers to pan, and double-click a point to centre it.
+        <b>Recenter</b> restores the selected camera.
+      </p>
+      <p>
+        Use P for Pan, O for Orbit, W A S D or Shift + arrow keys to move, + and
+        − to zoom, and Home to recenter. Space plays or pauses. Left and right
+        arrows step through recorded frames.
+      </p>
+      <p>
+        The six moorings are illustrative. Each bridle is assumed to be 1.25 m
+        long. The upper eye sits 0.22 m above the buoy centre and the lower eye
+        0.40 m below. The owner confirmed the attachment points. The dimensions
+        still need field measurements.
+      </p>
+      <p>
+        The <b>100 m reach</b> uses uniform depth. Shoreward current is
+        positive. The net follows the waves unless the case allows free heave.
+        The water uses the saved wave phases, with fine ripples added for
+        appearance. Floating sargassum is illustrative.
+      </p>
+      <p>
+        The net, lacing, posts, floats and buoy fittings come from
+        <a href="../models/waterline.blend" download>the Blender model</a>.
+        Three.js moves its joints using the simulation and draws the ropes and
+        chains from their recorded positions. Water and light use real-time
+        shaders. Use Layers to take the assembly apart, then Share view to keep
+        your settings.
+      </p>
+      <p>
+        Forces are in kilonewtons. Select a force to plot its history. Peak pull
+        finds the highest sampled value for that component at the chosen mooring
+        in the displayed 24 Hz clip. A 240 Hz peak or another component can
+        occur at a different time. These results are uncalibrated.
+      </p>
+      <p>
+        <a href="limits.html">Limiting scenarios</a> ·
+        <a id="canvas-link" href="replay.html">Canvas replay</a> ·
+        <a href="assets/three.LICENSE.txt">Three.js</a>
+      </p>
+    </dialog>
+    <dialog id="link-dialog">
+      <div class="row">
+        <h2>Share this view</h2>
+        <button
+          class="icon"
+          aria-label="Close"
+          onclick="this.closest('dialog').close()"
+        >
+          ✕
+        </button>
+      </div>
+      <p>Copy the link with the current case, time and camera position.</p>
+      <input type="text" id="copy" aria-label="View link" readonly />
+    </dialog>
+    <script id="catalog" type="application/json">
+      __THREE_CATALOG__
+    </script>
+    <script src="assets/three.min.js"></script>
+    <script src="assets/waterline.glb.js"></script>
+    <script>
+      __THREE_ASSEMBLY__;
+      __THREE_SEA__;
+    </script>
+    <script>
+      __THREE_VIEWER__;
+    </script>
+  </body>
+</html>

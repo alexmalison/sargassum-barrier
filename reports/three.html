@@ -1,0 +1,3865 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23062d40'/%3E%3Cpath d='M5 17q5-8 11 0t11 0' stroke='%2368e4ce' fill='none' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <meta name="theme-color" content="#061c29" />
+    <title>Half Moon Bay · Three.js model</title>
+    <meta name="cycles-port" content="0" />
+    <style>
+      :root {
+        font:
+          14px/1.4 "Inter",
+          ui-sans-serif,
+          system-ui,
+          sans-serif;
+        color-scheme: dark;
+        --navy: #061c29;
+        --rule: #214252;
+        --dim: #a0becb;
+        --sea: #68e4ce;
+        --warm: #ffc475;
+        --blue: #8cd1ff;
+        color: #effafd;
+        background: var(--navy);
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      button,
+      a,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      button,
+      select {
+        background: none;
+        border: 1px solid transparent;
+        padding: 0;
+      }
+      button:hover,
+      a:hover,
+      select:hover {
+        color: #fff;
+        background-color: #ffffff12;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      canvas:focus-visible {
+        outline: 2px solid var(--warm);
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button[aria-pressed="true"] {
+        color: var(--navy);
+        background: var(--sea);
+        font-weight: 650;
+      }
+      svg {
+        display: block;
+        flex: none;
+        width: 19px;
+        height: 19px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.65;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #app {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 540px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 282px;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+      }
+      header,
+      footer,
+      .row,
+      .brand,
+      .icon,
+      .control,
+      .headtools,
+      .tabs,
+      .metric,
+      .media,
+      .tools {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        gap: 28px;
+        padding: 13px 20px 13px 16px;
+        grid-column: 1/-1;
+        border-bottom: 1px solid var(--rule);
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 670;
+        letter-spacing: -0.4px;
+        gap: 10px;
+        white-space: nowrap;
+      }
+      .brand svg {
+        color: var(--sea);
+        width: 23px;
+        height: 23px;
+      }
+      .headtools {
+        margin-left: auto;
+        gap: 8px;
+      }
+      .icon,
+      .control {
+        display: inline-flex;
+        justify-content: center;
+        gap: 7px;
+        font-weight: 520;
+        border-radius: 8px;
+        min-height: 37px;
+      }
+      .icon {
+        width: 37px;
+        flex-shrink: 0;
+      }
+      .control {
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .outline {
+        border-color: #305564;
+      }
+      .select {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        position: relative;
+        gap: 10px;
+      }
+      .select svg {
+        position: absolute;
+        right: 10px;
+        width: 15px;
+        pointer-events: none;
+      }
+      select {
+        border: 1px solid #305564;
+        appearance: none;
+        padding: 9px 32px 9px 12px;
+        border-radius: 8px;
+        width: 100%;
+        background-color: #102d3a;
+        font-weight: 550;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      select option,
+      select optgroup {
+        background: #102d3a;
+        color: white;
+      }
+      .case-select {
+        width: min(33vw, 410px);
+        margin-right: auto;
+      }
+      #stage {
+        background: linear-gradient(#0a7b91, #063a50);
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        min-width: 0;
+      }
+      #viewport,
+      #pins {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #viewport {
+        touch-action: none;
+        outline-offset: -2px;
+        cursor: grab;
+      }
+      #viewport:active {
+        cursor: grabbing;
+      }
+      #pins {
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .pin {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 0;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        filter: drop-shadow(0px 1px 1px #00141f66);
+      }
+      .pin b {
+        font: inherit;
+        background: #032637e6;
+        padding: 5px 8px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .pin i {
+        display: block;
+        width: 30px;
+        height: 1px;
+        background: #fff;
+      }
+      .pin:before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: var(--sea);
+        border: 1.5px solid white;
+        border-radius: 50%;
+      }
+      #top-pin:before {
+        background: var(--warm);
+      }
+      .pin.left {
+        flex-direction: row-reverse;
+        transform: translate(calc(-100% + 4px), -50%);
+      }
+      .pin.right {
+        transform: translate(-4px, -50%);
+      }
+      .hud {
+        background: #042234dd;
+        backdrop-filter: blur(14px);
+        border: 1px solid #d4f9ff36;
+        box-shadow: 0 2px 8px #03162429;
+        border-radius: 11px;
+      }
+      .tabs {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        padding: 4px;
+        gap: 2px;
+      }
+      .tabs button {
+        border-radius: 7px;
+        min-height: 34px;
+        padding: 5px 12px;
+        font-size: 13px;
+        font-weight: 560;
+      }
+      .tools {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        gap: 4px;
+        padding: 3px;
+      }
+      #water-tools {
+        position: absolute;
+        bottom: 16px;
+        right: 16px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px;
+      }
+      #water {
+        min-width: 110px;
+      }
+      aside {
+        border-left: 1px solid var(--rule);
+        padding: 21px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 19px;
+        overflow: auto;
+        min-height: 0;
+      }
+      .kicker {
+        text-transform: uppercase;
+        letter-spacing: 1.6px;
+        color: var(--dim);
+        font-size: 10.5px;
+        font-weight: 660;
+      }
+      #station {
+        margin-top: 8px;
+      }
+      .leg .select svg {
+        margin-top: 8px;
+      }
+      .metrics {
+        display: grid;
+        gap: 0;
+      }
+      .metric {
+        gap: 9px;
+        border-top: 1px solid var(--rule);
+        padding: 13px 0;
+        font-size: 13px;
+      }
+      .metric:before {
+        content: "";
+        background: var(--dot);
+        width: 7px;
+        height: 7px;
+        flex-shrink: 0;
+        border-radius: 50%;
+      }
+      .metric b {
+        font-weight: 620;
+        letter-spacing: -0.42px;
+        font-size: 19px;
+        margin-left: auto;
+      }
+      .metric small {
+        color: var(--dim);
+        font-size: 11px;
+        margin-left: -5px;
+      }
+      .metric:first-child {
+        border-top: none;
+      }
+      .metric:last-child {
+        border-bottom: 1px solid var(--rule);
+      }
+      .peak {
+        display: flex;
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+        text-align: left;
+        padding: 12px;
+        border-radius: 10px;
+        background: #0d3844;
+        color: var(--sea);
+        align-items: center;
+      }
+      .peak span {
+        font-size: 12px;
+      }
+      .peak strong {
+        display: block;
+        font-size: 15px;
+        margin-top: 3px;
+        letter-spacing: -0.1px;
+      }
+      .notes {
+        margin-top: auto;
+      }
+      p {
+        margin: 7px 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--dim);
+      }
+      .notes a,
+      dialog a,
+      .message a {
+        color: var(--sea);
+        font-weight: 550;
+      }
+      .notes a {
+        display: inline-flex;
+        margin-top: 5px;
+        font-size: 13px;
+        align-items: center;
+        gap: 6px;
+      }
+      footer {
+        grid-column: 1/-1;
+        gap: 24px;
+        padding: 13px 22px 14px;
+        border-top: 1px solid var(--rule);
+      }
+      .media {
+        gap: 7px;
+        flex-shrink: 0;
+      }
+      #play {
+        background: var(--sea);
+        color: var(--navy);
+        border-radius: 50%;
+        width: 43px;
+        height: 43px;
+      }
+      #play svg {
+        fill: currentColor;
+        stroke: none;
+      }
+      #clock {
+        display: block;
+        font-size: 14px;
+        font-weight: 630;
+        letter-spacing: -0.15px;
+        text-align: right;
+        white-space: nowrap;
+      }
+      #clock small {
+        font-size: 12px;
+        color: var(--dim);
+        font-weight: 450;
+      }
+      .trace {
+        flex: 1;
+        min-width: 0;
+      }
+      .row {
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .row small {
+        color: var(--dim);
+        font-size: 11.5px;
+      }
+      .track {
+        position: relative;
+        height: 49px;
+        margin: 1px 0;
+      }
+      #trace,
+      #time {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: ew-resize;
+      }
+      #time {
+        appearance: none;
+        opacity: 0;
+        margin: 0;
+        touch-action: pan-y;
+      }
+      .track:focus-within {
+        outline: 1px solid var(--sea);
+      }
+      #timeText {
+        color: var(--sea);
+      }
+      .message {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        pointer-events: none;
+        background: #041a28a6;
+        padding: 20px;
+        z-index: 5;
+      }
+      .message > div {
+        border-radius: 12px;
+        background: #061f2ee6;
+        padding: 14px 22px;
+        pointer-events: auto;
+      }
+      .message a {
+        display: block;
+        margin-top: 9px;
+      }
+      dialog {
+        background: #092836;
+        color: #f4fcff;
+        max-width: min(92vw, 480px);
+        border-radius: 15px;
+        padding: 23px;
+        border: 1px solid #49717f;
+      }
+      dialog::backdrop {
+        background: #001421aa;
+        backdrop-filter: blur(4px);
+      }
+      dialog h2 {
+        font-size: 20px;
+        line-height: 1.2;
+        letter-spacing: -0.4px;
+        margin: 0;
+      }
+      dialog p {
+        font-size: 14px;
+        margin: 16px 0;
+      }
+      dialog input {
+        width: 100%;
+        font: inherit;
+        border: 1px solid #537483;
+        background: #061c29;
+        border-radius: 8px;
+        padding: 8px;
+      }
+      @media (max-width: 1070px) {
+        #app {
+          grid-template-columns: minmax(0, 1fr) 240px;
+        }
+        aside {
+          padding: 17px 14px;
+          gap: 15px;
+        }
+        header {
+          gap: 17px;
+        }
+        .metric b {
+          font-size: 17px;
+        }
+        .tabs button {
+          padding: 5px 9px;
+        }
+        .notes p {
+          font-size: 11.5px;
+        }
+        .desktop {
+          display: none;
+        }
+        .headtools {
+          gap: 3px;
+        }
+        .case-select {
+          width: min(43vw, 400px);
+        }
+      }
+      @media (max-width: 840px), (max-height: 620px) {
+        #app {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto minmax(295px, 1fr) auto auto;
+          min-height: 570px;
+        }
+        header {
+          gap: 12px;
+          padding: 9px 12px;
+        }
+        .brand {
+          font-size: 15px;
+          gap: 7px;
+        }
+        .case-select {
+          width: auto;
+          flex: 1;
+        }
+        .headtools {
+          gap: 0;
+        }
+        aside {
+          padding: 11px 14px;
+          min-height: max-content;
+          display: grid;
+          grid-template-columns: 134px 1fr auto;
+          align-items: center;
+          gap: 12px;
+          border-left: none;
+          border-top: 1px solid var(--rule);
+          overflow: visible;
+        }
+        .notes,
+        .leg .kicker,
+        .metric:before,
+        .peak span strong {
+          display: none;
+        }
+        .metric,
+        .metric:last-child {
+          display: block;
+          border: 0;
+          padding: 0;
+          color: var(--dim);
+          font-size: 11px;
+        }
+        .metric b {
+          color: white;
+          display: block;
+          margin: 3px 0 0;
+          font-size: 16px;
+          line-height: 1.1;
+        }
+        .metrics {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 6px;
+        }
+        .metric small {
+          display: none;
+        }
+        .metric .label::after {
+          content: " · kN";
+          font-size: 9px;
+        }
+        .peak {
+          width: auto;
+          justify-content: center;
+          padding: 10px;
+          gap: 6px;
+        }
+        #station,
+        .leg .select svg {
+          margin-top: 0;
+        }
+        footer {
+          padding: 8px 15px 11px;
+          gap: 12px;
+        }
+        .tabs {
+          left: 10px;
+          top: 10px;
+        }
+        .tools {
+          top: 10px;
+          right: 10px;
+        }
+        #water-tools {
+          bottom: 10px;
+          right: 10px;
+        }
+        #clock {
+          font-size: 13px;
+        }
+        .track {
+          height: 40px;
+        }
+      }
+      @media (max-width: 620px) {
+        #app {
+          min-height: 590px;
+        }
+        header {
+          flex-wrap: wrap;
+          gap: 5px 7px;
+          padding: 7px 10px;
+        }
+        .case-select {
+          order: 4;
+          flex: 1 0 100%;
+        }
+        select {
+          font-size: 13px;
+          padding: 7px 28px 7px 9px;
+          min-height: 35px;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        .headtools .control {
+          min-height: 33px;
+          padding: 4px 8px;
+          font-size: 12px;
+        }
+        .headtools .icon {
+          min-height: 33px;
+          width: 34px;
+        }
+        .tabs {
+          gap: 0;
+          top: 9px;
+          left: 8px;
+          right: 8px;
+        }
+        .tabs button {
+          font-size: 12px;
+          min-height: 32px;
+          padding: 5px 3px;
+          flex: 1;
+        }
+        .tools {
+          top: 60px;
+          right: 8px;
+          padding: 2px;
+          flex-direction: column;
+          gap: 0;
+        }
+        .tools .icon,
+        #water-tools .icon {
+          width: 32px;
+          min-height: 32px;
+        }
+        #water-tools {
+          right: 8px;
+          bottom: 8px;
+          padding: 2px;
+          gap: 0;
+        }
+        #water {
+          font-size: 11px;
+          min-height: 32px;
+          min-width: 80px;
+          padding: 4px 6px;
+          gap: 4px;
+        }
+        .pin {
+          font-size: 10.5px;
+        }
+        .pin i {
+          width: 13px;
+        }
+        .pin b {
+          padding: 4px 5px;
+        }
+        aside {
+          grid-template-columns: 1fr auto;
+          gap: 9px;
+          padding: 8px 12px;
+        }
+        .leg {
+          max-width: 235px;
+        }
+        .metrics {
+          grid-row: 2;
+          grid-column: 1/-1;
+          gap: 6px;
+        }
+        .metric {
+          font-size: 11px;
+        }
+        .metric b {
+          font-size: 16px;
+        }
+        .metric .label::after {
+          content: "";
+        }
+        .peak {
+          padding: 6px 9px;
+          height: 35px;
+        }
+        footer {
+          flex-wrap: wrap;
+          gap: 5px;
+          padding: 8px 12px max(9px, env(safe-area-inset-bottom));
+        }
+        .trace {
+          order: -1;
+          flex: 1 0 100%;
+        }
+        .track {
+          height: 34px;
+        }
+        .media {
+          gap: 4px;
+        }
+        #play {
+          height: 37px;
+          width: 37px;
+        }
+        #clock {
+          margin-left: auto;
+        }
+        #slower {
+          min-width: 44px;
+        }
+        .row small {
+          font-size: 11px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        #app {
+          min-height: 320px;
+          grid-template-rows: auto minmax(195px, 1fr) auto;
+        }
+        aside {
+          display: none;
+        }
+        header {
+          padding: 4px 12px;
+          flex-wrap: nowrap;
+        }
+        .case-select {
+          order: 0 !important;
+          flex: 1 1 auto !important;
+        }
+        footer {
+          padding: 6px 12px;
+        }
+        .tabs {
+          top: 7px;
+        }
+        .brand {
+          font-size: 13px;
+        }
+      }
+      #anchors,
+      #dipLabel {
+        pointer-events: none;
+        position: absolute;
+      }
+      #anchors {
+        inset: 0;
+      }
+      #anchors button {
+        pointer-events: auto;
+        position: absolute;
+        background: #032637ec;
+        box-shadow: 0 2px 7px #0326374a;
+        border: 1px solid #ffffff65;
+        color: white;
+        font-size: 12px;
+        font-weight: 625;
+        border-radius: 6px;
+        padding: 5px 9px;
+        transform: translate(-50%, -50%);
+      }
+      #anchors button[aria-pressed="true"] {
+        background: var(--sea);
+        color: var(--navy);
+      }
+      #anchors button:hover {
+        background: #336272;
+      }
+      #dipLabel {
+        padding: 6px 9px;
+        font-size: 12px;
+        transform: translate(-50%, -145%);
+        white-space: nowrap;
+      }
+      .metric {
+        width: 100%;
+        text-align: left;
+        justify-content: flex-start;
+        border-inline: 0;
+        border-bottom: 0;
+        background: none;
+      }
+      .metric[aria-pressed="true"] {
+        background: none;
+        font-weight: 500;
+        color: var(--sea);
+      }
+      .metric[aria-pressed="true"] b {
+        color: var(--sea);
+      }
+      .metric:hover {
+        background: #123443;
+      }
+      #event {
+        font-size: 12px;
+      }
+      #goto {
+        color: #ffe2ab;
+        background: #3a322a;
+        font-size: 12px;
+      }
+      #eventDetails {
+        color: #ffddaf;
+        margin: 7px 0;
+      }
+      #other {
+        color: var(--sea);
+        font-weight: 550;
+      }
+      #other[href="#"] {
+        display: none;
+      }
+      @media (max-width: 840px), (max-height: 620px) {
+        #event {
+          grid-column: 1/-1;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 12px;
+          align-items: center;
+        }
+        #eventDetails {
+          margin: 0;
+          font-size: 11px;
+          flex: 1 1 135px;
+        }
+        #goto {
+          padding: 6px 8px;
+          max-width: 190px;
+        }
+        #other {
+          margin-left: auto;
+          font-size: 11px;
+        }
+        .metric[aria-pressed="true"] {
+          font-weight: 500;
+        }
+      }
+      @media (max-width: 620px) {
+        .metric .label::after {
+          content: " kN";
+          font-size: 9px;
+        }
+        .metric {
+          font-size: 10.5px;
+        }
+        #weather {
+          line-height: 1.3;
+        }
+        #anchors button {
+          font-size: 11px;
+          padding: 4px 7px;
+        }
+      }
+      #layers {
+        gap: 7px;
+        font-size: 13px;
+        padding: 0 10px;
+        min-height: 34px;
+        border-radius: 7px;
+      }
+      #layers[aria-expanded="true"] {
+        color: var(--sea);
+        background: #1c4857;
+      }
+      #layers.filtered::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--warm);
+      }
+      #layers-panel {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        min-height: 0;
+        border-radius: 0;
+        border: none;
+        border-top: 1px solid var(--rule);
+        background: var(--navy);
+        box-shadow: none;
+      }
+      @media (min-width: 841px) and (min-height: 621px) {
+        aside:has(#layers-panel:not([hidden])) {
+          padding-bottom: 0;
+          overflow: hidden;
+        }
+        #layers-panel {
+          margin: 0 -13px;
+          flex: 1;
+        }
+        #layers-panel:not([hidden]) ~ * {
+          display: none;
+        }
+      }
+      #layers-panel .row {
+        justify-content: space-between;
+        padding: 7px 9px 7px 15px;
+        border-bottom: 1px solid var(--rule);
+      }
+      #restore {
+        font-size: 12px;
+        color: var(--sea);
+        padding: 7px;
+        border-radius: 5px;
+      }
+      #layer-checks {
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        padding: 6px 9px 11px;
+      }
+      #layer-checks .kicker {
+        margin: 12px 7px 5px;
+      }
+      #layer-checks label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px;
+        cursor: pointer;
+        border-radius: 7px;
+        font-size: 13px;
+      }
+      #layer-checks label:hover {
+        background: #ffffff10;
+      }
+      #layer-checks input {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--sea);
+      }
+      #layer-checks label:has(:disabled) {
+        opacity: 0.55;
+        cursor: default;
+      }
+      #layer-checks small {
+        display: block;
+        margin: 10px 7px 0;
+        color: var(--dim);
+      }
+      @media (max-width: 1070px) {
+        #layers {
+          padding: 0 7px;
+        }
+      }
+      @media (max-width: 840px), (max-height: 620px) {
+        #app {
+          position: relative;
+        }
+        #layers-panel {
+          position: absolute;
+          bottom: 0;
+          right: 0;
+          left: 0;
+          z-index: 4;
+          max-height: min(43dvh, 335px);
+          padding-bottom: env(safe-area-inset-bottom);
+          border-top: 1px solid #7dabb9;
+          box-shadow: 0 -8px 24px #03162440;
+        }
+        #layer-checks {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding: 6px 10px 12px;
+        }
+        #layer-checks :is(.kicker, small) {
+          grid-column: 1/-1;
+        }
+        #layer-checks label {
+          font-size: 12px;
+          gap: 7px;
+          padding: 10px 5px;
+        }
+        #layer-checks input {
+          flex-shrink: 0;
+        }
+      }
+      @media (max-width: 700px) {
+        #layers span {
+          display: none;
+        }
+        #layers {
+          gap: 1px;
+          padding: 0;
+          width: 32px;
+          justify-content: center;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        aside:has(#layers-panel:not([hidden])) {
+          display: contents;
+        }
+        aside:has(#layers-panel:not([hidden])) > :not(#layers-panel) {
+          display: none;
+        }
+        #layers-panel {
+          top: 0;
+          left: auto;
+          max-height: none;
+          width: 235px;
+          border-left: 1px solid var(--rule);
+        }
+        #layer-checks {
+          display: block;
+        }
+      }
+      #render-view {
+        color: var(--sea);
+        background: #113d45;
+      }
+      #render-view:hover {
+        background: #20565b;
+      }
+      #still {
+        width: min(94vw, 1120px);
+        max-width: none;
+        padding: 14px 16px;
+      }
+      #still .row {
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      #still .row h2 {
+        font-size: 17px;
+        margin-right: auto;
+      }
+      #still .row .icon {
+        margin-left: auto;
+      }
+      #still .picture {
+        display: grid;
+        place-items: center;
+        background: #001824;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+      #still img {
+        max-width: 100%;
+        max-height: 67dvh;
+        display: block;
+      }
+      #still-status {
+        font-size: 13px;
+        line-height: 1.45;
+        color: #c2dbe4;
+        flex: 1;
+        min-width: min(215px, 100%);
+      }
+      #save-still {
+        border-radius: 7px;
+        background: var(--sea);
+        color: var(--navy);
+        font-weight: 650;
+      }
+      #still-source {
+        margin-right: 5px;
+      }
+      #still .working {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      #still .working::before {
+        content: "";
+        border: 2px solid #87ccd545;
+        border-top-color: var(--sea);
+        width: 13px;
+        height: 13px;
+        flex: none;
+        border-radius: 50%;
+        animation: turn 1.2s linear infinite;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #still .working::before {
+          animation: none;
+        }
+      }
+      @media (max-width: 1190px) {
+        #limits {
+          display: none;
+        }
+      }
+      @media (max-width: 940px) {
+        #render-view span {
+          display: none;
+        }
+      }
+      @media (max-width: 620px) {
+        #still {
+          padding: 10px;
+        }
+        #still .row {
+          gap: 6px;
+        }
+        #still img {
+          max-height: 55dvh;
+        }
+        #still-status {
+          flex-basis: 100%;
+          margin-bottom: 8px;
+        }
+        #render-view span {
+          display: inline;
+        }
+        #share span {
+          display: none;
+        }
+      }
+      @media (max-width: 405px) {
+        #render-view span {
+          display: none;
+        }
+      }
+      .case-select {
+        min-width: 0;
+      }
+      #weather {
+        color: var(--dim);
+        font-size: 11.5px;
+        line-height: 1.3;
+        min-height: 1lh;
+        margin: 4px 3px 0;
+      }
+      header {
+        padding-block: 9px;
+      }
+      #viewport {
+        cursor: grab;
+      }
+      #viewport[data-drag="pan"] {
+        cursor: move;
+      }
+      #viewport:active {
+        cursor: grabbing;
+      }
+      #navigation {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        padding: 4px 4px 7px;
+      }
+      #navigation :is(.camera-buttons, button, .zoom) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      #navigation button {
+        min-height: 35px;
+        font-size: 13px;
+        border-radius: 7px;
+        padding: 5px 10px;
+        gap: 7px;
+        touch-action: manipulation;
+      }
+      #navigation .zoom {
+        margin-inline: 2px;
+        gap: 0;
+        border-inline: 1px solid #8ecadc40;
+        padding-inline: 3px;
+        color: #cbe1ed;
+        font-size: 12px;
+      }
+      #navigation .zoom button {
+        min-width: 33px;
+        padding: 4px;
+      }
+      #navigation svg {
+        width: 17px;
+        height: 17px;
+        stroke-width: 1.8;
+      }
+      #gesture {
+        padding: 5px 5px 0;
+        text-align: center;
+        color: #c4e0ea;
+        font-size: 11.5px;
+        line-height: 1.35;
+      }
+      @media (max-width: 1000px) {
+        #navigation button {
+          font-size: 12px;
+          padding: 4px 7px;
+          min-height: 34px;
+        }
+        #navigation .zoom {
+          padding-inline: 1px;
+        }
+        #navigation {
+          left: 10px;
+          bottom: 10px;
+        }
+        #gesture {
+          font-size: 11px;
+        }
+        #water-tools {
+          right: 10px;
+          bottom: 10px;
+        }
+      }
+      @media (max-width: 620px) {
+        #weather {
+          font-size: 11px;
+          margin: 3px 2px 0;
+        }
+        #navigation {
+          left: 8px;
+          right: 8px;
+          bottom: 8px;
+        }
+        #navigation .camera-buttons {
+          justify-content: space-between;
+          gap: 0;
+        }
+        #navigation button {
+          min-height: 36px;
+          flex: 1;
+          gap: 5px;
+        }
+        #navigation .zoom button {
+          min-width: 35px;
+        }
+        #water-tools {
+          right: 8px;
+          bottom: 84px;
+        }
+      }
+      @media (max-width: 390px) {
+        #navigation button {
+          padding: 3px 5px;
+        }
+        #navigation .zoom button {
+          min-width: 32px;
+        }
+      }
+      @media (max-width: 361px) {
+        #navigation #reset span {
+          display: none;
+        }
+        #navigation #reset {
+          flex: 0 0 37px;
+        }
+      }
+      @media (max-width: 620px) and (min-height: 501px) {
+        #layers {
+          flex-direction: column;
+          width: 44px;
+          min-height: 44px;
+          font-size: 10.5px;
+        }
+        #layers span {
+          display: inline;
+        }
+        .tools .icon {
+          width: 44px;
+        }
+      }
+      @media (max-width: 350px) {
+        #navigation .zoom span {
+          display: none;
+        }
+        #gesture {
+          font-size: 10.5px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        #weather {
+          display: none;
+        }
+        #navigation {
+          padding-bottom: 3px;
+          bottom: 6px;
+        }
+        #gesture {
+          display: none;
+        }
+        #water-tools {
+          bottom: 6px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) and (max-width: 620px) {
+        #navigation {
+          right: auto;
+        }
+        .tabs {
+          right: 96px;
+        }
+        .tools {
+          top: 8px;
+          flex-direction: row;
+        }
+        .trace {
+          order: 0;
+          flex: 1;
+        }
+        #render-view span,
+        #share span {
+          display: none;
+        }
+        #navigation #reset span {
+          display: none;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) and (max-width: 500px) {
+        #navigation .zoom span,
+        #water span {
+          display: none;
+        }
+        #water {
+          min-width: 34px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript
+      >JavaScript is required for the interactive model.
+      <a href="rigging.html">See the rendered assembly</a>.</noscript
+    >
+    <svg aria-hidden="true" style="display: none">
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+    </svg>
+    <div id="app">
+      <header>
+        <a
+          class="brand"
+          href="../index.html"
+          title="Back to all Half Moon Bay reports"
+          ><svg viewBox="0 0 24 24"><path d="m11 5-7 7 7 7M4 12h16" /></svg>Half
+          Moon Bay</a
+        >
+        <div class="case-select">
+          <label class="select">
+            <select id="case" aria-label="Simulation"></select>
+            <svg><use href="#down" /></svg>
+          </label>
+          <div id="weather"></div>
+        </div>
+        <div class="headtools">
+          <a class="control desktop" id="limits" href="limits.html"
+            >Limiting scenarios</a
+          >
+          <button
+            id="help"
+            class="icon"
+            aria-label="Controls and assumptions"
+            title="Controls and assumptions"
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v6m0-10v.3" />
+            </svg>
+          </button>
+          <button
+            id="render-view"
+            class="control"
+            title="Save a still of this view"
+            aria-label="Save a still of this view"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M5 7h2l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2Z"
+              />
+              <circle cx="12" cy="13" r="4" /></svg
+            ><span>Save still</span>
+          </button>
+          <button
+            id="share"
+            aria-label="Share view"
+            class="control outline"
+            title="Copy a link to this view"
+          >
+            <svg viewBox="0 0 24 24">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4" /></svg
+            ><span>Share view</span>
+          </button>
+        </div>
+      </header>
+      <main id="stage" aria-label="Interactive 3D barrier model">
+        <canvas
+          id="viewport"
+          tabindex="0"
+          aria-label="Interactive barrier"
+          aria-describedby="gesture"
+        ></canvas>
+        <div id="anchors" hidden></div>
+        <div id="dipLabel" class="hud" hidden></div>
+        <div id="pins" aria-hidden="true">
+          <div class="pin" id="top-pin"><i></i><b>Upper eye</b></div>
+          <div class="pin" id="foot-pin"><i></i><b>Lower eye</b></div>
+        </div>
+        <div class="hud tabs" aria-label="Camera views">
+          <button data-view="rig" aria-pressed="true">Connections</button>
+          <button data-view="surface" aria-pressed="false">Waterline</button>
+          <button data-view="dive" aria-pressed="false">Underwater</button>
+          <button data-view="reach" aria-pressed="false">Full reach</button>
+        </div>
+        <div class="tools hud">
+          <button
+            id="layers"
+            class="control"
+            aria-controls="layers-panel"
+            aria-label="Layers"
+            aria-expanded="false"
+            title="Show and hide model layers"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"
+              /></svg
+            ><span>Layers</span>
+          </button>
+          <button
+            id="expand"
+            class="icon"
+            title="Full screen"
+            aria-label="Toggle full screen"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4" />
+            </svg>
+          </button>
+        </div>
+        <div
+          id="navigation"
+          class="hud"
+          role="group"
+          aria-label="Move the camera"
+        >
+          <div class="camera-buttons">
+            <button
+              data-drag="orbit"
+              aria-pressed="true"
+              title="Drag to rotate around the model (O)"
+            >
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3" />
+                <ellipse
+                  cx="12"
+                  cy="12"
+                  rx="11"
+                  ry="5"
+                  transform="rotate(-32 12 12)"
+                />
+                <path d="M8 5q4-4 8 1M8 18q4 5 8 1" />
+              </svg>
+              Orbit
+            </button>
+            <button
+              data-drag="pan"
+              aria-pressed="false"
+              title="Translate the view with one finger or a left drag (P)"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2v20M2 12h20M8 6l4-4 4 4M6 8l-4 4 4 4M8 18l4 4 4-4M18 8l4 4-4 4"
+                />
+              </svg>
+              Pan
+            </button>
+            <div class="zoom" role="group" aria-label="Zoom">
+              <button id="zoom-out" aria-label="Zoom out" title="Zoom out (−)">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+              </button>
+              <span>Zoom</span>
+              <button id="zoom-in" aria-label="Zoom in" title="Zoom in (+)">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></svg>
+              </button>
+            </div>
+            <button
+              id="reset"
+              title="Return to the current camera preset (Home)"
+              aria-label="Recenter camera"
+            >
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2" />
+                <path d="M12 2v4m10 6h-4M12 22v-4M2 12h4" />
+              </svg>
+              <span>Recenter</span>
+            </button>
+          </div>
+          <div id="gesture" aria-live="polite"></div>
+        </div>
+        <div id="water-tools" class="hud">
+          <button
+            class="control"
+            id="water"
+            title="Cycle between cutaway, translucent water and no water"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
+              /></svg
+            ><span>Cutaway</span>
+          </button>
+          <button
+            id="labels"
+            class="icon"
+            aria-label="Label buoy fittings"
+            aria-pressed="true"
+            title="Label buoy fittings"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 4h10l8 8-9 9-9-9z" />
+              <circle cx="8.2" cy="9.2" r="1.6" />
+            </svg>
+          </button>
+        </div>
+        <div id="loading" role="status" class="message">
+          <div>
+            <span>Loading the 3D model…</span
+            ><a href="replay.html#case1" hidden>Open the Canvas replay ↗</a>
+          </div>
+        </div>
+      </main>
+      <aside>
+        <div class="leg">
+          <div class="kicker">Selected mooring</div>
+          <label class="select"
+            ><select id="station" aria-label="Selected mooring"></select
+            ><svg><use href="#down" /></svg
+          ></label>
+        </div>
+        <section id="layers-panel" class="hud" aria-label="Scene layers" hidden>
+          <div class="row">
+            <b>Scene layers</b>
+            <button id="restore">Show all</button>
+            <button id="close-layers" class="icon" aria-label="Close layers">
+              <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
+            </button>
+          </div>
+          <div id="layer-checks">
+            <label
+              ><input type="checkbox" id="solo" /><span
+                >Only <b id="solo-leg">O3</b> mooring</span
+              ></label
+            >
+            <label
+              ><input type="checkbox" id="colored" /><span
+                >Highlight selected lines</span
+              ></label
+            >
+            <div class="kicker">Environment</div>
+            <label><input type="checkbox" id="surface-water" />Water</label>
+            <label><input type="checkbox" data-part="rafts" />Sargassum</label>
+            <label><input type="checkbox" data-part="bed" />Seabed</label>
+            <div class="kicker">Barrier</div>
+            <label><input type="checkbox" data-part="net" />Net mesh</label>
+            <label
+              ><input type="checkbox" data-part="edge" />Edge lines &amp;
+              lacing</label
+            >
+            <label
+              ><input type="checkbox" data-part="posts" />Posts &amp;
+              bindings</label
+            >
+            <label
+              ><input type="checkbox" data-part="floats" />Post floats</label
+            >
+            <div class="kicker">Moorings</div>
+            <label
+              ><input type="checkbox" data-part="buoys" />Buoy bodies</label
+            >
+            <label
+              ><input type="checkbox" data-part="hardware" />Buoy eyes &amp;
+              pins</label
+            >
+            <label
+              ><input type="checkbox" data-part="upper" />Upper bridles</label
+            >
+            <label
+              ><input type="checkbox" data-part="lower" />Lower bridles</label
+            >
+            <label
+              ><input type="checkbox" data-part="rope" />Mooring ropes</label
+            >
+            <label><input type="checkbox" data-part="chain" />Chains</label>
+            <label
+              ><input type="checkbox" data-part="anchors" />Bed fittings</label
+            >
+            <small
+              >Hiding parts only changes the view. Loads still include the
+              complete assembly.</small
+            >
+          </div>
+        </section>
+        <div class="metrics" role="group" aria-label="Choose the force to plot">
+          <button
+            class="metric"
+            data-metric="upper"
+            aria-pressed="false"
+            style="--dot: var(--warm)"
+          >
+            <span class="label">Upper tie</span><b id="upper">—</b
+            ><small>kN</small>
+          </button>
+          <button
+            class="metric"
+            data-metric="lower"
+            aria-pressed="false"
+            style="--dot: var(--sea)"
+          >
+            <span class="label">Lower tie</span><b id="lower">—</b
+            ><small>kN</small>
+          </button>
+          <button
+            class="metric"
+            data-metric="rope"
+            aria-pressed="true"
+            style="--dot: #f5fafb"
+          >
+            <span class="label">Rope</span><b id="rope">—</b><small>kN</small>
+          </button>
+          <button
+            class="metric"
+            data-metric="anchor"
+            aria-pressed="false"
+            style="--dot: var(--blue)"
+          >
+            <span class="label">Anchor</span><b id="anchor">—</b
+            ><small>kN</small>
+          </button>
+        </div>
+        <button class="peak" id="peak">
+          <span>Peak pull<strong id="peakText"></strong></span
+          ><svg><use href="#arrow" /></svg>
+        </button>
+        <div id="event" hidden>
+          <button id="goto" class="peak">
+            <span id="eventName"></span><svg><use href="#arrow" /></svg>
+          </button>
+          <p id="eventDetails"></p>
+          <a id="other" href="#">See other setting</a>
+        </div>
+        <div class="notes">
+          <div class="kicker">Connections</div>
+          <p>
+            The net meets each post from top to foot. The upper tie goes to the
+            top of the buoy. The lower tie and anchor rope share its bottom eye.
+          </p>
+          <p>
+            Estimated geometry and loads. This simulation gives no operating
+            limit.
+          </p>
+          <a href="rigging.html#cutaway"
+            >Open the cutaway <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+      </aside>
+      <footer>
+        <div class="media">
+          <button
+            class="icon"
+            id="prev"
+            title="Previous sample"
+            aria-label="Previous sample"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M5 5v14M18 5 8 12l10 7z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="icon" id="play" aria-label="Play simulation">
+            <svg viewBox="0 0 24 24">
+              <path id="play-path" d="M6 4v16l13-8z" />
+            </svg>
+          </button>
+          <button
+            class="icon"
+            id="next"
+            title="Next sample"
+            aria-label="Next sample"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M19 5v14M6 5l10 7-10 7z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="control" id="slower" title="Change playback speed">
+            1×
+          </button>
+        </div>
+        <div class="trace">
+          <div class="row">
+            <small id="series">Rope tension · kN</small
+            ><small id="timeText"></small>
+          </div>
+          <div class="track">
+            <canvas id="trace" aria-hidden="true"></canvas
+            ><input
+              id="time"
+              type="range"
+              aria-label="Simulation time"
+              min="0"
+              max="240"
+              step="1"
+              value="0"
+            />
+          </div>
+        </div>
+        <output id="clock">0.00 <small>/ 10.00 s</small></output>
+      </footer>
+    </div>
+    <dialog id="still" aria-labelledby="still-title">
+      <div class="row">
+        <h2 id="still-title">Inspection still</h2>
+        <button id="close-still" class="icon" aria-label="Close still">
+          ✕
+        </button>
+      </div>
+      <div class="picture">
+        <img id="still-image" alt="Barrier from the selected viewpoint" />
+      </div>
+      <div class="row">
+        <div role="status" id="still-status"></div>
+        <button id="still-source" class="control outline" hidden>
+          Show 3D preview
+        </button>
+        <a id="save-still" class="control" download>Save PNG</a>
+      </div>
+    </dialog>
+    <dialog id="about">
+      <div class="row">
+        <h2>Inspect the barrier</h2>
+        <button
+          class="icon"
+          aria-label="Close"
+          onclick="this.closest('dialog').close()"
+        >
+          ✕
+        </button>
+      </div>
+      <p>
+        Choose <b>Pan</b> and drag to translate the view. Choose <b>Orbit</b> to
+        rotate. In either mode, pinch or scroll to zoom, right-drag or use two
+        fingers to pan, and double-click a point to centre it.
+        <b>Recenter</b> restores the selected camera.
+      </p>
+      <p>
+        Use P for Pan, O for Orbit, W A S D or Shift + arrow keys to move, + and
+        − to zoom, and Home to recenter. Space plays or pauses. Left and right
+        arrows step through recorded frames.
+      </p>
+      <p>
+        The six moorings are illustrative. Each bridle is assumed to be 1.25 m
+        long. The upper eye sits 0.22 m above the buoy centre and the lower eye
+        0.40 m below. The owner confirmed the attachment points. The dimensions
+        still need field measurements.
+      </p>
+      <p>
+        The <b>100 m reach</b> uses uniform depth. Shoreward current is
+        positive. The net follows the waves unless the case allows free heave.
+        The water uses the saved wave phases, with fine ripples added for
+        appearance. Floating sargassum is illustrative.
+      </p>
+      <p>
+        The net, lacing, posts, floats and buoy fittings come from
+        <a href="../models/waterline.blend" download>the Blender model</a>.
+        Three.js moves its joints using the simulation and draws the ropes and
+        chains from their recorded positions. Water and light use real-time
+        shaders. Use Layers to take the assembly apart, then Share view to keep
+        your settings.
+      </p>
+      <p>
+        Forces are in kilonewtons. Select a force to plot its history. Peak pull
+        finds the highest sampled value for that component at the chosen mooring
+        in the displayed 24 Hz clip. A 240 Hz peak or another component can
+        occur at a different time. These results are uncalibrated.
+      </p>
+      <p>
+        <a href="limits.html">Limiting scenarios</a> ·
+        <a id="canvas-link" href="replay.html">Canvas replay</a> ·
+        <a href="assets/three.LICENSE.txt">Three.js</a>
+      </p>
+    </dialog>
+    <dialog id="link-dialog">
+      <div class="row">
+        <h2>Share this view</h2>
+        <button
+          class="icon"
+          aria-label="Close"
+          onclick="this.closest('dialog').close()"
+        >
+          ✕
+        </button>
+      </div>
+      <p>Copy the link with the current case, time and camera position.</p>
+      <input type="text" id="copy" aria-label="View link" readonly />
+    </dialog>
+    <script id="catalog" type="application/json">
+      {"case1":{"title":"Case 1","group":"Regular waves"},"calm":{"title":"Light weather","group":"Regular waves"},"shorter":{"title":"Shorter moorings","group":"Regular waves"},"clean":{"title":"Clean mesh","group":"Regular waves"},"blocked":{"title":"Heavy blockage","group":"Regular waves"},"swan-d":{"title":"Irregular \u00b7 SWAN","group":"Directional waves"},"heave-case1":{"title":"Case 1 \u00b7 Free heave","group":"Free heave"},"swan-d-rig":{"title":"Buoy close-up \u00b7 Irregular SWAN","group":"Directional waves"},"a-17":{"title":"Sea A \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"a-29":{"title":"Sea A \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"a-43":{"title":"Sea A \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"b-17":{"title":"Sea B \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"b-29":{"title":"Sea B \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"b-43":{"title":"Sea B \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"c-17":{"title":"Sea C \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"c-29":{"title":"Sea C \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"c-43":{"title":"Sea C \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"d-17":{"title":"Sea D \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"d-29":{"title":"Sea D \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"d-43":{"title":"Sea D \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"anchor-combined-above":{"title":"Combined \u00b7 20% blocked \u00b7 crossing 1.43125\u00d7","group":"Anchor load"},"anchor-combined-below":{"title":"Combined \u00b7 20% blocked \u00b7 below 1.4125\u00d7","group":"Anchor load"},"anchor-combined_blocked-above":{"title":"Combined \u00b7 60% blocked \u00b7 crossing 1.15\u00d7","group":"Anchor load"},"anchor-combined_blocked-below":{"title":"Combined \u00b7 60% blocked \u00b7 below 1.125\u00d7","group":"Anchor load"},"anchor-current-above":{"title":"Shoreward current \u00b7 crossing 2.5625 m/s","group":"Anchor load"},"anchor-current-below":{"title":"Shoreward current \u00b7 below 2.5 m/s","group":"Anchor load"},"anchor-height_T5-above":{"title":"5 s waves \u00b7 crossing 4.4375 m","group":"Anchor load"},"anchor-height_T5-below":{"title":"5 s waves \u00b7 below 4.375 m","group":"Anchor load"},"anchor-height_T8-above":{"title":"8 s waves \u00b7 crossing 3.9375 m","group":"Anchor load"},"anchor-height_T8-below":{"title":"8 s waves \u00b7 below 3.875 m","group":"Anchor load"},"anchor-opposing_current-above":{"title":"Opposing current \u00b7 crossing -1.4375 m/s","group":"Anchor load"},"anchor-opposing_current-below":{"title":"Opposing current \u00b7 below -1.375 m/s","group":"Anchor load"},"anchor-reverse_current-above":{"title":"Seaward current alone \u00b7 crossing -1.6875 m/s","group":"Anchor load"},"anchor-reverse_current-below":{"title":"Seaward current alone \u00b7 below -1.625 m/s","group":"Anchor load"},"freeboard-heavy_blockage-above":{"title":"1 m waves \u00b7 60% blocked \u00b7 submerged 1.34375 m/s","group":"Freeboard"},"freeboard-heavy_blockage-below":{"title":"1 m waves \u00b7 60% blocked \u00b7 clear 1.3125 m/s","group":"Freeboard"},"freeboard-no_waves-above":{"title":"No waves \u00b7 submerged 1.96875 m/s","group":"Freeboard"},"freeboard-no_waves-below":{"title":"No waves \u00b7 clear 1.9375 m/s","group":"Freeboard"},"freeboard-one_metre-above":{"title":"1 m waves \u00b7 submerged 1.78125 m/s","group":"Freeboard"},"freeboard-one_metre-below":{"title":"1 m waves \u00b7 clear 1.75 m/s","group":"Freeboard"},"freeboard-reverse-above":{"title":"Seaward current \u00b7 submerged -1.21875 m/s","group":"Freeboard"},"freeboard-reverse-below":{"title":"Seaward current \u00b7 clear -1.1875 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-above":{"title":"2 m \u00b7 30 m sketch rope \u00b7 submerged 1.625 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-below":{"title":"2 m \u00b7 30 m sketch rope \u00b7 clear 1.59375 m/s","group":"Freeboard"},"freeboard-two_metres-above":{"title":"2 m \u00b7 25 m written rope \u00b7 submerged 1.4375 m/s","group":"Freeboard"},"freeboard-two_metres-below":{"title":"2 m \u00b7 25 m written rope \u00b7 clear 1.40625 m/s","group":"Freeboard"}}
+    </script>
+    <script src="assets/three.min.js"></script>
+    <script src="assets/waterline.glb.js"></script>
+    <script>
+      /* global THREE, waterlineGLB */
+
+// One shared rest rig. The scenarios supply poses, never replacement hardware.
+async function loadBlenderModel() {
+  const bytes = Uint8Array.from(atob(waterlineGLB.data), (c) =>
+    c.charCodeAt(0),
+  );
+  const stream = new Blob([bytes])
+    .stream()
+    .pipeThrough(new DecompressionStream("deflate"));
+  const glb = await new Response(stream).arrayBuffer();
+  const model = await new THREE.GLTFLoader().parseAsync(glb, "");
+  const rig = model.scene.children.find((group) =>
+    group.children.some((o) => o.isSkinnedMesh),
+  );
+  const parts = rig.children.filter((o) => o.isSkinnedMesh);
+  const net = parts.find((o) => o.userData.layer === "net");
+  const bones = net.skeleton.bones;
+  const buoy = [],
+    drift = [];
+  model.scene.traverse((o) => {
+    if (o.userData.layer === "rafts") drift.push(o);
+    if (["hardware", "buoys"].includes(o.userData.layer)) buoy.push(o);
+  });
+  for (const obj of parts) {
+    obj.frustumCulled = false;
+    obj.name = obj.userData.part;
+  }
+  // Blender's procedural weave uses UV metres. glTF flips V on export.
+  // Integrate strand coverage over the pixel to avoid moiré at reach scale.
+  net.material = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
+    vertexShader: `
+      #include <common>
+      #include <skinning_pars_vertex>
+      varying vec2 phase;
+      void main(){
+        vec2 tex=vec2(uv.x,(1.-uv.y)*.65)/.018;
+        phase=vec2(tex.x+tex.y,tex.x-tex.y);
+        #include <skinbase_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 phase;
+      const float strand=.123;
+      vec2 integral(vec2 u){return floor(u)*strand+min(fract(u),vec2(strand));}
+      void main(){
+        vec2 w=max(fwidth(phase),vec2(.0001));
+        vec2 u=fract(phase);
+        vec2 c=(integral(u+.5*w)-integral(u-.5*w))/w;
+        c=mix(c,vec2(strand),smoothstep(vec2(.62),vec2(1.15),w));
+        float coverage=1.-(1.-c.x)*(1.-c.y);
+        gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  net.renderOrder = -1;
+  return { rig, parts, bones, buoy, drift };
+}
+
+// Replay metres [along reach, shoreward, up] become Three.js [X, Y, Z].
+function createAssembly(scene, run, model) {
+  const T = THREE;
+  const spec = run.assumptions;
+  const first = run.frames[0];
+  const legs = first.lines.length;
+  if (
+    model.bones.length !== first.boom.length ||
+    model.bones.some((b, i) => parseFloat(b.userData.name) !== first.boom[i][0])
+  )
+    throw new Error(
+      "This simulation has different screen stations from the Blender model.",
+    );
+  const root = new T.Group();
+  root.name = "Okean-Net • 100 m";
+  root.add(model.rig);
+  const up = new T.Vector3(0, 1, 0);
+  const identity = new T.Quaternion();
+  const turn = new T.Quaternion().setFromAxisAngle(up, Math.PI / 2);
+  const axis = new T.Vector3(),
+    position = new T.Vector3(),
+    size = new T.Vector3();
+  const rot = new T.Quaternion(),
+    matrix = new T.Matrix4();
+  const colors = new Map();
+  function paint(hex) {
+    if (!colors.has(hex)) colors.set(hex, new T.Color(hex));
+    return colors.get(hex);
+  }
+  const hardware = new T.MeshStandardMaterial({
+    roughness: 0.32,
+    metalness: 0.69,
+  });
+  const cord = new T.MeshStandardMaterial({ roughness: 0.64 });
+  const batches = [];
+  function instances(geometry, material, capacity, name) {
+    const mesh = new T.InstancedMesh(geometry, material, capacity);
+    mesh.name = name;
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    root.add(mesh);
+    return mesh;
+  }
+  function batch(layer, name, geometry, material, capacity) {
+    const mesh = instances(geometry, material, capacity, name);
+    mesh.userData.layer = layer;
+    mesh.setColorAt(0, paint(0xffffff));
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage);
+    batches.push(mesh);
+    return mesh;
+  }
+  const marker = model.buoy.map((o) =>
+    batch(o.userData.layer, o.userData.part, o.geometry, o.material, legs),
+  );
+  const sprigs = new Map();
+  for (const source of model.drift) {
+    for (const part of source.children) {
+      const key = part.geometry;
+      if (!sprigs.has(key))
+        sprigs.set(key, { geometry: key, material: part.material, poses: [] });
+      sprigs.get(key).poses.push(source);
+    }
+  }
+  for (const group of sprigs.values()) {
+    group.mesh = instances(
+      group.geometry,
+      group.material,
+      group.poses.length,
+      "Sargassum",
+    );
+    group.mesh.count = group.poses.length;
+  }
+  let lastFrame, lastWater;
+  function rafts(frame, sea, show) {
+    for (const { mesh } of sprigs.values()) mesh.visible = show;
+    if (!show || (lastFrame === frame && lastWater === sea)) return;
+    lastFrame = frame;
+    lastWater = sea;
+    const t = frame.t_s;
+    for (const { mesh, poses } of sprigs.values()) {
+      for (const [j, o] of poses.entries()) {
+        const { station, phase, drift } = o.userData;
+        const i = Math.floor(station);
+        const a = frame.boom[i],
+          b = frame.boom[i + 1];
+        const x = station + 0.018 * Math.cos(1.1 * t + phase);
+        const y =
+          a[1] +
+          (b[1] - a[1]) * (station - i) +
+          drift +
+          0.018 * Math.sin(2 * t + phase);
+        position.set(x, sea.elevation(x, y) + 0.004, -y);
+        mesh.setMatrixAt(j, matrix.compose(position, o.quaternion, o.scale));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  // Line segments use the actual endpoints in each replay frame.
+  const tube = new T.CylinderGeometry(1, 1, 1, 12);
+  const upper = batch("upper", "Upper bridle", tube, cord, legs);
+  const lower = batch("lower", "Lower bridle", tube, cord, legs);
+  const moorings = batch(
+    "rope",
+    "Mooring rope",
+    tube,
+    cord,
+    first.lines.reduce((n, l) => n + l.nodes.length - 1 - l.chain_end, 0),
+  );
+  // Interlock alternating oval links along each sampled chain element.
+  const linksPerNode = Math.max(
+    1,
+    Math.round(spec.chain_m / spec.chain.elements / 0.145),
+  );
+  const linkPitch = spec.chain_m / spec.chain.elements / linksPerNode;
+  const linkRadius = 0.03;
+  const gauge = spec.chain.diameter_m / 2;
+  const linkGeometry = new T.TorusGeometry(linkRadius, gauge, 5, 12);
+  linkGeometry.rotateZ(Math.PI / 12);
+  const vertices = linkGeometry.getAttribute("position");
+  for (let i = 0; i < vertices.count; i++) {
+    const y = vertices.getY(i);
+    vertices.setY(i, y + Math.sign(y) * (linkPitch / 2 + gauge - linkRadius));
+  }
+  const links = batch(
+    "chain",
+    "Chain",
+    linkGeometry,
+    hardware,
+    linksPerNode * first.lines.reduce((n, l) => n + l.chain_end, 0),
+  );
+  const shackle = batch("chain", "Chain terminals", tube, hardware, legs);
+  const anchor = batch(
+    "anchors",
+    "Bed attachment points • indicative",
+    tube,
+    hardware,
+    2 * legs,
+  );
+  const eyeGeometry = new T.TorusGeometry(0.08, 0.018, 7, 18);
+  const anchorRing = batch("anchors", "Bed eyes", eyeGeometry, hardware, legs);
+  const twists = new T.Quaternion();
+  function place(mesh, hex, x, y, z, sx = 1, sy = 1, sz = 1, q = identity) {
+    matrix.compose(position.set(x, y, z), q, size.set(sx, sy, sz));
+    mesh.setMatrixAt(mesh.count, matrix);
+    mesh.setColorAt(mesh.count++, paint(hex));
+  }
+  // A one-pixel centreline keeps subpixel cables readable at reach scale.
+  const capacity =
+    2 *
+    (2 * (first.boom.length - 1) +
+      first.lines.reduce((n, l) => n + l.nodes.length + 1, 0));
+  const lineGeometry = new T.BufferGeometry();
+  const attribute = () =>
+    new T.BufferAttribute(new Float32Array(3 * capacity), 3).setUsage(
+      T.DynamicDrawUsage,
+    );
+  const lineXYZ = attribute(),
+    lineRGB = attribute();
+  lineGeometry.setAttribute("position", lineXYZ);
+  lineGeometry.setAttribute("color", lineRGB);
+  const lines = new T.LineSegments(
+    lineGeometry,
+    new T.LineBasicMaterial({
+      vertexColors: true,
+      fog: false,
+      toneMapped: false,
+    }),
+  );
+  lines.name = "Cable centrelines";
+  lines.frustumCulled = false;
+  root.add(lines);
+  let cursor = 0;
+  function segment(mesh, hex, a, b, r, offset = 0) {
+    if (mesh && !mesh.visible) return;
+    const x = a[0],
+      y = a[2] + offset,
+      z = -a[1];
+    const dx = b[0] - x,
+      dy = b[2] - a[2],
+      dz = -b[1] - z;
+    lineXYZ.setXYZ(cursor, x, y, z);
+    lineXYZ.setXYZ(cursor + 1, b[0], b[2] + offset, -b[1]);
+    const c = paint(hex);
+    lineRGB.setXYZ(cursor++, c.r, c.g, c.b);
+    lineRGB.setXYZ(cursor++, c.r, c.g, c.b);
+    if (!mesh) return;
+    axis.set(dx, dy, dz);
+    const length = axis.length();
+    if (length < 1e-7) return;
+    rot.setFromUnitVectors(up, axis.multiplyScalar(1 / length));
+    if (mesh === links) {
+      twists.copy(rot).multiply(turn);
+      const pitch = length / linksPerNode;
+      for (let j = 0; j < linksPerNode; j++) {
+        const t = (j + 0.5) / linksPerNode;
+        place(
+          links,
+          hex,
+          x + t * dx,
+          y + t * dy,
+          z + t * dz,
+          1,
+          pitch / linkPitch,
+          1,
+          links.count % 2 ? twists : rot,
+        );
+      }
+    } else
+      place(mesh, hex, x + dx / 2, y + dy / 2, z + dz / 2, r, length, r, rot);
+  }
+
+  function mooring(line, highlighted) {
+    const { nodes, chain_end: cut, bridle_upper: hi, bridle_lower: lo } = line;
+    const p = lo[1];
+    for (const part of marker) place(part, 0xffffff, p[0], p[2], -p[1]);
+    const radius = spec.bridle.diameter_m / 2;
+    segment(upper, highlighted ? 0xffd04a : 0xfe711b, ...hi, radius);
+    segment(lower, highlighted ? 0x6cffdd : 0xfe711b, ...lo, radius);
+    for (let j = 1; j < nodes.length; j++) {
+      if (j <= cut)
+        segment(
+          links,
+          highlighted ? 0x8cd1ff : 0x50505a,
+          nodes[j - 1],
+          nodes[j],
+        );
+      else
+        segment(
+          moorings,
+          highlighted ? 0xffefce : 0xaf9567,
+          nodes[j - 1],
+          nodes[j],
+          spec.rope.diameter_m / 2,
+        );
+    }
+    place(
+      shackle,
+      0x748998,
+      nodes[cut][0],
+      nodes[cut][2],
+      -nodes[cut][1],
+      0.038,
+      0.065,
+      0.038,
+    );
+    const [x, y, z] = nodes[0];
+    place(
+      anchor,
+      highlighted ? 0x8cd1ff : 0x748998,
+      x,
+      z + 0.016,
+      -y,
+      0.13,
+      0.032,
+      0.13,
+    );
+    place(anchor, 0x252633, x, z + 0.044, -y, 0.065, 0.043, 0.065);
+    place(anchorRing, 0xc1cbd1, x, z + 0.084, -y);
+  }
+  function update(
+    frame,
+    selectedID,
+    { hidden = new Set(), solo = false, colored = true } = {},
+  ) {
+    cursor = 0;
+    for (const obj of [...batches, ...model.parts])
+      obj.visible = !hidden.has(obj.userData.layer);
+    for (const mesh of batches) mesh.count = 0;
+    for (const [i, p] of frame.boom.entries()) {
+      model.bones[i].position.set(p[0], p[2], -p[1]);
+      if (i && !hidden.has("edge")) {
+        segment(null, 0xf53806, frame.boom[i - 1], p, 0, 0.49);
+        segment(null, 0x29232a, frame.boom[i - 1], p, 0, -0.984);
+      }
+    }
+    for (const line of frame.lines)
+      if (!solo || line.id === selectedID)
+        mooring(line, colored && line.id === selectedID);
+    for (const mesh of batches) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
+    lineGeometry.setDrawRange(0, cursor);
+    lineXYZ.needsUpdate = lineRGB.needsUpdate = true;
+  }
+
+  function dispose() {
+    scene.remove(root);
+    for (const obj of root.children) if (obj.isInstancedMesh) obj.dispose();
+    for (const item of [
+      lineGeometry,
+      lines.material,
+      hardware,
+      cord,
+      tube,
+      linkGeometry,
+      eyeGeometry,
+    ])
+      item.dispose();
+    root.clear();
+  }
+  update(first);
+  scene.add(root);
+  return { update, rafts, dispose };
+}
+;
+      /* global THREE, scene, camera, run, anchor, view, field */
+
+// A seamless spectrum of capillary slopes (RG) and two wider patterns (BA).
+// Sampling this texture only changes the lighting, never the wave elevations.
+function rippleMap() {
+  const size = 256;
+  if (!rippleMap.pixels) {
+    let seed = 42;
+    function random() {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    const sums = new Float32Array(size * size * 4);
+    const sine = Float32Array.from({ length: size }, (_, i) =>
+      Math.sin((i * Math.PI * 2) / size),
+    );
+    for (let band = 0; band < 6; band++) {
+      for (let j = 0; j < 12; j++) {
+        const a = random() * Math.PI;
+        const k = 2 ** band * (1 + random());
+        const dx = Math.round(k * Math.cos(a));
+        const dy = Math.round(k * Math.sin(a));
+        const phi = Math.floor(random() * size);
+        const wind = (0.6 + 0.4 * Math.sin(a)) / k;
+        const wide = 1 / Math.sqrt(k);
+        let p = 0;
+        for (let y = 0; y < size; y++) {
+          let phase = phi + y * dy;
+          for (let x = 0; x < size; x++, phase += dx) {
+            const s = sine[phase & 255];
+            sums[p++] += s * dx * wind;
+            sums[p++] += s * dy * wind;
+            sums[p++] += sine[(phase + 64) & 255] * wide;
+            sums[p++] += s * wide;
+          }
+        }
+      }
+    }
+    rippleMap.pixels = Uint8ClampedArray.from(sums, (x) => 127.5 + 14 * x);
+  }
+  const map = new THREE.DataTexture(
+    new Uint8Array(rippleMap.pixels.buffer),
+    size,
+    size,
+  );
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return map;
+}
+
+// Depth-tested scattering behind the nearest fittings, with a denser layer
+// at the horizon. The two slices share one draw call and the water texture.
+function seaHaze(uniforms) {
+  const T = THREE;
+  const geometry = new T.BufferGeometry();
+  const points = [];
+  for (const z of [1, 0]) {
+    for (const [x, y] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ])
+      points.push(x, y, z);
+  }
+  geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  geometry.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  const material = new T.ShaderMaterial({
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: `
+      uniform vec3 pivot;
+      varying vec3 world;
+      varying float horizon;
+      void main(){
+        vec3 ray = vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
+        horizon = position.z;
+        float d = max(5.4, length(cameraPosition-pivot)+2.) + 35.*horizon;
+        world = cameraPosition + (ray * mat3(viewMatrix))*d;
+        gl_Position = projectionMatrix * vec4(ray * d,1.);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D waves;
+      uniform float clockS, immersed, depthM;
+      varying vec3 world;
+      varying float horizon;
+      void main() {
+        vec2 light = world.xz - vec2(.3,-.55)*world.y;
+        vec2 caustic = texture2D(waves,light*.087+vec2(.017,.032)*clockS).zw-.5;
+        float lit = clamp(.89+world.y*.11+.98*caustic.x+.52*caustic.y,0.,1.);
+        vec3 fog = mix(vec3(.002,.13,.26),vec3(.027,.65,.71),lit);
+        fog = mix(fog,vec3(.004,.265,.36),.75*horizon);
+        float water = (1.-smoothstep(-.65,1.8,world.y))*immersed;
+        water *= smoothstep(0.,min(3.,.55*depthM),world.y+depthM);
+        gl_FragColor = vec4(fog,water*mix(.32,.995,horizon));
+      }
+    `,
+  });
+  const haze = new T.Mesh(geometry, material);
+  haze.name = "Underwater light";
+  haze.renderOrder = -4;
+  haze.frustumCulled = false;
+  return haze;
+}
+
+function ocean() {
+  const T = THREE;
+  const texture = rippleMap();
+  const uniforms = {
+    waves: { value: texture },
+    through: { value: null },
+    size: { value: new T.Vector2() },
+    pivot: { value: new T.Vector3() },
+    clockS: { value: 0 },
+    cutaway: { value: false },
+    depthM: { value: run.depth_m },
+    immersed: { value: 0 },
+  };
+  const mat = new T.ShaderMaterial({
+    uniforms,
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    transparent: true,
+    depthWrite: true,
+    toneMapped: false,
+    vertexShader: `
+      varying vec3 world;
+      varying vec3 waveNormal;
+      void main() {
+        world = position;
+        waveNormal = normal;
+        gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D waves, through;
+      uniform vec2 size;
+      uniform vec3 pivot;
+      uniform float clockS, depthM;
+      uniform bool cutaway;
+      varying vec3 world;
+      varying vec3 waveNormal;
+      const mat2 turn = mat2(.8, .6, -.6, .8);
+      float square(float v) {return v*v;}
+      float sat(float v) {return clamp(v, 0., 1.);}
+
+      void main() {
+        vec2 axis = cameraPosition.xz - pivot.xz;
+        axis /= max(length(axis), .0001);
+        float edge = dot(world.xz - pivot.xz, axis) + .68;
+        if (cutaway && edge > 0.) discard;
+
+        vec3 eye = cameraPosition - world;
+        float dist = length(eye);
+        vec3 v = eye / dist;
+        vec2 p = world.xz;
+        float t = clockS;
+        vec4 a = texture2D(waves, p*.156 + vec2(.018,.056)*t) - .5;
+        vec4 b = texture2D(waves, turn*p*.44 + vec2(-.081,.097)*t) - .5;
+        vec4 c = texture2D(waves, p.yx*1.82 + vec2(.19,-.046)*t) - .5;
+        vec2 slope = a.xy*.235 + (b.xy*turn)*.22 + c.yx*.215;
+        vec3 n = normalize(normalize(waveNormal) + vec3(slope.x,0.,slope.y));
+        float facing = sat(abs(dot(n,v)));
+        float fresnel = .021 + .979*pow(1.-facing,5.);
+        vec3 r = reflect(-v, n);
+        vec2 uv = gl_FragCoord.xy / size;
+
+        // A single display-colour copy retains the net and all the moving fittings.
+        // Offset vanishes at screen edges and near the cut to avoid sampling outside.
+        vec2 border = min(uv,1.-uv);
+        float guard = smoothstep(0.,.04,min(border.x,border.y));
+        if (cutaway) guard *= smoothstep(0., .14, -edge);
+        vec3 normalView = mat3(viewMatrix)*n;
+        vec2 bend = (mat3(viewMatrix)*vec3(slope.x,0.,slope.y)).xy;
+        vec2 offset = (.036*bend + .0035*normalView.xy)*vec2(size.y/size.x,1.);
+        vec3 source = texture2D(through, uv + offset*guard*min(1., 10./dist)).rgb;
+        vec3 color;
+        if (gl_FrontFacing) {
+          vec3 ray = refract(-v,n,.7502);
+          float path = max(.05, depthM + world.y) / max(.4,-ray.y);
+          vec2 bed = p + ray.xz*path;
+          vec4 sand = texture2D(waves, bed*.035);
+          float shoal = sat(.53 + 1.32*(sand.z-.5) + .74*(sand.w-.5) + .44*a.w + .18*b.z);
+          vec3 lagoon = mix(vec3(.002,.18,.23),vec3(.01,.72,.69),shoal);
+          lagoon = mix(lagoon,vec3(.006,.30,.41),smoothstep(7.,32.,dist)*.53);
+          vec3 visibility = exp(-vec3(.123,.109,.096)*path);
+          color = mix(lagoon, source, visibility);
+          vec2 sky = r.xz / (.2 + abs(r.y));
+          float haze = pow(1.-sat(r.y), 3.);
+          float cloud = smoothstep(.54,.86, texture2D(waves,sky*.195).z);
+          vec3 reflected = mix(vec3(.11,.50,.71),vec3(.87,.965,.985),sat(haze + cloud*.54));
+          float light = sat(dot(r,normalize(vec3(.29,.74,-.59))));
+          float glint = pow(light,1850.)*.86 + pow(light,115.)*.17;
+          reflected += vec3(1.,.98,.92)*pow(light,20.)*.28;
+          float reflection = min(.9,fresnel + cloud*.09);
+          color = sqrt(mix(color*color,reflected*reflected,reflection));
+          color += vec3(1.,.98,.89)*glint;
+          float mist = smoothstep(58.,188.,dist)*(1.-smoothstep(.22,.85,v.y));
+          color = mix(color,vec3(.66,.83,.88),mist);
+        } else {
+          // Refraction through Snell's window gives way to internal reflection.
+          float window = smoothstep(.622,.693,facing);
+          float gleam = .53 + .78*a.z + .48*b.w;
+          vec3 mirror = mix(vec3(.002,.11,.185),vec3(.02,.53,.59),gleam);
+          vec3 sky = mix(vec3(.1,.64,.76),vec3(.78,.98,.98),facing*facing);
+          float nearRig = 1.-smoothstep(1.1,5.,distance(world.xz,pivot.xz));
+          color = mix(mirror, mix(sky,source,.8), max(nearRig*.78, window));
+          float caustic = smoothstep(.07,.29,a.w+.58*b.z+.21*c.y);
+          color += vec3(.035,.104,.11)*caustic*smoothstep(.09,.68,facing);
+          color += vec3(.11,.22,.22)*exp(-360.*square(facing-.66));
+          color = mix(color,vec3(.004,.285,.37),smoothstep(4.,18.,dist));
+          color = mix(color,source,smoothstep(18.,78.,dist));
+        }
+        if (cutaway) color += vec3(.24,.54,.46)*(1.-smoothstep(0.,max(.003,1.6*fwidth(edge)),-edge));
+        gl_FragColor = vec4(color,1.);
+      }
+    `,
+  });
+  const geom = new T.BufferGeometry();
+  const mesh = new T.Mesh(geom, mat);
+  mesh.name = "Wave surface";
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1;
+  const haze = seaHaze(uniforms);
+  scene.add(mesh, haze);
+  mesh.onBeforeRender = (renderer) => {
+    const size = renderer.getDrawingBufferSize(uniforms.size.value);
+    let source = uniforms.through.value;
+    if (
+      !source ||
+      source.image.width !== size.x ||
+      source.image.height !== size.y
+    ) {
+      source?.dispose();
+      source = new T.FramebufferTexture(size.x, size.y);
+      source.magFilter = source.minFilter = T.LinearFilter;
+      uniforms.through.value = source;
+    }
+    renderer.copyFramebufferToTexture(source);
+  };
+
+  const regular = !run.wave.components;
+  const wide = view === "reach";
+  function axis(center, span, steps) {
+    const values = [];
+    for (let i = -steps; i <= steps; i++) {
+      const r = i / steps;
+      values.push(center + span * r + (205 - span) * r ** 5);
+    }
+    return values;
+  }
+  const xs = axis(
+    wide ? 50 : anchor.x,
+    wide ? 58 : 7,
+    regular ? 1 : wide ? 52 : 27,
+  );
+  const ys = axis(
+    wide ? 0 : -anchor.z,
+    wide ? 36 : 8,
+    regular ? 100 : wide ? 36 : 31,
+  );
+  const width = xs.length;
+  const height = ys.length;
+  const position = new T.BufferAttribute(
+    new Float32Array(width * height * 3),
+    3,
+  ).setUsage(T.DynamicDrawUsage);
+  const faces = [];
+  for (let j = 0; j < height; j++)
+    for (let i = 0; i < width; i++) {
+      const a = j * width + i,
+        b = a + width;
+      position.setXYZ(a, xs[i], 0, -ys[j]);
+      if (i + 1 < width && j + 1 < height)
+        faces.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  geom.setAttribute("position", position);
+  geom.setIndex(faces);
+  const compute = field(run.wave, xs, ys);
+  const heights = new Float32Array(width * height);
+  let last = null;
+  function sample() {
+    const t = uniforms.clockS.value;
+    if (last === t) return;
+    // Centre a regular-wave row on the tracked post to avoid interpolation at the measurement point.
+    if (regular && !wide) {
+      const shift = -anchor.z - ys[(height - 1) / 2];
+      for (let j = 0; j < height; j++) ys[j] += shift;
+    }
+    compute(t, heights);
+    for (let i = 0; i < heights.length; i++) {
+      position.setY(i, heights[i]);
+      if (regular && !wide) position.setZ(i, -ys[Math.floor(i / width)]);
+    }
+    position.needsUpdate = true;
+    geom.computeVertexNormals();
+    last = t;
+  }
+  function bin(values, x) {
+    let lo = 0,
+      hi = values.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (values[mid] <= x) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  }
+  function elevation(x, y) {
+    sample();
+    const i = bin(xs, x),
+      j = bin(ys, y);
+    const u = T.MathUtils.clamp((x - xs[i]) / (xs[i + 1] - xs[i]), 0, 1);
+    const v = T.MathUtils.clamp((y - ys[j]) / (ys[j + 1] - ys[j]), 0, 1);
+    const k = j * width + i;
+    const h = heights;
+    return u + v <= 1
+      ? h[k] * (1 - u - v) + h[k + 1] * u + h[k + width] * v
+      : h[k + width + 1] * (u + v - 1) +
+          h[k + width] * (1 - u) +
+          h[k + 1] * (1 - v);
+  }
+  return {
+    update(t, mode, center) {
+      uniforms.clockS.value = t;
+      uniforms.pivot.value.copy(center);
+      uniforms.cutaway.value = mode === 0;
+      mesh.visible = mode !== 2;
+      haze.visible = false;
+      if (!mesh.visible) return;
+      const c = camera.position;
+      const depth = elevation(c.x, -c.z) - c.y;
+      uniforms.immersed.value =
+        mode === 0 ? 1 : T.MathUtils.smoothstep(depth, 0, 0.15);
+      haze.visible = mode === 0 || depth > 0;
+    },
+    elevation,
+    dispose() {
+      scene.remove(mesh, haze);
+      haze.geometry.dispose();
+      haze.material.dispose();
+      uniforms.through.value?.dispose();
+      geom.dispose();
+      mat.dispose();
+      texture.dispose();
+    },
+  };
+}
+;
+    </script>
+    <script>
+      /* global THREE, createAssembly, loadBlenderModel, ocean */
+"use strict";
+const el = (id) => document.getElementById(id);
+const catalog = JSON.parse(el("catalog").textContent);
+const byView = [...document.querySelectorAll("[data-view]")];
+const canvas = el("viewport");
+const query = new URLSearchParams(location.search);
+const layerInputs = [...document.querySelectorAll("[data-part]")];
+const hiddenAtStart = (query.get("hide") || "").split(",");
+const layers = {
+  hidden: new Set(
+    layerInputs
+      .map((o) => o.dataset.part)
+      .filter((id) => hiddenAtStart.includes(id)),
+  ),
+  solo: query.get("solo") === "1",
+  colored: query.has("colored")
+    ? query.get("colored") === "1"
+    : query.get("view") !== "surface",
+};
+let customColor = query.has("colored");
+let customWater = query.has("water");
+const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
+const kN = (f) => (f / 1000).toFixed(2);
+let scene,
+  renderer,
+  camera,
+  controls,
+  assembly,
+  blender,
+  sea,
+  floor,
+  run,
+  preset,
+  frame,
+  anchor;
+let view = "rig",
+  water = 0,
+  chosen = "O3",
+  labels = true,
+  initializing = true,
+  busy = true;
+let index = 0,
+  peak = 0,
+  playing = false,
+  speed = 1,
+  playStart = 0,
+  startFrame = 0;
+const waterNames = ["Cutaway", "Water on", "Water off"];
+const speedModes = [1, 0.5, 0.25, 2];
+const positions = {
+  rig: [-3.55, 1.15, 1.85],
+  surface: [-1.95, 3.8, 3.15],
+  dive: [-2.25, -0.82, 1.85],
+  reach: [-28, 62, 79],
+};
+const point = ([x, y, z]) => new THREE.Vector3(x, z, -y);
+const clock = (s) => s.toFixed(2) + " s";
+const current = () => frame.lines.find((l) => l.id === chosen);
+const metrics = {
+  upper: ["bridle_upper_N", "Upper bridle"],
+  lower: ["bridle_lower_N", "Lower bridle"],
+  anchor: ["anchor_N", "Anchor pull"],
+  rope: ["tension_N", "Rope tension"],
+};
+let metric = "rope",
+  eventPoint = null,
+  measuring = false;
+const selection = () =>
+  run.frames.map(
+    (f) => f.lines.find((l) => l.id === chosen)[metrics[metric][0]],
+  );
+function selectedMetric(key) {
+  metric = key;
+  document
+    .querySelectorAll("[data-metric]")
+    .forEach((btn) =>
+      btn.setAttribute("aria-pressed", String(key === btn.dataset.metric)),
+    );
+  loadSeries();
+  el("timeText").textContent = kN(series[index]) + " kN";
+  plot();
+}
+function freeboardAt(f, n) {
+  const [, y, z] = f.boom[n];
+  const w = run.wave;
+  if (f.incident_z_m?.[n] != null)
+    return z + run.assumptions.freeboard_m - f.incident_z_m[n];
+  return (
+    z +
+    run.assumptions.freeboard_m -
+    w.amplitude_m * Math.cos(w.k_rad_m * y - w.omega_rad_s * f.t_s)
+  );
+}
+function findEvent() {
+  const e = run.crossing;
+  if (e) {
+    const n = e.locations[e.index];
+    const sample = Math.round((e.index * run.fps) / e.hz);
+    const anchorPeak = e.metric === "anchor";
+    const label = anchorPeak
+      ? frame.lines[n].id + " · " + kN(e.value) + " kN at anchor"
+      : frame.boom[n][0] + " m · " + Math.round(1000 * e.value) + " mm clear";
+    const warning = e.wave_flags?.beyond_breaking
+      ? " · Past breaking estimate"
+      : e.wave_flags?.ursell > 25
+        ? " · Nonlinear wave caution"
+        : "";
+    return {
+      n,
+      sample,
+      dip: !anchorPeak,
+      label: label.replace("mm clear", "mm freeboard"),
+      detail:
+        "At " + (e.index / e.hz).toFixed(3) + " s · " + e.hz + " Hz" + warning,
+    };
+  }
+  if (run.case !== "heave-case1") return null;
+  let min = Infinity,
+    spot = 0,
+    sample = 0;
+  run.frames.forEach((f, i) =>
+    f.boom.forEach((p, n) => {
+      const height = freeboardAt(f, n);
+      if (height < min) {
+        min = height;
+        spot = n;
+        sample = i;
+      }
+    }),
+  );
+  return {
+    n: spot,
+    sample,
+    dip: true,
+    label: "Deepest dip · " + Math.abs(Math.round(min * 1000)) + " mm",
+    detail:
+      "Station " + frame.boom[spot][0] + " m · Sampled at " + run.fps + " Hz",
+  };
+}
+function eventControls() {
+  eventPoint = findEvent();
+  el("event").hidden = !eventPoint;
+  if (!eventPoint) return;
+  el("eventName").textContent = eventPoint.label;
+  el("eventDetails").textContent = eventPoint.detail;
+  el("goto").title = "Show the nearest saved 3D frame";
+  if (run.crossing) {
+    const upper = preset.endsWith("-above");
+    const partner = preset.replace(
+      /-(below|above)$/,
+      upper ? "-below" : "-above",
+    );
+    el("other").href =
+      "three.html?case=" + encodeURIComponent(partner) + "&event=1";
+    el("other").textContent = (upper ? "Last below" : "First crossing") + " ↗";
+    if (eventPoint.dip)
+      el("other").textContent = (upper ? "Last clear" : "First dip") + " ↗";
+  } else el("other").href = "#";
+}
+function inspectEvent() {
+  if (!eventPoint || busy) return;
+  const e = eventPoint;
+  if (e.dip) {
+    jump(e.sample);
+    measuring = true;
+    setView("surface", true, true);
+  } else {
+    chosen = frame.lines[e.n].id;
+    el("station").value = chosen;
+    selectedMetric("anchor");
+    jump(e.sample);
+    setView("rig");
+  }
+}
+function anchorNames() {
+  const list = el("anchors");
+  list.replaceChildren();
+  for (const l of frame.lines) {
+    const btn = document.createElement("button");
+    btn.textContent = l.id;
+    btn.title = "Inspect " + l.id;
+    btn.onclick = () => {
+      chosen = l.id;
+      el("station").value = chosen;
+      loadSeries();
+      setView("rig");
+      show(index);
+    };
+    list.append(btn);
+  }
+}
+function clearFrame() {
+  const tabs = document.querySelector(".tabs");
+  const tools = document.querySelector(".tools");
+  const top = tabs.offsetTop + tabs.offsetHeight + 19;
+  const bottom =
+    Math.min(el("navigation").offsetTop, el("water-tools").offsetTop) - 19;
+  const left = 27;
+  const right =
+    tools.offsetTop >= top - 20
+      ? tools.offsetLeft - 23
+      : canvas.clientWidth - 27;
+  return { top, bottom, left, right };
+}
+function fitEyes() {
+  const leg = current();
+  const { top, bottom } = clearFrame();
+  function projected() {
+    camera.updateMatrixWorld();
+    return [leg.bridle_upper[1], leg.bridle_lower[1]]
+      .map((p) => ((1 - point(p).project(camera).y) * canvas.clientHeight) / 2)
+      .sort((a, b) => a - b);
+  }
+  let [upper, lower] = projected();
+  if (upper >= top && lower <= bottom) return;
+  const scale = (bottom - top) / (lower - upper);
+  if (scale < 1) {
+    controls.dollyOut(Math.max(0.1, scale));
+    [upper, lower] = projected();
+  }
+  controls.pan(0, (top + bottom - upper - lower) / 2);
+}
+function fitReach(target) {
+  // Project the reach inside the space left by the camera controls.
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  const { top, bottom, left, right } = clearFrame();
+  const halfW = Math.max(1, (right - left) / 2);
+  const halfH = Math.max(1, (bottom - top) / 2);
+  const dx = (w - left - right) / 2;
+  const dy = (top + bottom - h) / 2;
+  const aspect = halfW / halfH;
+  const dir = new THREE.Vector3(
+    ...(aspect < 1.1
+      ? [-0.75, 1, 0.06]
+      : [-0.11, 1, clamp(aspect * 0.36, 0.66, 1.95)]),
+  ).normalize();
+  const side = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
+  const up = new THREE.Vector3().crossVectors(dir, side);
+  const focal = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  let distance = 0;
+  for (const x of [0, 100])
+    for (const z of [-22, 22])
+      for (const y of [-run.depth_m, 3]) {
+        const p = new THREE.Vector3(x, y, z).sub(target);
+        const depth = p.dot(dir);
+        distance = Math.max(
+          distance,
+          depth + Math.abs(focal * p.dot(side) - dx * depth) / halfW,
+          depth + Math.abs(focal * p.dot(up) - dy * depth) / halfH,
+        );
+      }
+  target.addScaledVector(side, (dx * distance) / focal);
+  target.addScaledVector(up, (dy * distance) / focal);
+  return dir.multiplyScalar(distance);
+}
+
+function errorMessage(message) {
+  playing = false;
+  busy = true;
+  const msg = el("loading");
+  msg.hidden = false;
+  msg.querySelector("span").textContent = message;
+  msg.querySelector("a").hidden = false;
+}
+function look() {
+  const T = THREE;
+  scene = new T.Scene();
+  renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: false,
+    powerPreference: "high-performance",
+  });
+  renderer.setPixelRatio(Math.min(1.65, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  camera = new T.PerspectiveCamera(38, 1, 0.025, 560);
+  controls = new T.OrbitControls(camera, canvas);
+  controls.minDistance = 0.32;
+  controls.maxDistance = 198;
+  controls.minPolarAngle = 0.025;
+  controls.maxPolarAngle = Math.PI - 0.025;
+  controls.screenSpacePanning = true;
+  controls.zoomSpeed = 0.94;
+  controls.zoomToCursor = true;
+  bindNavigation();
+  controls.addEventListener("change", paint);
+  scene.background = new T.Color(0x8ad2d8);
+  scene.fog = new T.FogExp2(0x8ad2d8, 0.012);
+  const sun = new T.DirectionalLight(0xffedd3, 2.38);
+  sun.position.set(-3, 7, 3.2);
+  scene.add(sun, new T.HemisphereLight(0xe3faff, 0x4a9aaa, 1.58));
+  const rim = new T.DirectionalLight(0xbcfbff, 1.2);
+  rim.position.set(2, 3, -6);
+  scene.add(rim);
+  const room = new T.RoomEnvironment();
+  const pmrem = new T.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(room, 0, 0.1, 100, { size: 64 }).texture;
+  scene.environmentIntensity = 0.55;
+  room.dispose();
+  pmrem.dispose();
+  const sky = new T.Mesh(
+    new T.SphereGeometry(390, 32, 14),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader: `varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec3 d;void main(){
+   vec3 ray=normalize(d);
+   float haze=pow(max(0.,1.-abs(ray.y)),4.);
+   vec3 tint=mix(vec3(.027,.19,.38),vec3(.69,.885,.93),haze);
+   tint=mix(vec3(.009,.145,.19),tint,smoothstep(-.13,.08,ray.y));
+   tint+=vec3(1.,.91,.72)*pow(max(0.,dot(ray,normalize(vec3(-.42,.72,.45)))),65.)*2.;
+   gl_FragColor=vec4(tint,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   }`,
+    }),
+  );
+  sky.renderOrder = -5;
+  sky.frustumCulled = false;
+  scene.add(sky);
+  const floorMaterial = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    vertexShader: `varying vec3 v;void main(){vec4 w=modelMatrix*vec4(position,1.);v=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `varying vec3 v;
+   float hash(vec2 a){vec3 p=fract(a.xyx*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+   void main(){
+     vec2 q=v.xz;
+     float r=length(cameraPosition-v);
+     float a=noise(q*.45)*.52+noise(q*1.16)*.29+noise(q*4.1)*.14+noise(q*21.)*.05;
+     float crest=abs(sin(a*22.+q.x*2.+1.1*sin(q.y*3.)));
+     vec3 rock=mix(vec3(.015,.22,.215),vec3(.155,.51,.425),a);
+     rock+=vec3(.03,.06,.04)*pow(1.-crest,2.)*(1.-smoothstep(12.,25.,r));
+     vec3 color=mix(rock,vec3(.005,.119,.168),smoothstep(4.,23.,r));
+     float sand=noise(q*.07)*.55+noise(q*.19)*.28+noise(q*.61)*.13+noise(q*.013)*.04;
+     vec3 bed=mix(vec3(.013,.15,.21),vec3(.073,.42,.43),smoothstep(.1,.93,sand));
+     color=mix(color,bed,smoothstep(30.,145.,r));
+     gl_FragColor=vec4(color,1.);
+     #include <tonemapping_fragment>
+     #include <colorspace_fragment>
+   }`,
+  });
+  floor = new T.Mesh(new T.PlaneGeometry(1500, 1500), floorMaterial);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(50, -7.12, 0);
+  scene.add(floor);
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    errorMessage(
+      "The 3D display lost its graphics context. Reopen the view to reload it.",
+    );
+  });
+  canvas.addEventListener("webglcontextrestored", () => location.reload());
+  new ResizeObserver(resize).observe(el("stage"));
+  resize();
+}
+
+// Separate the directional sum by distance along and across the net.
+// Every component contributes to the displayed surface.
+function field(wave, xs, ys) {
+  if (!wave.components) {
+    return (t, out) => {
+      let n = 0;
+      for (const y of ys) {
+        const z =
+          wave.amplitude_m * Math.cos(wave.k_rad_m * y - wave.omega_rad_s * t);
+        for (let i = 0; i < xs.length; i++) out[n++] = z;
+      }
+    };
+  }
+  const components = wave.components;
+  const size = components.length * 2;
+  function basis(offset, axis) {
+    const values = new Float64Array(size);
+    for (let n = 0; n < size; n += 2) {
+      const angle = components[n / 2][axis] * offset;
+      values[n] = Math.cos(angle);
+      values[n + 1] = Math.sin(angle);
+    }
+    return values;
+  }
+  const along = xs.map((x) => basis(x - wave.origin_x_m, 1)),
+    across = ys.map((y) => basis(y, 2));
+  const temp = new Float64Array(size),
+    row = new Float64Array(size);
+  return (t, out) => {
+    for (let k = 0; k < size; k += 2) {
+      const [a, , , w, p] = components[k / 2],
+        angle = p - w * t;
+      temp[k] = a * Math.cos(angle);
+      temp[k + 1] = a * Math.sin(angle);
+    }
+    let n = 0;
+    for (const y of across) {
+      for (let k = 0; k < size; k += 2) {
+        row[k] = y[k] * temp[k] - y[k + 1] * temp[k + 1];
+        row[k + 1] = y[k] * temp[k + 1] + y[k + 1] * temp[k];
+      }
+      for (const x of along) {
+        let h = 0;
+        for (let k = 0; k < size; k += 2)
+          h += x[k] * row[k] - x[k + 1] * row[k + 1];
+        out[n++] = h;
+      }
+    }
+  };
+}
+function focus() {
+  const leg = current();
+  if (measuring)
+    return point(frame.boom[eventPoint.n]).add(
+      new THREE.Vector3(0, run.assumptions.freeboard_m, 0),
+    );
+  if (view === "reach") return new THREE.Vector3(50, -2, 0);
+  if (view === "dive")
+    return point(leg.bridle_lower[1])
+      .lerp(point(leg.bridle_lower[0]), 0.32)
+      .add(new THREE.Vector3(0, 0.27, 0));
+  const target = point(leg.bridle_lower[0]).lerp(
+    point(leg.bridle_upper[0]),
+    0.5,
+  );
+  if (view === "surface") target.y += 0.19;
+  if (leg.id !== "O3" && leg.id !== "I1")
+    target.lerp(point(leg.buoy_center), 0.4);
+  return target;
+}
+function setView(next, resetWater = true, measure = false) {
+  measuring = Boolean(measure && eventPoint?.dip);
+  view = next;
+  anchor = focus();
+  if (resetWater && (!customWater || measure))
+    water = view === "rig" ? 0 : view === "reach" ? 2 : 1;
+  if (!customColor) layers.colored = view !== "surface";
+  assembly.update(frame, chosen, layers);
+  if (resetWater) labels = view !== "surface";
+  byView.forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.view === view)),
+  );
+  const target = anchor.clone();
+  const offset = measuring
+    ? new THREE.Vector3(0.65, 0.6, 2.65)
+    : view === "reach"
+      ? fitReach(target)
+      : new THREE.Vector3(...positions[view]);
+  const aspect = camera.aspect;
+  if (chosen === "I1" && view === "dive") offset.z *= -1;
+  if (current().bridle_upper[0][0] > 80 && view !== "reach") offset.x *= -1;
+  if (view !== "reach") offset.multiplyScalar(Math.max(1, 1.27 / aspect));
+  controls.maxDistance = Math.max(195, offset.length() * 1.15);
+  camera.position.copy(target).add(offset);
+  controls.target.copy(target);
+  camera.far = Math.max(500, offset.length() * 3.5);
+  camera.updateProjectionMatrix();
+  sea?.dispose();
+  sea = ocean();
+  syncLayers();
+  controls.update();
+  controls.saveState();
+  paint();
+}
+function resize() {
+  const w = Math.max(1, canvas.clientWidth),
+    h = Math.max(1, canvas.clientHeight);
+  renderer.setSize(w, h, false);
+  const previous = camera.aspect;
+  camera.aspect = w / h;
+  if (run && !busy) {
+    if (
+      view === "reach" &&
+      previous !== camera.aspect &&
+      controls.target.distanceToSquared(controls.target0) < 1e-8 &&
+      camera.position.distanceToSquared(controls.position0) < 1e-8
+    ) {
+      setView(view, false);
+      plot();
+      return;
+    }
+    const f = view === "reach" ? 1.1 : 1.27;
+    const offset = camera.position.clone().sub(controls.target);
+    offset.multiplyScalar(
+      Math.max(1, f / camera.aspect) / Math.max(1, f / previous),
+    );
+    controls.maxDistance = Math.max(195, offset.length() * 1.15);
+    camera.far = Math.max(500, offset.length() * 3.5);
+    camera.position.copy(controls.target).add(offset);
+  }
+  camera.updateProjectionMatrix();
+  if (run && !busy) {
+    controls.update();
+    paint();
+    plot();
+  }
+}
+function paint() {
+  if (!renderer || !run || !frame || !sea || busy) return;
+  const leg = current();
+  sea.update(frame.t_s, water, point(leg.bridle_lower[0]));
+  floor.visible = !layers.hidden.has("bed");
+  assembly.rafts(
+    frame,
+    sea,
+    water === 1 && canShowRafts() && !layers.hidden.has("rafts"),
+  );
+  scene.fog.density = view === "reach" ? 0.0025 : 0.012;
+  renderer.render(scene, camera);
+  el("water").querySelector("span").textContent = waterNames[water];
+  el("water").setAttribute(
+    "aria-label",
+    waterNames[water] + " · Change water display",
+  );
+  el("labels").setAttribute("aria-pressed", String(labels));
+  el("labels").title =
+    view === "reach" ? "Label moorings" : "Label buoy fittings";
+  el("labels").setAttribute("aria-label", el("labels").title);
+  const legend = el("anchors");
+  legend.hidden = !labels || view !== "reach" || layers.hidden.has("anchors");
+  if (!legend.hidden)
+    frame.lines.forEach((l, i) => {
+      const p = point(l.nodes[0]).project(camera);
+      const btn = legend.children[i];
+      btn.style.left = (1 + p.x) * 50 + "%";
+      btn.style.top = (1 - p.y) * 50 + "%";
+      btn.setAttribute("aria-pressed", String(l.id === chosen));
+      btn.hidden =
+        (layers.solo && l.id !== chosen) ||
+        Math.abs(p.x) > 0.95 ||
+        Math.abs(p.y) > 0.93 ||
+        p.z > 1;
+    });
+  const measurement = el("dipLabel");
+  measurement.hidden = !measuring;
+  if (measuring) {
+    const p = focus().project(camera);
+    const height = freeboardAt(frame, eventPoint.n);
+    measurement.style.left = (1 + p.x) * 50 + "%";
+    measurement.style.top = (1 - p.y) * 50 + "%";
+    measurement.textContent =
+      frame.boom[eventPoint.n][0] +
+      " m · " +
+      (height < 0 ? "−" : "+") +
+      Math.abs(Math.round(height * 1000)) +
+      " mm";
+    measurement.style.color = height < 0 ? "var(--warm)" : "var(--sea)";
+    measurement.hidden =
+      Math.abs(p.x) > 0.81 || Math.abs(p.y) > 0.76 || p.z > 1;
+  }
+  const pins = el("pins");
+  pins.hidden =
+    !labels || view === "reach" || measuring || layers.hidden.has("hardware");
+  if (!pins.hidden) {
+    const base = point(leg.bridle_upper[0]).project(camera);
+    let lastY = -Infinity;
+    for (const [id, p] of [
+      ["top-pin", leg.bridle_upper[1]],
+      ["foot-pin", leg.bridle_lower[1]],
+    ]) {
+      const tag = el(id),
+        pos = point(p).project(camera);
+      const x = (pos.x + 1) * canvas.clientWidth * 0.5;
+      const y = (1 - pos.y) * canvas.clientHeight * 0.5;
+      const d = canvas.clientWidth < 620 ? 92 : 117;
+      const left = x > canvas.clientWidth - d || (pos.x < base.x && x > d);
+      tag.className = "pin " + (left ? "left" : "right");
+      tag.hidden =
+        pos.z > 1 ||
+        pos.z < -1 ||
+        Math.abs(pos.x) > 0.98 ||
+        y < 56 ||
+        y > canvas.clientHeight - 48 ||
+        Math.abs(y - lastY) < 25;
+      if (!tag.hidden) lastY = y;
+      tag.style.left = x + "px";
+      tag.style.top = y + "px";
+    }
+  }
+}
+let series = [],
+  high = 0;
+function loadSeries() {
+  series = selection();
+  high = Math.max(...series);
+  peak = series.indexOf(high);
+  el("series").textContent = chosen + " · " + metrics[metric][1] + " (kN)";
+  el("peakText").textContent =
+    kN(high) + " kN · " + clock(run.frames[peak].t_s);
+  el("peak").title =
+    "Go to the peak " +
+    metrics[metric][1].toLowerCase() +
+    " at " +
+    chosen +
+    " in this clip";
+}
+function plot() {
+  const trace = el("trace"),
+    ctx = trace.getContext("2d");
+  const width = trace.clientWidth,
+    height = trace.clientHeight,
+    ratio = Math.min(2, window.devicePixelRatio || 1);
+  if (!width || !height || !series.length) return;
+  trace.width = width * ratio;
+  trace.height = height * ratio;
+  ctx.scale(ratio, ratio);
+  const x = (i) => 3 + ((width - 6) * i) / (series.length - 1);
+  const y = (i) => height - 4 - ((height - 9) * series[i]) / Math.max(high, 1);
+  ctx.strokeStyle = "#284957";
+  ctx.lineWidth = 1;
+  for (let k = 0; k <= 8; k++) {
+    ctx.beginPath();
+    ctx.moveTo(3 + ((width - 6) * k) / 8, 4);
+    ctx.lineTo(3 + ((width - 6) * k) / 8, height - 3);
+    ctx.stroke();
+  }
+  const grad = ctx.createLinearGradient(0, 0, 0, height);
+  grad.addColorStop(0, "#56eacc64");
+  grad.addColorStop(1, "#56eacc09");
+  ctx.beginPath();
+  series.forEach((v, i) => ctx.lineTo(x(i), y(i)));
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = "#68e4ce";
+  ctx.stroke();
+  ctx.lineTo(width - 3, height);
+  ctx.lineTo(3, height);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.fillStyle = "#ffc475";
+  ctx.beginPath();
+  ctx.arc(x(peak), y(peak), 2.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(x(index), 0);
+  ctx.lineTo(x(index), height);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x(index), y(index), 3.4, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+}
+function show(i) {
+  index = clamp(i, 0, run.frames.length - 1);
+  frame = run.frames[index];
+  assembly.update(frame, chosen, layers);
+  const target = focus();
+  if (anchor) {
+    const move = target.clone().sub(anchor);
+    camera.position.add(move);
+    controls.target.add(move);
+  }
+  anchor = target;
+  const leg = current();
+  el("time").value = index;
+  el("time").setAttribute("aria-valuetext", clock(frame.t_s));
+  el("clock").innerHTML =
+    frame.t_s.toFixed(2) +
+    " <small>/ " +
+    clock(run.frames.at(-1).t_s) +
+    "</small>";
+  el("upper").textContent = kN(leg.bridle_upper_N);
+  el("lower").textContent = kN(leg.bridle_lower_N);
+  el("anchor").textContent = kN(leg.anchor_N);
+  el("rope").textContent = kN(leg.tension_N);
+  el("timeText").textContent = kN(series[index]) + " kN";
+  if (!busy) {
+    controls.update();
+    paint();
+    plot();
+  }
+}
+let timer = 0;
+function tick(t) {
+  if (!playing || busy) return;
+  const next =
+    (startFrame + Math.floor(((t - playStart) * speed * run.fps) / 1000)) %
+    (run.frames.length - 1);
+  if (next !== index && next >= 0) show(next);
+  timer = requestAnimationFrame(tick);
+}
+function play(on) {
+  cancelAnimationFrame(timer);
+  playing = !!on && !busy;
+  el("play-path").setAttribute(
+    "d",
+    playing ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 4v16l13-8z",
+  );
+  el("play").setAttribute(
+    "aria-label",
+    playing ? "Pause simulation" : "Play simulation",
+  );
+  el("play").title = playing ? "Pause (Space)" : "Play (Space)";
+  if (playing) {
+    playStart = performance.now();
+    startFrame = index;
+    timer = requestAnimationFrame(tick);
+  }
+}
+function jump(i) {
+  if (!run || busy) return;
+  play(false);
+  show(i);
+}
+function fallbackLink(id) {
+  if (id === "swan-d-rig") return "barrier.html#t=6";
+  const pair = /^(.*)-(below|above)$/.exec(id);
+  return pair
+    ? "crossings/" + pair[1] + ".html#" + pair[2]
+    : "replay.html#" + id;
+}
+function pickCase(id) {
+  if (!Object.hasOwn(catalog, id)) return;
+  preset = id;
+  const fallback =
+    id === "swan-d-rig"
+      ? "Play the cutaway in the film"
+      : "Open the Canvas replay";
+  el("loading").querySelector("a").textContent = fallback + " ↗";
+  el("canvas-link").textContent = fallback;
+  el("case").value = id;
+  el("canvas-link").href = el("loading").querySelector("a").href =
+    fallbackLink(id);
+  busy = true;
+  play(false);
+  el("loading").hidden = false;
+  el("loading").querySelector("span").textContent = "Loading the 3D model…";
+  el("loading").querySelector("a").hidden = true;
+  const script = document.createElement("script");
+  script.src = "assets/cases/" + id + ".js";
+  script.onerror = () => {
+    if (id === preset)
+      errorMessage(
+        "The simulation file could not be opened. Keep the assets folder beside this page.",
+      );
+    script.remove();
+  };
+  script.onload = () => script.remove();
+  document.body.append(script);
+}
+async function acceptBarrierCase(id, data) {
+  if (id !== preset) return;
+  try {
+    const binary = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const stream = new Blob([binary])
+      .stream()
+      .pipeThrough(new DecompressionStream("deflate"));
+    const [next, model] = await Promise.all([
+      new Response(stream).json(),
+      (blender ??= loadBlenderModel()),
+    ]);
+    if (id !== preset) return;
+    if (!next.assumptions?.bridle || !next.frames?.[0]?.lines[0]?.bridle_upper)
+      throw new Error("This run has no bridle geometry.");
+    assembly?.dispose();
+    sea?.dispose();
+    sea = null;
+    run = next;
+    floor.position.y = -run.depth_m - 0.045;
+    el("station").replaceChildren();
+    frame = run.frames[0];
+    const ids = frame.lines.map((l) => l.id);
+    const suggested =
+      (initializing && query.get("leg")) || run.peak_240hz_line || chosen;
+    chosen = ids.includes(suggested)
+      ? suggested
+      : ids.includes("O3")
+        ? "O3"
+        : ids[0];
+    for (const l of frame.lines) {
+      const name =
+        l.id +
+        " · " +
+        (l.id.startsWith("I") ? "Inshore" : "Offshore") +
+        " " +
+        l.bridle_upper[0][0] +
+        " m";
+      el("station").add(new Option(name, l.id));
+    }
+    el("station").value = chosen;
+    el("time").max = run.frames.length - 1;
+    const wave = run.wave;
+    const describe = wave.components
+      ? "Hs " + wave.hs_m.toFixed(2) + " m"
+      : wave.amplitude_m
+        ? +(2 * wave.amplitude_m).toFixed(3) +
+          " m · " +
+          run.assumptions.period_s.toFixed(2).replace(/\.?0+$/, "") +
+          " s"
+        : "No waves";
+    el("weather").textContent =
+      describe +
+      "  ·  " +
+      +run.current_mps.toFixed(3) +
+      " m/s current  ·  " +
+      Math.round(100 * run.blocked_fraction) +
+      "% blocked";
+    assembly = createAssembly(scene, run, model);
+    anchor = null;
+    measuring = false;
+    eventControls();
+    anchorNames();
+    const q = initializing ? query : new URLSearchParams();
+    index = 0;
+    selectedMetric(
+      Object.hasOwn(metrics, q.get("metric")) ? q.get("metric") : metric,
+    );
+    const asked = Number(q.get("frame"));
+    const hero =
+      id === "case1"
+        ? 89
+        : run.peak_240hz_line
+          ? Math.round((run.peak_240hz_time_s - run.excerpt_start_s) * run.fps)
+          : peak;
+    show(q.has("frame") && Number.isInteger(asked) ? asked : hero);
+    // Size the camera after the weather row and event controls finish layout.
+    resize();
+    setView(
+      Object.hasOwn(positions, q.get("view")) ? q.get("view") : view,
+      true,
+      q.get("measure") === "1",
+    );
+    if (q.has("water") && waterNames[+q.get("water")]) water = +q.get("water");
+    if (q.has("labels")) labels = q.get("labels") === "1";
+    const state = (q.get("camera") || "").split(",").map(Number);
+    if (
+      state.length === 6 &&
+      state.every((n) => Number.isFinite(n) && Math.abs(n) < 500)
+    ) {
+      const pos = new THREE.Vector3(...state.slice(0, 3)),
+        target = new THREE.Vector3(...state.slice(3));
+      if (pos.distanceTo(target) > 0.25) {
+        camera.position.copy(pos);
+        controls.target.copy(target);
+        controls.update();
+        if (q.get("fit") === "eyes") fitEyes();
+      }
+    }
+    busy = false;
+    syncLayers();
+    el("loading").hidden = true;
+    paint();
+    plot();
+    if (q.get("event") === "1" && eventPoint) inspectEvent();
+    else
+      play(
+        !q.has("frame") &&
+          !run.peak_240hz_line &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      );
+    initializing = false;
+  } catch (err) {
+    console.error(err);
+    errorMessage(
+      "Could not load this run in Three.js. Try a browser with WebGL 2 and compressed-stream support.",
+    );
+  }
+}
+function cameraSettings() {
+  return {
+    case: preset,
+    leg: chosen,
+    frame: index,
+    water,
+    hide: [...layers.hidden],
+    solo: +layers.solo,
+    aspect: +camera.aspect.toFixed(5),
+    camera: [...camera.position.toArray(), ...controls.target.toArray()].map(
+      (n) => +n.toFixed(5),
+    ),
+  };
+}
+function viewLink() {
+  const url = new URL(location.href);
+  url.hash = "";
+  url.search = "";
+  for (const [k, v] of Object.entries({
+    ...cameraSettings(),
+    view,
+    metric,
+    measure: +measuring,
+    drag: canvas.dataset.drag,
+    labels: +labels,
+    colored: +layers.colored,
+  }))
+    url.searchParams.set(k, v);
+  return url.href;
+}
+
+function bindNavigation() {
+  const choices = [...document.querySelectorAll("button[data-drag]")];
+  const coarse = matchMedia("(pointer:coarse)");
+  function describe() {
+    const pan = canvas.dataset.drag === "pan";
+    el("gesture").textContent = coarse.matches
+      ? (pan
+          ? "Drag to move · Tap Orbit to rotate"
+          : "Drag to orbit · Two fingers to pan") + " · Pinch to zoom"
+      : (pan
+          ? "Drag to pan · WASD to move"
+          : "Drag to orbit · Shift-drag to pan") + " · Scroll to zoom";
+  }
+  function drag(mode) {
+    const pan = mode === "pan";
+    canvas.dataset.drag = mode;
+    controls.mouseButtons.LEFT = pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.touches.ONE = pan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    for (const button of choices)
+      button.setAttribute("aria-pressed", String(button.dataset.drag === mode));
+    describe();
+  }
+  for (const button of choices)
+    button.onclick = () => drag(button.dataset.drag);
+  drag(query.get("drag") === "pan" ? "pan" : "orbit");
+  coarse.addEventListener("change", describe);
+  function zoom(closer) {
+    if (busy) return;
+    if (closer) controls.dollyIn(0.8);
+    else controls.dollyOut(0.8);
+  }
+  function reset() {
+    if (!busy) setView(view, false, measuring);
+  }
+  el("zoom-in").onclick = () => zoom(true);
+  el("zoom-out").onclick = () => zoom(false);
+  el("reset").onclick = reset;
+  canvas.addEventListener("dblclick", (e) => {
+    if (busy) return;
+    controls.pan(
+      canvas.clientWidth / 2 - e.offsetX,
+      canvas.clientHeight / 2 - e.offsetY,
+    );
+  });
+  const arrows = {
+    ArrowUp: "KeyW",
+    ArrowDown: "KeyS",
+    ArrowLeft: "KeyA",
+    ArrowRight: "KeyD",
+  };
+  const moves = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [1, 0], KeyD: [-1, 0] };
+  document.addEventListener("keydown", (e) => {
+    if (
+      busy ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.target.matches("input,select,textarea,[contenteditable]") ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    const code = e.shiftKey && arrows[e.code] ? arrows[e.code] : e.code;
+    if (moves[code]) {
+      const [x, y] = moves[code];
+      const step = Math.max(
+        16,
+        Math.min(canvas.clientWidth, canvas.clientHeight) * 0.06,
+      );
+      controls.pan(x * step, y * step);
+    } else if (code === "KeyP") drag("pan");
+    else if (code === "KeyO") drag("orbit");
+    else if (code === "Home" || code === "KeyR") reset();
+    else if (["Equal", "NumpadAdd"].includes(code)) zoom(true);
+    else if (["Minus", "NumpadSubtract"].includes(code)) zoom(false);
+    else return;
+    e.preventDefault();
+  });
+}
+function bindStills() {
+  const port = Number(
+    document.querySelector('meta[name="cycles-port"]').content,
+  );
+  const remote =
+    location.protocol === "http:" &&
+    Number.isInteger(port) &&
+    port >= 49152 &&
+    port <= 65535;
+  const button = el("render-view"),
+    dialog = el("still"),
+    status = el("still-status");
+  const image = el("still-image"),
+    save = el("save-still"),
+    compare = el("still-source");
+  const label = button.querySelector("span");
+  if (remote) {
+    button.title = "Render this frame in Blender";
+    button.setAttribute("aria-label", button.title);
+    label.textContent = "Blender still";
+  }
+  let pending = false,
+    rendered = null,
+    preview = null,
+    stem,
+    last;
+  function display(cycles) {
+    image.src = save.href = cycles ? rendered : preview;
+    save.download = stem + (cycles ? "-blender" : "-three") + ".png";
+    compare.textContent = cycles ? "Show 3D preview" : "Show Blender render";
+    compare.hidden = !rendered;
+  }
+  compare.onclick = () => display(image.src !== rendered);
+  el("close-still").onclick = () => dialog.close();
+  button.onclick = async () => {
+    if (busy) return;
+    play(false);
+    const pose = cameraSettings();
+    const data = JSON.stringify(pose);
+    if (pending || (rendered && last === data)) {
+      dialog.showModal();
+      return;
+    }
+    paint();
+    preview = canvas.toDataURL("image/png");
+    if (rendered) URL.revokeObjectURL(rendered);
+    rendered = null;
+    last = data;
+    stem = "half-moon-bay-" + preset + "-" + chosen + "-" + index;
+    el("still-title").textContent =
+      (measuring ? "Station " + frame.boom[eventPoint.n][0] + " m" : chosen) +
+      " · " +
+      clock(frame.t_s) +
+      " · " +
+      catalog[preset].title;
+    display(false);
+    dialog.showModal();
+    if (!remote) {
+      status.textContent =
+        "Three.js still. Use Share view with the local render-view command for a Blender render.";
+      return;
+    }
+    pending = true;
+    const start = performance.now();
+    const processing = () =>
+      (status.textContent =
+        "Rendering in Blender · " +
+        Math.round((performance.now() - start) / 1000) +
+        " s. The live preview is shown while you wait.");
+    status.classList.add("working");
+    label.textContent = "Rendering…";
+    processing();
+    const interval = setInterval(processing, 1000);
+    try {
+      const result = await fetch(
+        "http://" + location.hostname + ":" + port + "/render",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: data,
+          credentials: "omit",
+          redirect: "error",
+          signal: AbortSignal.timeout(320000),
+        },
+      );
+      if (result.status === 429) {
+        status.textContent =
+          "Blender is rendering another view. Close this preview and try again shortly.";
+        return;
+      }
+      if (!result.ok || result.headers.get("Content-Type") !== "image/png")
+        throw new Error("No rendered image");
+      rendered = URL.createObjectURL(await result.blob());
+      display(true);
+      status.textContent =
+        "Blender Cycles · Natural line colours. Labels and illustrative bed fittings are omitted.";
+    } catch {
+      status.textContent =
+        "Blender could not complete this still. The 3D preview is available to save. Close and try again.";
+    } finally {
+      clearInterval(interval);
+      pending = false;
+      status.classList.remove("working");
+      label.textContent = "Blender still";
+    }
+  };
+}
+
+function canShowRafts() {
+  return Boolean(
+    run?.blocked_fraction > 0 &&
+    !run.assumptions.heave &&
+    !measuring &&
+    sea?.elevation,
+  );
+}
+
+function syncLayers() {
+  el("solo-leg").textContent = chosen;
+  el("solo").checked = layers.solo;
+  el("colored").checked = layers.colored;
+  el("surface-water").checked = water !== 2;
+  for (const input of layerInputs) {
+    const id = input.dataset.part;
+    input.disabled = id === "rafts" && (!canShowRafts() || water !== 1);
+    input.checked = !input.disabled && !layers.hidden.has(id);
+  }
+  el("layers").classList.toggle(
+    "filtered",
+    layers.hidden.size > 0 || layers.solo,
+  );
+}
+function layerPanel(open) {
+  el("layers-panel").hidden = !open;
+  el("layers").setAttribute("aria-expanded", String(open));
+  if (open) syncLayers();
+}
+
+function bindLayers() {
+  el("layers").onclick = () => layerPanel(el("layers-panel").hidden);
+  el("close-layers").onclick = () => {
+    layerPanel(false);
+    el("layers").focus();
+  };
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      !document.querySelector("dialog[open]") &&
+      !el("layers-panel").hidden
+    )
+      el("close-layers").click();
+  });
+  function apply() {
+    syncLayers();
+    if (!busy) {
+      assembly.update(frame, chosen, layers);
+      paint();
+    }
+  }
+  el("layer-checks").onchange = (e) => {
+    const { id, checked, dataset } = e.target;
+    if (id === "solo") layers.solo = checked;
+    else if (id === "colored") {
+      layers.colored = checked;
+      customColor = true;
+    } else if (id === "surface-water") {
+      water = checked ? 1 : 2;
+      customWater = true;
+    } else if (checked) layers.hidden.delete(dataset.part);
+    else layers.hidden.add(dataset.part);
+    apply();
+  };
+  el("restore").onclick = () => {
+    layers.hidden.clear();
+    layers.solo = false;
+    customWater = false;
+    water = 1;
+    apply();
+  };
+}
+function bind() {
+  bindLayers();
+  bindStills();
+  const groups = new Map();
+  for (const [id, { title, group }] of Object.entries(catalog)) {
+    if (!groups.has(group)) {
+      const g = document.createElement("optgroup");
+      g.label = group;
+      groups.set(group, g);
+      el("case").append(g);
+    }
+    groups.get(group).append(new Option(title, id));
+  }
+  el("case").onchange = (e) => pickCase(e.target.value);
+  el("station").onchange = (e) => {
+    if (busy) return;
+    chosen = e.target.value;
+    loadSeries();
+    anchor = null;
+    const keep = labels;
+    setView(view, false);
+    labels = keep;
+    show(index);
+  };
+  for (const btn of byView)
+    btn.onclick = () => {
+      if (!busy) setView(btn.dataset.view);
+    };
+
+  el("labels").onclick = () => {
+    labels = !labels;
+    paint();
+  };
+  el("water").onclick = () => {
+    water = (water + 1) % 3;
+    customWater = true;
+    syncLayers();
+    paint();
+  };
+  el("time").oninput = (e) => jump(+e.target.value);
+  el("peak").onclick = () => jump(peak);
+  el("goto").onclick = inspectEvent;
+  for (const btn of document.querySelectorAll("[data-metric]"))
+    btn.onclick = () => {
+      if (!busy) selectedMetric(btn.dataset.metric);
+    };
+  el("next").onclick = () => jump(index + 1);
+  el("prev").onclick = () => jump(index - 1);
+  el("play").onclick = () => play(!playing);
+  el("slower").onclick = () => {
+    speed = speedModes[(speedModes.indexOf(speed) + 1) % speedModes.length];
+    el("slower").textContent = speed + "×";
+    play(playing);
+  };
+  el("help").onclick = () => {
+    play(false);
+    el("about").showModal();
+  };
+  el("expand").hidden = !document.fullscreenEnabled;
+  el("expand").onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await el("app").requestFullscreen();
+  };
+  el("share").onclick = async () => {
+    if (busy) return;
+    play(false);
+    const href = viewLink();
+    try {
+      await navigator.clipboard.writeText(href);
+      el("share").querySelector("span").textContent = "Copied";
+      setTimeout(
+        () => (el("share").querySelector("span").textContent = "Share view"),
+        1600,
+      );
+    } catch {
+      el("copy").value = href;
+      el("link-dialog").showModal();
+      el("copy").select();
+    }
+  };
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.defaultPrevented ||
+      e.shiftKey ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.target.matches("input,select,button") ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      play(!playing);
+    } else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      e.preventDefault();
+      jump(index + (e.code === "ArrowLeft" ? -1 : 1));
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) play(false);
+  });
+}
+try {
+  bind();
+  const id = Object.hasOwn(catalog, query.get("case"))
+    ? query.get("case")
+    : "case1";
+  el("loading").querySelector("a").href = fallbackLink(id);
+  look();
+  pickCase(id);
+} catch (err) {
+  console.error(err);
+  errorMessage(
+    "Three.js needs WebGL 2. You can still inspect the same saved motion in the Canvas replay.",
+  );
+}
+;
+    </script>
+  </body>
+</html>

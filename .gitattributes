@@ -1,0 +1,4 @@
+# Shaded GLSL is embedded verbatim in the vendored engine.
+reports/assets/three.min.js linguist-vendored -whitespace
+reports/assets/*.glb.js linguist-generated -diff
+reports/assets/cases/*.js linguist-generated -diff

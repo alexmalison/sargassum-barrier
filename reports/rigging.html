@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#041a28" />
+    <title>Net and mooring buoys | Half Moon Bay</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #041a28;
+        --panel: #0a2a3d;
+        --rule: #254957;
+        --muted: #adcad8;
+        --mint: #73edd7;
+        --text: #f5fafb;
+        --amber: #ffba82;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1280px;
+        padding: 22px clamp(16px, 4.2vw, 58px) 42px;
+      }
+      a {
+        color: var(--mint);
+        text-underline-offset: 0.26em;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      nav,
+      header,
+      .tools,
+      .choices,
+      .intro,
+      footer,
+      .bar,
+      .bar > div {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      nav,
+      .intro,
+      footer,
+      .bar {
+        justify-content: space-between;
+      }
+      nav {
+        font-size: 14px;
+      }
+      nav a:first-child {
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        font-size: 12px;
+        font-weight: 660;
+        margin-right: auto;
+      }
+      header {
+        display: block;
+        margin: clamp(22px, 3.4vw, 44px) 0 17px;
+      }
+      h1 {
+        font-size: clamp(30px, 4.2vw, 55px);
+        letter-spacing: -0.052em;
+        line-height: 1.08;
+        margin: 0;
+        font-weight: 655;
+      }
+      header span {
+        color: var(--amber);
+        font-size: 14px;
+      }
+      header p {
+        max-width: 78ch;
+        margin: 13px 0 0;
+        color: var(--muted);
+      }
+      .bar {
+        gap: 10px;
+        margin: 20px 0 12px;
+      }
+      .choices,
+      .bar > div {
+        gap: 6px;
+      }
+      .choices a,
+      button {
+        border: 1px solid var(--rule);
+        padding: 8px 13px;
+        background: transparent;
+        color: var(--muted);
+        font: 550 14px/1.45 system-ui;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .choices a[aria-current="page"] {
+        background: var(--mint);
+        color: #03212d;
+        border-color: var(--mint);
+      }
+      .choices a:hover,
+      button:hover:not(:disabled) {
+        border-color: var(--mint);
+        text-decoration: none;
+      }
+      .choices a:focus-visible,
+      button:focus-visible,
+      a:focus-visible,
+      #frame:focus-visible {
+        outline: 2px solid var(--amber);
+        outline-offset: 3px;
+      }
+      button {
+        padding: 5px 11px;
+        min-height: 37px;
+        min-width: 37px;
+        color: var(--text);
+        font-size: 18px;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: auto;
+      }
+      #fit,
+      #body-switch {
+        font-size: 13px;
+        min-width: 63px;
+      }
+      #body-switch {
+        color: var(--mint);
+        background: var(--panel);
+        border-color: var(--mint);
+      }
+      .bar:has(#body-switch:not([hidden])) .tools {
+        margin-left: auto;
+      }
+      .bar:has(#body-switch:not([hidden])) .choices {
+        flex-basis: 100%;
+      }
+      figure {
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #cycle {
+        display: block;
+        width: 100%;
+        max-height: min(74svh, 810px);
+        aspect-ratio: 16/9;
+        background: #021623;
+        border-radius: 12px;
+      }
+      #matched {
+        display: inline-flex;
+        margin-top: 10px;
+      }
+      #frame {
+        display: grid;
+        align-items: center;
+        justify-items: center;
+        overflow: hidden;
+        border-radius: 12px;
+        position: relative;
+        background: #021623;
+        touch-action: pan-y;
+        user-select: none;
+        isolation: isolate;
+        cursor: zoom-in;
+      }
+      #frame.active {
+        cursor: grab;
+        touch-action: none;
+      }
+      #frame.drag {
+        cursor: grabbing;
+      }
+      #scene {
+        display: block;
+        width: 100%;
+        max-height: 74vh;
+        max-height: min(74svh, 810px);
+        height: auto;
+        object-fit: contain;
+        pointer-events: none;
+        transform-origin: 50% 50%;
+        -webkit-user-drag: none;
+      }
+      figcaption {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 16px;
+        margin-top: 15px;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.025em;
+        margin: 0 0 3px;
+        font-weight: 610;
+      }
+      #caption {
+        margin: 0;
+        color: var(--muted);
+        max-width: 80ch;
+        font-size: 14px;
+      }
+      #full {
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      footer {
+        margin-top: 25px;
+        border-top: 1px solid var(--rule);
+        padding-top: 17px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      footer b {
+        font-weight: 560;
+        color: var(--text);
+      }
+      footer p {
+        margin: 0;
+        max-width: 82ch;
+      }
+      @media (max-width: 790px) {
+        body {
+          padding: 16px 13px 30px;
+        }
+        nav {
+          font-size: 13px;
+          gap: 12px;
+        }
+        .intro {
+          gap: 5px;
+        }
+        header p {
+          font-size: 14px;
+          line-height: 1.45;
+        }
+        .bar {
+          margin-top: 14px;
+        }
+        .choices a {
+          padding: 7px 10px;
+          flex: 0 0 auto;
+          font-size: 13px;
+        }
+        figcaption {
+          gap: 7px;
+          grid-template-columns: 1fr;
+        }
+        #frame {
+          border-radius: 8px;
+        }
+        h2 {
+          font-size: 18px;
+        }
+        .tools {
+          margin-left: auto;
+        }
+        .choices {
+          flex: 1 0 100%;
+          gap: 6px;
+        }
+        .bar {
+          gap: 8px;
+        }
+        .bar:has(#body-switch[hidden]):has(.tools:not([hidden])):before {
+          content: "Tap to zoom, drag to pan";
+          order: 1;
+          color: var(--muted);
+          font-size: 11.5px;
+        }
+        #body-switch {
+          padding-inline: 7px;
+        }
+        .tools button {
+          padding-inline: 7px;
+          min-width: 32px;
+        }
+        .bar .tools {
+          order: 2;
+        }
+        #scene {
+          max-height: none;
+        }
+        footer {
+          gap: 12px;
+          margin-top: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Project">
+      <a href="../index.html">← Half Moon Bay</a><a href="limits.html">Limits</a
+      ><a href="three.html?case=case1&amp;view=rig&amp;leg=O3&amp;frame=89"
+        >Three.js ↗</a
+      >
+    </nav>
+    <main>
+      <header>
+        <div class="intro">
+          <h1>Net and mooring buoys</h1>
+          <span>Akumal &nbsp; / &nbsp; Illustrative rigging</span>
+        </div>
+        <p>
+          The net is attached along each post from top to foot. The upper bridle
+          runs to the top of the buoy. The lower bridle and the rope to the
+          anchor chain share the bottom fitting.
+        </p>
+      </header>
+      <div class="bar">
+        <div class="choices" aria-label="Choose a render">
+          <a href="#detail" aria-current="page">Assembly</a
+          ><a href="#motion">Motion · 5 s</a><a href="#buoy">Buoy eyes</a
+          ><a href="#cutaway">Cross-section</a><a href="#waterline">Waterline</a
+          ><a href="#irregular">Irregular waves</a
+          ><a href="#free-heave">Underwater</a>
+        </div>
+        <button id="body-switch" aria-controls="scene" hidden>
+          Hide buoy body
+        </button>
+        <div class="tools" aria-label="Magnification">
+          <button id="out" aria-label="Zoom out" disabled>−</button
+          ><button id="fit" title="Fit image" aria-label="Fit image">
+            100%</button
+          ><button id="in" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <figure>
+        <video
+          id="cycle"
+          src="rigging.mp4"
+          preload="none"
+          playsinline
+          controls
+          muted
+          loop
+          hidden
+          aria-label="One Case 1 wave period showing the upper and lower bridle attachments on both mooring buoys"
+        ></video>
+        <div
+          id="frame"
+          tabindex="0"
+          role="group"
+          aria-label="Image. Select to magnify. Drag or use the arrow keys to pan, plus and minus to zoom, Escape to reset."
+        >
+          <img
+            id="scene"
+            src="detail.png"
+            alt="The mesh follows each post. Two mooring buoys connect to the centre post on opposite sides."
+            draggable="false"
+          />
+        </div>
+        <figcaption>
+          <div aria-live="polite">
+            <h2 id="label">Two sides of the centre post</h2>
+            <p id="caption">
+              The water is cut away so the lower ties are visible. The yellow
+              lines are the short bridles. The white ropes continue to the
+              chains and seabed anchors.
+            </p>
+            <a
+              id="matched"
+              href="three.html?case=case1&amp;view=rig&amp;frame=120"
+              hidden
+              >Inspect this frame in Three.js ↗</a
+            >
+          </div>
+          <a id="full" href="detail.png">Full resolution ↗</a>
+        </figcaption>
+      </figure>
+    </main>
+    <footer>
+      <p>
+        <b>Estimated dimensions</b> &nbsp; Each short tie is 1.25 m. The upper
+        and lower fittings sit 0.22 m above and 0.40 m below the float stack
+        centre. These distances need field measurements.
+      </p>
+      <a href="limits.html#wet">See the first dips in 3D ↗</a>
+      <a href="../docs/model.md">Model notes ↗</a>
+    </footer>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const scene = el("scene"),
+        frame = el("frame");
+      const pages = {
+        detail: [el("label").textContent, el("caption").textContent, scene.alt],
+        motion: [
+          "One wave at the centre post",
+          "This cutaway follows the second five seconds of Case 1. Yellow bridles connect the post ends to the matching buoy eyes. The white mooring ropes share the lower eyes. Straight segments mark the connections even when a bridle goes slack.",
+          "",
+        ],
+        buoy: [
+          "Where the lines meet O3",
+          "Toggle the body to see the eyes and pins underneath. The gold upper and lower ties run back to the post. The pale rope leads from the lower eye to the anchor chain. Both images show Case 1 at 3.71 s.",
+          "A close-up of the two fittings at the top and bottom of the orange mooring buoy.",
+        ],
+        cutaway: [
+          "The two attachment points",
+          "The two buoys each have an upper and a lower eye. The illustrated heights show the unloaded starting geometry. The buoys rise and fall independently of the post in the simulation.",
+          "Labelled section looking along the screen. Each buoy carries one upper tie and one lower tie.",
+        ],
+        waterline: [
+          "A regular wave at the barrier",
+          "Case 1 at 3.71 s. The upper ties run from the post cap to the pins above the rings. Both lower ties run under the water. The sargassum is illustrative.",
+          "Two mooring buoys flank a continuous orange rail and white mesh, with sargassum at the surface.",
+        ],
+        irregular: [
+          "A moving sea surface",
+          "Sea D, seed 17. This frame shows the highest mooring-rope tension sampled at 24 frames per second during the first three minutes. The float stacks can rise clear of the surface or go under.",
+          "Mooring buoys, the flexible net and post floats at the peak sampled rope tension in a directional wave field.",
+        ],
+        "free-heave": [
+          "When water rises over the top edge",
+          "A separate test lets the posts move vertically. The guide at the 13 m station marks the distance between the top edge and the water. Flotation and damping are estimates.",
+          "An underwater view along the moving net shows the local water level and top edge at the 13 m station.",
+        ],
+      };
+      let zoom = 1,
+        x = 0,
+        y = 0,
+        drag = null;
+      const clamp = (v, lim) => Math.min(lim, Math.max(-lim, v));
+      function apply() {
+        const w = frame.clientWidth,
+          h = frame.clientHeight,
+          iw = scene.naturalWidth,
+          ih = scene.naturalHeight;
+        const ratio = iw ? Math.min(w / iw, h / ih) : 1;
+        x = clamp(x, Math.max(0, (iw * ratio * zoom - w) / 2));
+        y = clamp(y, Math.max(0, (ih * ratio * zoom - h) / 2));
+        scene.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
+        el("fit").textContent = Math.round(zoom * 100) + "%";
+        el("out").disabled = zoom === 1;
+        el("in").disabled = zoom === 5;
+        frame.classList.toggle("active", zoom > 1);
+      }
+      function enlarge(amount, px = 0, py = 0) {
+        const next = Math.max(1, Math.min(5, amount));
+        x = px + ((x - px) * next) / zoom;
+        y = py + ((y - py) * next) / zoom;
+        zoom = next;
+        apply();
+      }
+      function showBuoy(hide) {
+        el("body-switch").textContent = hide
+          ? "Show buoy body"
+          : "Hide buoy body";
+        scene.alt = hide
+          ? "Only the eyes and pins remain, exposing the lower tie and mooring rope on the same eye."
+          : pages.buoy[2];
+        scene.src = hide ? "buoy-eyes.png" : "buoy.png";
+        el("full").href = scene.src;
+        el("matched").href =
+          "three.html?case=case1&view=rig&leg=O3&frame=89&drag=pan&water=2&solo=1&labels=0&colored=0&fit=eyes&camera=48.94,-0.184,-14.33,50,-0.335,-15.27" +
+          (hide ? "&hide=buoys" : "");
+      }
+      el("body-switch").onclick = () =>
+        showBuoy(scene.src.endsWith("/buoy.png"));
+      function show() {
+        const name = Object.hasOwn(pages, location.hash.slice(1))
+          ? location.hash.slice(1)
+          : "detail";
+        document.querySelectorAll(".choices a").forEach((a) => {
+          if (a.hash === "#" + name) a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+        const [title, caption, alt] = pages[name];
+        el("label").textContent = title;
+        el("caption").textContent = caption;
+        const moving = name === "motion";
+        const cycle = el("cycle");
+        cycle.hidden = !moving;
+        el("matched").hidden = !moving && name !== "buoy";
+        el("body-switch").hidden = name !== "buoy";
+        frame.hidden = document.querySelector(".tools").hidden = moving;
+        if (moving) {
+          matchFrame();
+          cycle.preload = "auto";
+          if (!cycle.readyState) cycle.load();
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+            cycle.play().catch(() => {});
+          el("full").href = "rigging.mp4";
+          el("full").textContent = "Open MP4 ↗";
+        } else {
+          cycle.pause();
+          if (name === "buoy") showBuoy(false);
+          else {
+            scene.alt = alt;
+            scene.src = name + ".png";
+            el("full").href = scene.src;
+          }
+          el("full").textContent = "Full resolution ↗";
+        }
+        document.title = title + " | Half Moon Bay";
+        drag = null;
+        enlarge(1);
+      }
+      function matchFrame() {
+        if (el("cycle").hidden) return;
+        const index =
+          120 + Math.min(119, Math.floor(el("cycle").currentTime * 24));
+        el("matched").href = "three.html?case=case1&view=rig&frame=" + index;
+      }
+      el("cycle").ontimeupdate = el("cycle").onseeked = matchFrame;
+      el("matched").onclick = () => {
+        el("cycle").pause();
+        matchFrame();
+      };
+      scene.onload = apply;
+      new ResizeObserver(apply).observe(frame);
+      el("fit").onclick = () => enlarge(1);
+      el("out").onclick = () => enlarge(zoom - 1);
+      el("in").onclick = () => enlarge(zoom + 1);
+      frame.onpointerdown = (e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        drag = { x: e.clientX, y: e.clientY, prevX: x, prevY: y, moved: false };
+        frame.setPointerCapture(e.pointerId);
+      };
+      frame.onpointermove = (e) => {
+        if (!drag || !e.isPrimary) return;
+        const dx = e.clientX - drag.x,
+          dy = e.clientY - drag.y;
+        if (Math.hypot(dx, dy) > 5) drag.moved = true;
+        if (zoom > 1 && drag.moved) {
+          x = drag.prevX + dx;
+          y = drag.prevY + dy;
+          frame.classList.add("drag");
+          apply();
+        }
+      };
+      frame.onpointerup = (e) => {
+        if (!drag || !e.isPrimary) return;
+        if (!drag.moved) {
+          const r = frame.getBoundingClientRect();
+          enlarge(
+            zoom > 1 ? 1 : 2.5,
+            e.clientX - r.left - r.width / 2,
+            e.clientY - r.top - r.height / 2,
+          );
+        }
+        drag = null;
+        frame.classList.remove("drag");
+      };
+      frame.onpointercancel = () => {
+        drag = null;
+        frame.classList.remove("drag");
+      };
+      frame.onkeydown = (e) => {
+        if (e.key === "+" || e.key === "=") enlarge(zoom + 1);
+        else if (e.key === "-") enlarge(zoom - 1);
+        else if (e.key === "Escape" || e.key === "0") enlarge(1);
+        else if (e.key === "Enter" || e.key === " ")
+          enlarge(zoom > 1 ? 1 : 2.5);
+        else if (zoom > 1 && e.key.startsWith("Arrow")) {
+          x += { ArrowRight: -50, ArrowLeft: 50 }[e.key] || 0;
+          y += { ArrowUp: 50, ArrowDown: -50 }[e.key] || 0;
+          apply();
+        } else return;
+        e.preventDefault();
+      };
+      window.addEventListener("hashchange", show);
+      show();
+    </script>
+  </body>
+</html>

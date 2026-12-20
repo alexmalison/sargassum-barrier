@@ -1,0 +1,68 @@
+# From the simulation to a still
+
+[Open the waterline](../reports/three.html?case=case1&view=surface&frame=89) with the `reports/assets` folder in place. A browser with WebGL 2 can run the viewer directly from a checkout. The [Canvas replay](../reports/replay.html) is available for older devices.
+
+## Trace a connection
+
+For a quick comparison, open [Buoy eyes](../reports/rigging.html#buoy) and choose **Hide buoy body**. The two Blender stills have the same frame and camera. Zoom and pan to inspect either pin. The switch retains the magnification and position.
+
+1. In **Connections**, select O3. The other mooring near the 50 m post is I1, on the opposite side of the net.
+2. In **Layers**, choose **Only O3 mooring**, then switch off **Water** and **Buoy bodies**. [Open this view directly](../reports/three.html?case=case1&view=rig&leg=O3&frame=89&water=2&solo=1&hide=buoys). The upper line runs from the post top to the upper pin. The lower line runs from the post foot to the lower pin, which also takes the mooring rope.
+3. Leave **Buoy eyes & pins** visible. Hide one bridle at a time to see the endpoints. Switch off **Post floats** to check how the net meets the shaft. Use **Show all** to restore the hidden parts.
+4. Pick an upper tie, lower tie, rope or anchor to plot its recorded force. The chart always refers to the complete model. Hiding a line does not remove its force or recompute the sea state.
+5. Choose [**Pan**](../reports/three.html?case=case1&view=surface&frame=89&drag=pan) and drag with one finger or the left mouse button to move the view without rotating it. **Orbit** rotates around the target. Shift-drag temporarily switches modes. Right-drag or a two-finger drag pans in either mode. Double-click to centre a point. Pinch, scroll or use **− / +** to zoom. **Recenter** restores the camera preset while keeping the frame and layers.
+6. **Share view** saves the frame, layers, camera, drag mode, mooring, water and display settings in the link. **Blender still** uses the same camera position and target.
+
+Press P for Pan or O for Orbit. Move the camera with W A S D or Shift + arrows. Use + and − to zoom and Home or R to recenter. Space toggles playback. The left and right arrows step one sample at a time.
+
+A [peak excerpt](../reports/three.html?case=c-29&view=rig) opens at the saved frame nearest its strongest 240 Hz rope load, with that rope selected. **Peak pull** finds the selected component's highest 24 Hz sample within the clip. The nearest frame can differ from the numerical peak by half a frame. The [comparison study](limits.md) describes the assumptions behind the reference loads.
+
+## What the two renders share
+
+[The Blender waterline model](../models/waterline.blend) supplies the post shafts, bindings, caps, two post floats and seams, the curved screen, lacing, edge lines, two-ring mooring body, eyes, pins and illustrative sargassum. `just export-three` exports its rest mesh, material parameters, UVs, skin weights and 101 joints with Blender's glTF exporter. The resulting GLB is in `build/three/waterline.glb`. A compressed copy in [a local script](../reports/assets/waterline.glb.js) allows the browser to load it even from a file URL.
+
+The browser places the joints and lower buoy eyes from each saved frame. Both renders use the recorded ends of the two bridles and the rope and chain nodes. Axes in the simulation are metres along the reach, shoreward and up. Three.js uses (along, up, −shoreward). Frame zero in the viewer is frame one in Blender. A camera link stores its position and target in Three.js coordinates with vertical field of view 38° and the captured aspect ratio.
+
+The browser draws the net weave, surface, lights, selected-line colours, chain links and bed fittings in real time. The water follows the saved wave phases. Fine ripples, refraction, light patterns and floating plants are visual details. The seaweed layout does not quantify blockage. The schematic seabed uses the run's uniform depth. The survey is a separate scene. Both renders use straight segments for slack bridle branches, so the line shapes do not predict slack loops or chafe. Installed line lengths and eye heights still need measurements.
+
+## Save an image
+
+The camera button offers a PNG. A standalone copy captures the Three.js frame. With the optional renderer connected, **Blender still** also creates a Cycles image. Toggle **Show 3D preview** to compare the same viewpoint. The still omits interface labels, force colours and illustrative bed sockets.
+
+From the development shell, use a link produced by **Share view**. The last three arguments are optional and set output, width in pixels and samples.
+
+```sh
+just render-view 'PASTE_SHARE_LINK_HERE' build/inspection.png 1600 36
+```
+
+The command parses the link locally. It reads the corresponding record in `reports/assets/cases` and never downloads the link. Case 1, the SWAN D waterline film and the free-heave example use their own animated scenes. Other frames are posed on the waterline model with the saved post, line and eye positions. Cycles rebuilds a single wave surface across the reach and uses Blender's glass and sky shaders. Its lighting and reflections can differ from the browser preview.
+
+## Optional Tailscale renderer
+
+A static copy already includes the full interactive viewer. To add GPU or CPU stills, serve a separate copy of the site on a private Tailscale host. Keep private inputs, machine configuration and the checkout's Git metadata outside that copy.
+
+On the same host, save a local TOML file under `build/`. Set `origin` to the exact HTTP origin of the site using the host's Tailscale IPv4 address and static server port. Set `port` to a fresh, unused high port for the renderer. The following shell example assumes the static site's port is in `SITE_PORT`.
+
+```sh
+mkdir -p build
+cat > build/cycles.toml <<EOF
+origin = "http://$(tailscale ip -4):${SITE_PORT}"
+port = $(python -c 'import secrets; print(49152 + secrets.randbelow(16384))')
+threads = 4
+samples = 16
+size = 1280
+cuda = false
+EOF
+just render-service build/cycles.toml
+```
+
+In a second shell, run `just link-renderer build/cycles.toml build/site` after copying the latest static files into `build/site`. This writes the renderer port only to the deployed viewer. Run it again after refreshing that copy. The page and the service must be reachable from the viewing device. CUDA is optional and requires a working local Cycles CUDA installation.
+
+Restrict access to trusted tailnet devices. Any device allowed to call the service can consume render time. The endpoint checks the destination address, client range, HTTP host and origin. It accepts only a small set of typed camera and visibility options for local cases. It has no file picker, arbitrary URL fetch, client-controlled output path or arbitrary command. It runs one job at a time, bounds the image size and keeps the last six successful results in memory. Keep it off the public internet.
+
+## Regeneration and checks
+
+- `just waterline` rebuilds the source scene and refreshes its GLB. `just export-three` alone re-exports an edited scene.
+- `just three` packages the saved replays. `just verify-three` checks the Blender source hash and uses Three.js to evaluate actual skinned vertices, pin centres and line segments across three animations.
+- `just vendor-three` rebuilds the pinned, locally served Three.js, glTF loader, environment and orbit controls. The [MIT license](../reports/assets/three.LICENSE.txt) travels with the bundle.
+- `just verify-blender` and `just verify-movies` check scene and film outputs separately.

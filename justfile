@@ -73,6 +73,7 @@ screening:
 crossings jobs="1":
     OPENBLAS_NUM_THREADS=1 python -m barrier.crossings --jobs {{ quote(jobs) }}
     just screening
+    just three
 
 # Rebuild the interactive cross-section from the transect and archived runs.
 waves:
@@ -81,6 +82,37 @@ waves:
 # Bundle the existing load histories into an offline 3D replay.
 replay:
     python -m barrier.replay
+    just three
+
+# Build the offline WebGL viewer and its individual case files.
+three:
+    python -m barrier.three_view
+
+# Extract the skinned Blender model, its materials and floating rafts.
+export-three:
+    blender -b --factory-startup -noaudio models/waterline.blend --python-exit-code 1 --python scripts/export_three.py
+
+# Render a shared Three.js camera and layer selection locally in Cycles.
+render-view url output="build/inspection.png" width="1600" samples="36":
+    blender -b --factory-startup -noaudio -t 2 --python-exit-code 1 --python scripts/render_view.py -- {{ quote(url) }} --output {{ quote(output) }} --width {{ quote(width) }} --samples {{ quote(samples) }}
+
+# Start an optional private endpoint for on-demand Blender stills.
+render-service config:
+    python -m scripts.render_service {{ quote(config) }}
+
+# Enable the render button in a published site copy.
+link-renderer config site:
+    python -m scripts.render_service {{ quote(config) }} --link {{ quote(site) }}
+
+# Rebuild the local Three.js dependency from its pinned archive.
+vendor-three:
+    bash scripts/vendor_three.sh
+
+# Compare the rendered Three.js mesh, lines and fittings to the saved frames.
+verify-three:
+    node --check src/barrier/three/viewer.js
+    node --check src/barrier/three/sea.js
+    node scripts/check_three.cjs
 
 # Repeat the numerical convergence checks, limiting cases and parameter variations.
 validate jobs="1":
@@ -105,6 +137,7 @@ blender: scene
 waterline: scene
     blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_waterline.py
     blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
+    just export-three
 
 # Bake the heave sensitivity case and the top-to-water measurement at 13 m.
 heave-blender: scene
@@ -187,6 +220,10 @@ verify-movies:
 film:
     python -m barrier.film
 
+# Inspect the packaged Blender geometry and simulation offline.
+open-three:
+    python -c "import pathlib, webbrowser; webbrowser.open(pathlib.Path('reports/three.html').resolve().as_uri() + '?case=case1&view=surface&frame=89')"
+
 open-heave:
     blender models/free-heave.blend
 
@@ -237,4 +274,4 @@ test *selection:
 smoke:
     python scripts/doctor.py --ci
 
-check: fmt-check lint verify-data smoke test
+check: fmt-check lint verify-data smoke test verify-three
