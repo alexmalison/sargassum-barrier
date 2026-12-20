@@ -1,0 +1,53 @@
+series,label,kind,quantity,unit,period,window_utc,n,mean,median,min,max,time_of_max_utc
+obs_ndbc42056_hs_m,42056 Hs,observed,hs,m,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,192,0.65,0.64,0.47,0.84,2024-06-03T10:10:00Z
+obs_ndbc42056_hs_m,42056 Hs,observed,hs,m,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,192,2.87,2.915,1.71,4.06,2024-06-16T23:10:00Z
+model_mfwam_hs_m,MFWAM Hs,model,hs,m,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,0.635,0.64,0.52,0.76,2024-06-03T02:00:00Z
+model_mfwam_hs_m,MFWAM Hs,model,hs,m,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,2.018,1.95,1.5,2.6,2024-06-18T03:00:00Z
+model_ecwam_hs_m,ECWAM Hs,model,hs,m,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,0.842,0.84,0.64,0.98,2024-06-03T05:00:00Z
+model_ecwam_hs_m,ECWAM Hs,model,hs,m,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,2.37,2.29,1.78,3.16,2024-06-17T03:00:00Z
+model_mfwam_windsea_hs_m,MFWAM wind-sea Hs,model,hs,m,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,0.17,0.18,0.0,0.32,2024-06-06T00:00:00Z
+model_mfwam_windsea_hs_m,MFWAM wind-sea Hs,model,hs,m,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,1.008,0.99,0.3,1.84,2024-06-17T00:00:00Z
+model_mfwam_swell_hs_m,MFWAM swell Hs,model,hs,m,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,0.583,0.58,0.44,0.72,2024-06-03T03:00:00Z
+model_mfwam_swell_hs_m,MFWAM swell Hs,model,hs,m,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,1.636,1.64,0.9,2.22,2024-06-18T15:00:00Z
+obs_ndbc42056_apd_s,42056 APD (mean),observed,tm,s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,192,4.513,4.35,3.85,5.49,2024-06-03T21:10:00Z
+obs_ndbc42056_apd_s,42056 APD (mean),observed,tm,s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,192,5.989,6.05,4.94,6.75,2024-06-16T23:10:00Z
+model_mfwam_tm_s,MFWAM Tm,model,tm,s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,5.894,6.075,4.9,6.75,2024-06-04T15:00:00Z
+model_mfwam_tm_s,MFWAM Tm,model,tm,s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,7.092,7.05,5.85,8.3,2024-06-18T15:00:00Z
+model_ecwam_tm_s,ECWAM Tm,model,tm,s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,5.716,5.85,4.7,6.8,2024-06-03T11:00:00Z
+model_ecwam_tm_s,ECWAM Tm,model,tm,s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,7.074,7.125,6.1,8.1,2024-06-18T18:00:00Z
+obs_ndbc42056_dpd_s,42056 DPD (dominant),observed,tp,s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,192,7.638,8.33,3.7,9.09,2024-06-03T16:10:00Z
+obs_ndbc42056_dpd_s,42056 DPD (dominant),observed,tp,s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,192,7.847,7.69,5.26,9.09,2024-06-17T20:40:00Z
+obs_ndbc42056_wspd_m_s,42056 wind,observed,wind,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,575,4.42,4.5,0.4,6.8,2024-06-06T17:40:00Z
+obs_ndbc42056_wspd_m_s,42056 wind,observed,wind,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,576,11.633,11.6,8.6,15.8,2024-06-16T22:30:00Z
+obs_mmcz_wspd_m_s,MMCZ wind,observed,wind,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,65,3.347,3.6,0.0,7.2,2024-06-05T15:45:00Z
+obs_mmcz_wspd_m_s,MMCZ wind,observed,wind,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,63,5.454,5.66,0.0,11.83,2024-06-16T18:42:00Z
+obs_mmun_wspd_m_s,MMUN wind,observed,wind,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,95,3.747,3.6,0.0,8.75,2024-06-04T17:48:00Z
+obs_mmun_wspd_m_s,MMUN wind,observed,wind,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,122,6.582,6.69,0.0,12.86,2024-06-17T18:40:00Z
+reanalysis_era5_ocean_wspd10_m_s,ERA5 open water,reanalysis,wind,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,4.74,4.705,2.55,6.81,2024-06-06T02:00:00Z
+reanalysis_era5_ocean_wspd10_m_s,ERA5 open water,reanalysis,wind,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,10.087,10.23,5.95,13.17,2024-06-17T03:00:00Z
+reanalysis_era5_coast_wspd10_m_s,ERA5 coastal,reanalysis,wind,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,3.526,3.76,1.62,4.74,2024-06-06T02:00:00Z
+reanalysis_era5_coast_wspd10_m_s,ERA5 coastal,reanalysis,wind,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,6.972,7.01,3.45,9.11,2024-06-17T03:00:00Z
+obs_ndbc42056_gust_m_s,42056 gust,observed,gust,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,575,5.398,5.5,1.5,9.6,2024-06-06T17:10:00Z
+obs_ndbc42056_gust_m_s,42056 gust,observed,gust,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,576,14.313,14.3,10.5,20.4,2024-06-16T17:20:00Z
+obs_mmcz_gust_m_s,MMCZ gust,observed,gust,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,2,8.235,8.235,7.72,8.75,2024-06-04T16:42:00Z
+obs_mmcz_gust_m_s,MMCZ gust,observed,gust,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,9,13.72,13.38,11.32,18.01,2024-06-16T20:02:00Z
+reanalysis_era5_ocean_gust10_m_s,ERA5 open-water gust,reanalysis,gust,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,6.638,6.8,3.8,8.6,2024-06-05T03:00:00Z
+reanalysis_era5_ocean_gust10_m_s,ERA5 open-water gust,reanalysis,gust,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,13.506,13.2,9.4,17.8,2024-06-17T03:00:00Z
+model_hycom_near_spd_m_s,HYCOM near,model,current,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,16,0.144,0.148,0.1057,0.1809,2024-06-06T00:00:00Z
+model_hycom_near_spd_m_s,HYCOM near,model,current,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,32,0.145,0.164,0.0396,0.2462,2024-06-18T18:00:00Z
+model_hycom_west_spd_m_s,HYCOM west channel,model,current,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,16,0.617,0.625,0.5311,0.7042,2024-06-06T18:00:00Z
+model_hycom_west_spd_m_s,HYCOM west channel,model,current,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,32,0.697,0.699,0.5367,0.8335,2024-06-18T18:00:00Z
+model_hycom_mid_spd_m_s,HYCOM mid-channel,model,current,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,16,0.941,0.939,0.8555,1.0436,2024-06-06T18:00:00Z
+model_hycom_mid_spd_m_s,HYCOM mid-channel,model,current,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,32,1.036,1.022,0.8874,1.1773,2024-06-18T18:00:00Z
+satellite_coastwatch_spd_m_s,CoastWatch geostrophic,satellite,current,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,4,0.445,0.505,0.164,0.6047,2024-06-03T00:00:00Z
+satellite_coastwatch_spd_m_s,CoastWatch geostrophic,satellite,current,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,4,0.378,0.32,0.2273,0.6441,2024-06-18T00:00:00Z
+satellite_aoml_spd_m_s,AOML geostrophic,satellite,current,m/s,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,4,0.355,0.362,0.2855,0.4126,2024-06-03T00:00:00Z
+satellite_aoml_spd_m_s,AOML geostrophic,satellite,current,m/s,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,4,0.494,0.493,0.4685,0.5235,2024-06-16T00:00:00Z
+model_hycom_near_ssh_m,HYCOM near surface elevation,model,ssh,m,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,16,-0.091,-0.091,-0.107,-0.065,2024-06-06T12:00:00Z
+model_hycom_near_ssh_m,HYCOM near surface elevation,model,ssh,m,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,32,-0.088,-0.097,-0.138,-0.039,2024-06-17T03:00:00Z
+obs_ndbc42056_pres_hpa,42056 pressure,observed,pressure,hPa,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,575,1010.142,1009.9,1007.5,1013.4,2024-06-03T02:30:00Z
+obs_ndbc42056_pres_hpa,42056 pressure,observed,pressure,hPa,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,576,1007.743,1007.6,1004.5,1010.8,2024-06-16T04:30:00Z
+obs_mmcz_altimeter_hpa,MMCZ altimeter (QNH),observed,pressure,hPa,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,65,1009.755,1009.5,1007.5,1013.2,2024-06-03T01:41:00Z
+obs_mmcz_altimeter_hpa,MMCZ altimeter (QNH),observed,pressure,hPa,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,63,1006.4,1006.1,1003.0,1009.5,2024-06-16T00:43:00Z
+reanalysis_era5_ocean_mslp_hpa,ERA5 open-water MSLP,reanalysis,pressure,hPa,calm,2024-06-03T00:00:00Z/2024-06-07T00:00:00Z,96,1010.192,1010.05,1007.4,1013.4,2024-06-03T03:00:00Z
+reanalysis_era5_ocean_mslp_hpa,ERA5 open-water MSLP,reanalysis,pressure,hPa,storm,2024-06-16T00:00:00Z/2024-06-20T00:00:00Z,96,1006.749,1006.3,1003.3,1010.6,2024-06-16T04:00:00Z

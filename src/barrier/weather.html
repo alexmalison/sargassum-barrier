@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>June 2024 weather</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f6f3; --surface: #ffffff; --ink: #191919; --ink-2: #5c5c5c; --ink-3: #8a8a8a;
+  --rule: #e4e2dd; --grid: #efede8; --calm: rgba(37,125,224,.07); --storm: rgba(236,70,71,.07);
+  --event: #6a4ce2; --accent: #191919; --missing: #b3261e;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121212; --surface: #191919; --ink: #efefef; --ink-2: #a8a8a8; --ink-3: #7a7a7a;
+    --rule: #2e2e2e; --grid: #242424; --calm: rgba(51,140,237,.10); --storm: rgba(235,98,99,.10);
+    --event: #9887ef; --accent: #efefef; --missing: #f28b82;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212; --surface: #191919; --ink: #efefef; --ink-2: #a8a8a8; --ink-3: #7a7a7a;
+  --rule: #2e2e2e; --grid: #242424; --calm: rgba(51,140,237,.10); --storm: rgba(235,98,99,.10);
+  --event: #9887ef; --accent: #efefef; --missing: #f28b82;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font: 600 26px/1.2 ui-serif, Georgia, serif; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 { font: 600 17px/1.3 ui-serif, Georgia, serif; margin: 36px 0 10px; }
+.lede { color: var(--ink-2); max-width: 74ch; margin: 0 0 18px; }
+.mono, .num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+.bar .label { color: var(--ink-2); font-size: 12px; margin-right: 2px; }
+button.chip { font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--surface); color: var(--ink); }
+button.chip[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.layout { display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 18px; align-items: start; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0,1fr); } }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+#plots { padding: 6px 0 4px; }
+.panel { position: relative; }
+.panel-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 10px 16px 0; }
+.panel-head h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.panel-head .unit { color: var(--ink-3); font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+svg { display: block; width: 100%; overflow: visible; }
+svg text { fill: var(--ink-3); font-size: 11px; }
+.axis line, .axis path { stroke: var(--rule); }
+.gridline { stroke: var(--grid); }
+.cross { stroke: var(--ink); stroke-width: 1; opacity: .55; pointer-events: none; }
+.pin { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; pointer-events: none; }
+aside { position: sticky; top: 12px; padding: 14px 16px; max-height: 860px; overflow: auto; }
+aside h3 { margin: 0 0 2px; font-size: 13px; }
+aside .when { font-size: 12.5px; color: var(--ink-2); margin-bottom: 8px; }
+.ro { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ro td { padding: 3px 0; border-top: 1px solid var(--grid); vertical-align: top; }
+.ro td.v { text-align: right; white-space: nowrap; }
+.ro tr.group td { color: var(--ink-3); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding-top: 10px; border: 0; }
+.ro .off { color: var(--ink-3); font-size: 11px; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.sw.line { width: 14px; height: 2px; border-radius: 1px; vertical-align: 3px; }
+.sw.ring { background: transparent !important; border: 1.5px solid currentColor; }
+.sw.sq { border-radius: 1px; background: transparent !important; border: 1.5px solid currentColor; }
+.note { color: var(--ink-2); font-size: 12.5px; max-width: 78ch; }
+table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.data th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 6px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+table.data td.num { white-space: nowrap; }
+table.data td { padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table.data td.r, table.data th.r { text-align: right; }
+.tablewrap { overflow-x: auto; }
+.missing td { color: var(--missing); }
+.kind { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; }
+ul.caveats { padding-left: 18px; max-width: 82ch; }
+ul.caveats li { margin: 4px 0; }
+.event-note { margin: 6px 0 12px; padding: 4px 0 4px 12px; border-left: 2px solid var(--event); color: var(--ink-2); max-width: 82ch; }
+.ctx text { font-size: 11px; }
+a { color: inherit; }
+footer { margin-top: 40px; font-size: 12px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<main>
+  <h1>June 2024 weather around Half Moon Bay</h1>
+  <p class="lede">Offshore waves, wind and currents for a calm interval (3–7 June) and the storm window (16–20 June), drawn on one UTC time axis.
+  Every record comes from a buoy, an airport, a model cell or a satellite product between about 2.5 and 250 km from the main barrier.
+  None was measured at the barrier line. Dots are observations. Lines are model or reanalysis output.</p>
+
+  <div class="bar" role="group" aria-label="Time range">
+    <span class="label">Range</span>
+    <button class="chip" data-range="full" aria-pressed="true">3–23 June</button>
+    <button class="chip" data-range="calm" aria-pressed="false">Calm 3–7 June</button>
+    <button class="chip" data-range="storm" aria-pressed="false">Storm 16–20 June</button>
+  </div>
+  <div class="bar" role="group" aria-label="Snapshots" id="snapbar"><span class="label">Snapshots</span></div>
+
+  <div class="layout">
+    <div class="card" id="plots"></div>
+    <aside class="card" aria-live="polite">
+      <h3 id="ro-title">Hover a plot</h3>
+      <div class="when" id="ro-when">Values shown are the nearest sample within each source's matching tolerance. Click to pin a time.</div>
+      <table class="ro" id="ro"></table>
+    </aside>
+  </div>
+
+  <h2>Where each record comes from</h2>
+  <p class="note">Distance from the midpoint of the drawn main barrier, on a logarithmic scale. Bearing is from the barrier toward the source.</p>
+  <div class="card" style="padding:8px 16px 12px"><svg id="dist"></svg></div>
+
+  <h2>Co-timed snapshot</h2>
+  <p class="note" id="snap-note"></p>
+  <div class="card tablewrap"><table class="data" id="snap"></table></div>
+  <p class="note">The same rows, for every snapshot, are in <span class="mono">data/derived/weather/june2024-snapshots.csv</span>. Red rows name inputs a barrier model needs that no record here supplies.</p>
+
+  <h2>How to read this</h2>
+  <ul class="caveats" id="caveats"></ul>
+
+  <h2>Project-reported timeline</h2>
+  <p class="note">Statements published by the HMB Sargassum Project. They give local dates without clock times. On the plots they appear as violet markers spanning the local day.</p>
+  <div id="timeline"></div>
+
+  <h2>Data checks</h2>
+  <div class="card tablewrap"><table class="data" id="checks"></table></div>
+
+  <footer>
+    Sources and terms are listed in <span class="mono">data/metocean/sources.json</span>. NOAA NDBC and NOAA CoastWatch/AOML data are US public domain.
+    Open-Meteo, Météo-France and ECMWF data are reformatted under CC BY 4.0. ERA5 contains modified Copernicus Climate Change Service information.
+    HYCOM analysis is from the HYCOM consortium. METAR archives are from the Iowa Environmental Mesonet. Generated by <span class="mono">python -m barrier.weather</span>.
+  </footer>
+</main>
+<script>
+const D = /*WEATHER_DATA*/null;
+const T0 = Date.parse(D.start), MIN = 60000;
+const toMin = s => (Date.parse(s) - T0) / MIN;
+const B = D.barrier;
+const SLOTS = ["--s1", "--s2", "--s3", "--s4", "--s5"];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const wrap = a => { let x = ((a + 180) % 360 + 360) % 360 - 180; return x === -180 ? 180 : x; };
+const incidence = v => wrap(v - B.seaward_normal_deg);
+
+const PANELS = [
+  { id: "hs", title: "Significant wave height Hs", unit: "m",
+    keys: ["obs_ndbc42056_hs_m", "model_mfwam_hs_m", "model_ecwam_hs_m"] },
+  { id: "tm", title: "Wave period", unit: "s, mean period unless marked dominant",
+    keys: ["obs_ndbc42056_apd_s", "model_mfwam_tm_s", "model_ecwam_tm_s", "obs_ndbc42056_dpd_s"],
+    ring: ["obs_ndbc42056_dpd_s"] },
+  { id: "wind", title: "Wind speed", unit: "m/s, sustained. Heights differ",
+    keys: ["obs_ndbc42056_wspd_m_s", "obs_mmcz_wspd_m_s", "obs_mmun_wspd_m_s", "reanalysis_era5_ocean_wspd10_m_s", "reanalysis_era5_coast_wspd10_m_s"] },
+  { id: "dir", title: "Direction FROM, relative to the barrier's seaward normal", unit: "degrees, clockwise positive",
+    keys: ["model_mfwam_dir_from_deg", "model_ecwam_dir_from_deg", "obs_ndbc42056_mwd_from_deg", "reanalysis_era5_ocean_wdir_from_deg", "obs_mmcz_wdir_from_deg"],
+    transform: incidence, domain: [-180, 180], ticks: [-180, -90, 0, 90, 180], dots: true },
+  { id: "cur", title: "Surface current speed", unit: "m/s, model and satellite only",
+    keys: ["model_hycom_near_spd_m_s", "model_hycom_west_spd_m_s", "model_hycom_mid_spd_m_s", "satellite_coastwatch_spd_m_s", "satellite_aoml_spd_m_s"],
+    marks: true },
+  { id: "pres", title: "Pressure", unit: "hPa",
+    keys: ["obs_ndbc42056_pres_hpa", "obs_mmcz_altimeter_hpa", "reanalysis_era5_ocean_mslp_hpa"] },
+];
+const READOUT_EXTRA = ["obs_ndbc42056_gust_m_s", "obs_mmcz_gust_m_s", "reanalysis_era5_ocean_gust10_m_s",
+  "model_mfwam_windsea_hs_m", "model_mfwam_swell_hs_m", "model_hycom_near_dir_toward_deg", "model_hycom_mid_dir_toward_deg"];
+
+const colorOf = {};
+for (const p of PANELS) p.keys.forEach((k, i) => { colorOf[p.id + k] = SLOTS[i]; });
+const glyph = (p, k) => {
+  const s = D.series[k];
+  if ((p.ring || []).includes(k)) return "ring";
+  if (s.kind === "satellite") return "sq";
+  if (s.kind === "observed" || p.dots) return "dot";
+  return "line";
+};
+const siteText = k => { const s = D.series[k], site = D.sites[s.site]; return `${site.label}, ${site.distance_km.toFixed(site.distance_km < 20 ? 1 : 0)} km`; };
+
+let range = [0, toMin(D.end)], hover = null, pinned = null;
+const M = { l: 46, r: 14, t: 6, b: 22 }, H = 132;
+
+function nearest(s, t) {
+  const a = s.t; let lo = 0, hi = a.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (a[mid] < t) lo = mid; else hi = mid; }
+  const j = Math.abs(a[lo] - t) <= Math.abs(a[hi] - t) ? lo : hi;
+  return Math.abs(a[j] - t) <= s.tolerance_min ? j : -1;
+}
+const step = s => { const d = []; for (let i = 1; i < s.t.length; i++) d.push(s.t[i] - s.t[i - 1]); d.sort((a, b) => a - b); return d[d.length >> 1] || 60; };
+
+function fmtTime(m, local) {
+  const d = new Date(T0 + (m + (local ? -300 : 0)) * MIN);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getUTCDate()} Jun ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+const unitText = u => u.replace(/^deg_true_(from|toward)$/, "° true $1");
+function fmtVal(v, unit) {
+  if (v == null) return "–";
+  const dp = unit === "m" || unit === "m/s" ? 2 : unit.startsWith("deg") ? 0 : 1;
+  return v.toFixed(dp);
+}
+
+const plots = document.getElementById("plots");
+function render() {
+  plots.innerHTML = "";
+  const W = Math.max(320, plots.clientWidth);
+  const x = m => M.l + (m - range[0]) / (range[1] - range[0]) * (W - M.l - M.r);
+  const xi = px => range[0] + (px - M.l) / (W - M.l - M.r) * (range[1] - range[0]);
+  // Context lane for periods and project-reported days.
+  const ctx = el("svg", { viewBox: `0 0 ${W} 54`, height: 54, class: "ctx" }, plots);
+  let lane = 0;
+  for (const [name, [a, b]] of Object.entries(D.periods)) {
+    const xa = Math.max(M.l, x(toMin(a))), xb = Math.min(W - M.r, x(toMin(b)));
+    if (xb > xa) {
+      el("rect", { x: xa, y: 4, width: xb - xa, height: 14, rx: 3, fill: `var(--${name})`, stroke: "var(--rule)" }, ctx);
+      el("text", { x: xa + 6, y: 15 }, ctx).textContent = name === "calm" ? "Calm window" : "Storm window";
+    }
+  }
+  for (const e of D.timeline.filter(e => /^2024-06-\d\d$/.test(e.local_date))) {
+    const a = toMin(e.local_date + "T05:00:00Z"), b = a + 1440;
+    if (b < range[0] || a > range[1]) continue;
+    const xa = Math.max(M.l, x(a)), xb = Math.min(W - M.r, x(b));
+    el("rect", { x: xa, y: 22, width: Math.max(2, xb - xa), height: 6, rx: 2, fill: "var(--event)", opacity: .75 }, ctx);
+    const label = W < 600 && e.kind === "mailing" ? "" : e.kind === "deployment_interruption" ? "Reported deployment start and storm" : e.kind === "mailing" ? e.summary : e.kind;
+    const right = xa > W * 0.6;
+    const tx = el("text", { x: right ? Math.min(W - M.r, xb) : xa, y: 39 + 13 * (lane++ % 2), "text-anchor": right ? "end" : "start" }, ctx); tx.textContent = label;
+  }
+  for (const p of PANELS) {
+    const wrapEl = document.createElement("div"); wrapEl.className = "panel"; plots.appendChild(wrapEl);
+    const head = document.createElement("div"); head.className = "panel-head";
+    head.innerHTML = `<h3>${p.title}</h3><span class="unit">${p.unit}</span>`;
+    const leg = document.createElement("div"); leg.className = "legend";
+    for (const k of p.keys) {
+      const g = glyph(p, k), c = css(colorOf[p.id + k]);
+      const span = document.createElement("span");
+      span.innerHTML = `<i class="sw ${g === "line" ? "line" : g === "ring" ? "ring" : g === "sq" ? "sq" : ""}" style="background:${c};color:${c}"></i>${D.series[k].label} <span style="color:var(--ink-3)">${D.series[k].kind}, ${siteText(k).split(", ")[1]}</span>`;
+      leg.appendChild(span);
+    }
+    head.appendChild(leg); wrapEl.appendChild(head);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H + M.t + M.b}`, height: H + M.t + M.b, role: "img", "aria-label": p.title }, wrapEl);
+    const tr = p.transform || (v => v);
+    let lo = Infinity, hi = -Infinity;
+    for (const k of p.keys) { const s = D.series[k]; s.t.forEach((t, i) => { if (t >= range[0] && t <= range[1]) { const v = tr(s.v[i]); lo = Math.min(lo, v); hi = Math.max(hi, v); } }); }
+    let dom = p.domain;
+    if (!dom) {
+      if (!isFinite(lo)) { lo = 0; hi = 1; }
+      const pad = (hi - lo) * 0.08 || 0.5;
+      dom = p.id === "pres" ? [lo - pad, hi + pad] : [Math.min(0, lo), hi + pad];
+    }
+    const y = v => M.t + H - (v - dom[0]) / (dom[1] - dom[0]) * H;
+    const ticks = p.ticks || niceTicks(dom[0], dom[1], 4);
+    if (p.id === "dir") {
+      el("rect", { x: M.l, y: y(90), width: W - M.l - M.r, height: y(-90) - y(90), fill: "var(--grid)" }, svg);
+      const t1 = el("text", { x: W - M.r - 4, y: y(90) + 12, "text-anchor": "end" }, svg); t1.textContent = "from the seaward side";
+      const t2 = el("text", { x: W - M.r - 4, y: y(180) + 12, "text-anchor": "end" }, svg); t2.textContent = "from the landward side";
+    }
+    for (const t of ticks) {
+      el("line", { x1: M.l, x2: W - M.r, y1: y(t), y2: y(t), class: "gridline" }, svg);
+      const tx = el("text", { x: M.l - 6, y: y(t) + 4, "text-anchor": "end" }, svg); tx.textContent = p.id === "dir" && t > 0 ? "+" + t : t;
+    }
+    for (const [name, [a, b]] of Object.entries(D.periods)) {
+      const xa = Math.max(M.l, x(toMin(a))), xb = Math.min(W - M.r, x(toMin(b)));
+      if (xb > xa) el("rect", { x: xa, y: M.t, width: xb - xa, height: H, fill: `var(--${name})` }, svg);
+    }
+    const day = 1440;
+    const every = Math.max(1, Math.ceil(56 / ((W - M.l - M.r) * day / (range[1] - range[0]))));
+    for (let d = Math.ceil(range[0] / day) * day; d <= range[1]; d += day) {
+      el("line", { x1: x(d), x2: x(d), y1: M.t, y2: M.t + H, class: "gridline" }, svg);
+      if (Math.round(d / day) % every === 0) { const tx = el("text", { x: x(d) + 3, y: M.t + H + 15 }, svg); tx.textContent = fmtTime(d).replace(" 00:00", ""); }
+    }
+    el("line", { x1: M.l, x2: W - M.r, y1: M.t + H, y2: M.t + H, stroke: "var(--rule)" }, svg);
+    const clip = `c-${p.id}`;
+    const cp = el("clipPath", { id: clip }, el("defs", {}, svg));
+    el("rect", { x: M.l, y: M.t - 4, width: W - M.l - M.r, height: H + 8 }, cp);
+    const g = el("g", { "clip-path": `url(#${clip})` }, svg);
+    for (const k of p.keys) {
+      const s = D.series[k], c = css(colorOf[p.id + k]), kind = glyph(p, k);
+      if (kind === "line" || (p.marks && s.kind !== "satellite")) {
+        const gap = step(s) * 2.5; let d = "", prev = null;
+        s.t.forEach((t, i) => { if (t < range[0] - 1440 || t > range[1] + 1440) return; const cmd = prev == null || t - prev > gap ? "M" : "L"; d += `${cmd}${x(t).toFixed(1)},${y(tr(s.v[i])).toFixed(1)}`; prev = t; });
+        el("path", { d, fill: "none", stroke: c, "stroke-width": 2, "stroke-linejoin": "round" }, g);
+      }
+      if (kind !== "line" || p.marks) {
+        const r = kind === "dot" ? (s.t.length > 1500 && (range[1] - range[0]) > 8 * 1440 ? 1.6 : 2.3) : 3.2;
+        s.t.forEach((t, i) => {
+          if (t < range[0] || t > range[1]) return;
+          const cx = x(t), cy = y(tr(s.v[i]));
+          if (kind === "sq") el("rect", { x: cx - r, y: cy - r, width: 2 * r, height: 2 * r, fill: "var(--surface)", stroke: c, "stroke-width": 1.5 }, g);
+          else if (kind === "ring") el("circle", { cx, cy, r: 2.2, fill: "none", stroke: c, "stroke-width": 1, opacity: .7 }, g);
+          else el("circle", { cx, cy, r: kind === "line" ? 2.4 : r, fill: c, stroke: "var(--surface)", "stroke-width": kind === "line" ? 1 : 0.6 }, g);
+        });
+      }
+    }
+    const cross = el("line", { class: "cross", y1: M.t, y2: M.t + H, x1: -10, x2: -10 }, svg);
+    const pin = el("line", { class: "pin", y1: M.t, y2: M.t + H, x1: -10, x2: -10 }, svg);
+    svg._cross = cross; svg._pin = pin; svg._x = x;
+    const hit = el("rect", { x: M.l, y: 0, width: W - M.l - M.r, height: H + M.t + M.b, fill: "transparent", style: "cursor:crosshair" }, svg);
+    const pos = ev => { const r = svg.getBoundingClientRect(); return xi((ev.clientX - r.left) * W / r.width); };
+    hit.addEventListener("pointermove", ev => { hover = pos(ev); sync(); });
+    hit.addEventListener("pointerleave", () => { hover = null; sync(); });
+    hit.addEventListener("click", ev => { pinned = pos(ev); activeSnap = null; markSnaps(); sync(); });
+  }
+  sync();
+}
+function niceTicks(a, b, n) {
+  const span = b - a, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const stepv = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => span / s <= n) || mag * 10;
+  const out = []; for (let v = Math.ceil(a / stepv) * stepv; v <= b + 1e-9; v += stepv) out.push(+v.toFixed(6));
+  return out;
+}
+function sync() {
+  for (const svg of plots.querySelectorAll("svg")) {
+    if (!svg._x) continue;
+    const put = (line, t) => { line.style.display = t == null ? "none" : ""; if (t == null) return; const v = svg._x(t); line.setAttribute("x1", v); line.setAttribute("x2", v); };
+    put(svg._cross, hover); put(svg._pin, pinned);
+  }
+  readout(hover ?? pinned);
+}
+function readout(t) {
+  const tbl = document.getElementById("ro");
+  if (t == null) { tbl.innerHTML = ""; document.getElementById("ro-title").textContent = "Hover a plot"; return; }
+  document.getElementById("ro-title").textContent = `${fmtTime(t)} UTC`;
+  document.getElementById("ro-when").textContent = `${fmtTime(t, true)} local (UTC−5). ${pinned != null && hover == null ? "Pinned." : "Click to pin."}`;
+  let html = "";
+  for (const p of PANELS) {
+    html += `<tr class="group"><td colspan="2">${p.title}</td></tr>`;
+    for (const k of p.keys) html += row(k, t, p, css(colorOf[p.id + k]));
+  }
+  html += `<tr class="group"><td colspan="2">Other fields</td></tr>`;
+  for (const k of READOUT_EXTRA) html += row(k, t, null, css("--ink-3"));
+  tbl.innerHTML = html;
+}
+function row(k, t, p, c) {
+  const s = D.series[k], j = nearest(s, t);
+  let val = "–", off = "";
+  if (j >= 0) {
+    const v = s.v[j];
+    if (p && p.transform) val = `${v.toFixed(0)}° <span class="off">(${incidence(v) > 0 ? "+" : ""}${incidence(v).toFixed(0)}°)</span>`;
+    else val = `${fmtVal(v, s.unit)} <span class="off">${s.unit.replace(/^deg_true_(from|toward)$/, "° $1")}</span>`;
+    const dt = s.t[j] - t;
+    if (Math.abs(dt) >= 1) off = `<div class="off">sample ${dt > 0 ? "+" : "−"}${Math.abs(Math.round(dt))} min</div>`;
+  }
+  const g = p ? glyph(p, k) : "dot";
+  return `<tr><td><i class="sw ${g === "line" ? "line" : g === "ring" ? "ring" : g === "sq" ? "sq" : ""}" style="background:${c};color:${c}"></i>${s.label}<div class="off">${siteText(k)}</div></td><td class="v num">${val}${off}</td></tr>`;
+}
+
+// Range controls
+document.querySelectorAll("[data-range]").forEach(b => b.addEventListener("click", () => {
+  const r = b.dataset.range;
+  range = r === "full" ? [0, toMin(D.end)] : D.periods[r].map(toMin);
+  document.querySelectorAll("[data-range]").forEach(o => o.setAttribute("aria-pressed", o === b));
+  render();
+}));
+
+// Snapshots
+const SNAPS = [...new Map(D.snapshots.map(r => [r.snapshot, r])).values()];
+let activeSnap = null;
+const snapbar = document.getElementById("snapbar");
+for (const s of SNAPS) {
+  const b = document.createElement("button"); b.className = "chip"; b.dataset.snap = s.snapshot;
+  b.textContent = `${s.snapshot} · ${fmtTime(toMin(s.time_utc))}Z`; b.title = s.selection;
+  b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => { activeSnap = s.snapshot; pinned = toMin(s.time_utc); markSnaps(); snapTable(); sync(); });
+  snapbar.appendChild(b);
+}
+function markSnaps() { snapbar.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.snap === activeSnap)); }
+const QORDER = ["hs", "tm", "tp", "wave_dir", "wind", "gust", "wind_dir", "current", "current_dir", "ssh", "pressure", "water_level", "sargassum_load"];
+const QNAME = { hs: "Hs", tm: "Mean period", tp: "Dominant period", wave_dir: "Wave direction FROM", wind: "Wind speed", gust: "Gust",
+  wind_dir: "Wind direction FROM", current: "Current speed", current_dir: "Current direction TOWARD", ssh: "Non-tidal elevation",
+  pressure: "Pressure", water_level: "Water level", sargassum_load: "Sargassum load" };
+function snapTable() {
+  const id = activeSnap || SNAPS[0].snapshot;
+  const rows = D.snapshots.filter(r => r.snapshot === id).sort((a, b) => QORDER.indexOf(a.quantity) - QORDER.indexOf(b.quantity));
+  const s0 = rows[0];
+  document.getElementById("snap-note").textContent = `${id}, ${s0.time_utc} (${s0.local_time_utc_minus_5} local). ${s0.selection} Directions relative to the barrier use a seaward normal of ${B.seaward_normal_deg}° true.`;
+  let h = `<thead><tr><th>Quantity</th><th>Source</th><th>Kind</th><th class="r">Distance</th><th class="r">Value</th><th>Unit</th><th>Sample time UTC</th><th class="r">Relative to barrier</th><th>Field</th></tr></thead><tbody>`;
+  for (const r of rows) {
+    const miss = r.kind === "missing";
+    let rel = "";
+    if (r.rel_seaward_normal_deg != null) rel = `${r.rel_seaward_normal_deg > 0 ? "+" : ""}${r.rel_seaward_normal_deg}° from normal`;
+    if (r.along_barrier_m_s != null) rel = `along ${r.along_barrier_m_s.toFixed(2)}, shoreward ${r.shoreward_m_s.toFixed(2)} m/s`;
+    h += `<tr class="${miss ? "missing" : ""}"><td>${QNAME[r.quantity] || r.quantity}</td><td>${miss ? "Barrier line" : r.label}</td><td><span class="kind">${r.kind}</span></td>
+      <td class="r num">${miss ? "" : r.distance_km + " km"}</td><td class="r num">${r.value_si == null ? (miss ? "" : "–") : fmtVal(r.value_si, r.unit)}</td><td>${unitText(r.unit)}</td>
+      <td class="${miss ? "" : "num"}">${miss ? r.status.replace(/^missing\. /, "") : (r.source_time_utc || "none within tolerance")}</td><td class="r num">${rel}</td><td class="mono" style="font-size:11px">${r.source_field}</td></tr>`;
+  }
+  document.getElementById("snap").innerHTML = h + "</tbody>";
+}
+
+// Distance strip
+function distances() {
+  const svg = document.getElementById("dist"), W = Math.max(320, svg.parentElement.clientWidth - 32);
+  svg.innerHTML = "";
+  const sites = Object.values(D.sites).sort((a, b) => a.distance_km - b.distance_km);
+  const narrow = W < 600, rowH = 22, L = narrow ? 140 : Math.min(230, W * 0.42), top = 8, Hh = top + sites.length * rowH + 26;
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.setAttribute("height", Hh);
+  const lx = d => L + Math.log10(d) / Math.log10(300) * (W - L - 16);
+  for (const d of narrow ? [1, 10, 100] : [1, 3, 10, 30, 100, 300]) {
+    el("line", { x1: lx(d), x2: lx(d), y1: top, y2: Hh - 22, class: "gridline" }, svg);
+    const t = el("text", { x: lx(d), y: Hh - 6, "text-anchor": "middle" }, svg); t.textContent = d + " km";
+  }
+  const shape = { observed: "dot", model: "line", reanalysis: "line", satellite: "sq" };
+  sites.forEach((s, i) => {
+    const yy = top + i * rowH + rowH / 2;
+    const t = el("text", { x: 0, y: yy + 4 }, svg); t.textContent = narrow ? `${s.label.replace(/ (cell|airport|altimetry|buoy)$/, "")} ${s.distance_km.toFixed(s.distance_km < 20 ? 1 : 0)} km` : s.label; t.style.fill = "var(--ink)";
+    if (!narrow) { const k = el("text", { x: L - 8, y: yy + 4, "text-anchor": "end" }, svg); k.textContent = s.kind; }
+    el("line", { x1: lx(1), x2: lx(s.distance_km), y1: yy, y2: yy, stroke: "var(--rule)", "stroke-width": 2 }, svg);
+    const cx = lx(s.distance_km);
+    if (shape[s.kind] === "sq") el("rect", { x: cx - 4, y: yy - 4, width: 8, height: 8, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+    else el("circle", { cx, cy: yy, r: 4.5, fill: shape[s.kind] === "dot" ? "var(--ink)" : "var(--surface)", stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+    if (narrow) return;
+    const end = cx > W - 110;
+    const v = el("text", { x: end ? cx - 9 : cx + 9, y: yy + 4, "text-anchor": end ? "end" : "start" }, svg); v.textContent = `${s.distance_km.toFixed(1)} km, ${s.bearing_deg.toFixed(0)}°`;
+  });
+}
+
+// Static text sections
+const cav = [
+  `The main barrier reference is the chord of the drawn April 2026 alignment, ${B.length_m} m along ${B.vertices} vertices, bearing ${B.bearing_deg}° true from its south end. Its seaward normal is ${B.seaward_normal_deg}° true. Relative directions describe geometry only. Offshore waves refract over the reef and currents change inside it.`,
+  `Wave and wind directions are meteorological FROM. Current directions are oceanographic TOWARD. All bearings are clockwise from true north.`,
+  `Times are UTC. Local time in Quintana Roo is UTC−5 with no daylight saving.`,
+  `MFWAM and ECWAM give mean wave period Tm. The June 2024 archive has no peak period for either model, so none is shown or derived. The 42056 dominant period DPD is an observed peak-band period 250 km away in deep water.`,
+  `MFWAM uses a cell of about 9 km and ECWAM about 27 km. ERA5 cells are 0.25°. HYCOM cells are about 8.5 × 4.4 km and carry no tides. Altimetry currents are daily geostrophic estimates on 0.20–0.25° grids that smooth across the Cozumel Channel. No record resolves the reef crest, the bay or the 8 m barrier line.`,
+  `Wind heights differ. NDBC 42056 measures about 3.8 m above the sea surface. Airports and ERA5 use 10 m. Airport winds are over land. MMCZ stops reporting overnight.`,
+  `HYCOM steps are 6-hourly in the calm window and 3-hourly from 15 June. No current values exist between 7 and 14 June. Altimetry values are daily.`,
+  `The violet day markers are project statements with local dates. They are context for timing and say nothing about measured conditions at the barrier.`,
+  `Pressure lines mix station types. MMCZ reports an altimeter setting. NDBC and ERA5 report sea-level pressure.`,
+  `These records are inputs for nearshore modelling. They support no statement about loads, component performance or safety at the barrier.`,
+];
+document.getElementById("caveats").innerHTML = cav.map(c => `<li>${c}</li>`).join("");
+document.getElementById("timeline").innerHTML = D.timeline.map(e =>
+  `<div><span class="mono" style="font-size:12px">${e.local_date}</span> <span class="kind">${e.kind.replace("_", " ")}</span><p class="event-note">${e.summary}${e.note ? `<br><span style="font-size:12px">${e.note}</span>` : ""}<br><a href="${e.url}" style="font-size:12px">${e.url.replace("https://", "")}</a></p></div>`
+).join("") + `<p class="note">${D.timeline_note}</p>`;
+document.getElementById("checks").innerHTML = `<thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead><tbody>` +
+  D.checks.map(c => `<tr><td>${c.check}</td><td><span class="kind">${c.status}</span></td><td>${c.detail}</td></tr>`).join("") + "</tbody>";
+
+snapTable();
+render(); distances();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { render(); distances(); }, 120); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { render(); distances(); });
+</script>
+</body>
+</html>

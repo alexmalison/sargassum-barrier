@@ -1,0 +1,15 @@
+{
+  "bearing_deg": 34.74,
+  "seaward_normal_deg": 124.74,
+  "length_m": 671.9,
+  "mid_lat": 20.402689,
+  "mid_lon": -87.30424,
+  "vertices": 7,
+  "source": "data/site/hmb-anchors-april-2026.kml, layer 'HMB Barrier Anchors', line 'Main Barrier'",
+  "method": "WGS84 geodesic chord from the south to the north vertex. Seaward normal is the chord bearing plus 90 degrees.",
+  "conventions": {
+    "rel_seaward_normal_deg": "FROM direction minus seaward normal, wrapped to (-180, 180]. 0 arrives square from seaward. Beyond \u00b190 arrives from the landward side.",
+    "along_barrier_m_s": "TOWARD vector projected on the chord, positive toward the north end.",
+    "shoreward_m_s": "TOWARD vector projected on the landward normal, positive toward the beach."
+  }
+}

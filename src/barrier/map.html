@@ -1,0 +1,1700 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Half Moon Bay | Akumal sargassum barrier</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --navy: #061e33;
+        --shelf: #0b2a40;
+        --sea: #66e4d6;
+        --chalk: #f6fcfe;
+        --soft: #b4ccda;
+        --rule: #28475a;
+        --main: #ff6937;
+        --ext: #ffd140;
+        --ui: Inter, "Segoe UI", system-ui, sans-serif;
+        --display: "Inter Display", "Avenir Next", Inter, "Segoe UI", system-ui, sans-serif;
+        font: 14px/1.4 var(--ui);
+        font-variant-numeric: tabular-nums;
+        color: var(--chalk);
+        background: var(--navy);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+      }
+      body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 352px;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      button,
+      select,
+      input {
+        margin: 0;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        padding: 0;
+        border: 0;
+        background: none;
+      }
+      button:hover,
+      select:hover {
+        background-color: #1d475d;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      canvas:focus-visible {
+        outline: 3px solid var(--sea);
+        outline-offset: 2px;
+      }
+      button svg {
+        width: 20px;
+        height: 20px;
+        vertical-align: middle;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font-family: var(--display);
+        letter-spacing: -0.028em;
+      }
+      h1 {
+        font-size: 25px;
+        line-height: 1.15;
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      p {
+        color: var(--soft);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header {
+        grid-column: 2;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 23px 20px;
+        background: var(--shelf);
+        border-bottom: 1px solid var(--rule);
+      }
+      header svg {
+        flex: none;
+      }
+      header p {
+        margin-top: 5px;
+        font-size: 12px;
+      }
+      aside {
+        grid-column: 2;
+        min-height: 0;
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #376277 transparent;
+      }
+      section {
+        padding: 16px 21px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .heading span {
+        font-weight: 500;
+        color: var(--soft);
+        font-size: 12px;
+      }
+      #pick {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid #3c6076;
+        background-color: var(--shelf);
+        border-radius: 6px;
+        padding: 9px 7px;
+        margin: 10px 0;
+        font-weight: 500;
+      }
+      #pick:hover {
+        border-color: var(--sea);
+      }
+      #summary {
+        margin-top: 4px;
+        font-size: 12px;
+      }
+      #profile {
+        margin: 8px 0 9px;
+      }
+      #profile .heading {
+        font-size: 13px;
+        color: var(--soft);
+        font-weight: 500;
+      }
+      #profile select {
+        border: 0;
+        border-radius: 3px;
+        padding: 4px;
+        color: var(--chalk);
+        background-color: var(--shelf);
+        font-size: 13px;
+      }
+      #plot {
+        display: block;
+        width: 100%;
+        height: 105px;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      #trace {
+        color: var(--chalk);
+        margin-top: 2px;
+        font-size: 12px;
+      }
+      #details {
+        font-size: 13px;
+      }
+      #details p {
+        margin-top: 9px;
+        font-size: 12.5px;
+      }
+      #details h2 {
+        overflow-wrap: anywhere;
+        font-size: 17px;
+        color: var(--sea);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        row-gap: 6px;
+        margin: 10px 0;
+      }
+      dt {
+        color: var(--soft);
+      }
+      dd {
+        margin: 0;
+        text-align: right;
+        font-weight: 500;
+      }
+      #details .warning {
+        color: #ffc18b;
+      }
+      #details .nearby {
+        margin: 8px 6px 1px 0;
+        font-size: 12px;
+        padding: 6px 10px;
+        background: #183e50;
+        border-radius: 4px;
+      }
+      #clear {
+        color: var(--sea);
+        margin: 10px 0 0;
+        font-size: 13px;
+        padding: 4px 0;
+      }
+      #clear:hover {
+        text-decoration: underline;
+        background: none;
+      }
+      #layers h2 {
+        margin-bottom: 8px;
+      }
+      #layers {
+        padding-top: 14px;
+        padding-bottom: 11px;
+      }
+      #switches label {
+        display: grid;
+        grid-template-columns: 21px 1fr auto 18px;
+        align-items: center;
+        min-height: 32px;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      #switches label:hover {
+        background-color: var(--shelf);
+      }
+      #switches label small {
+        font-size: 12px;
+        color: var(--soft);
+      }
+      #switches input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--sea);
+        justify-self: end;
+      }
+      #switches canvas {
+        width: 20px;
+        height: 20px;
+      }
+      #switches .group {
+        margin-top: 9px;
+        padding-top: 10px;
+        border-top: 1px solid var(--rule);
+      }
+      #switches .alert {
+        color: #ffc18b;
+      }
+      #switches .alert small {
+        color: inherit;
+      }
+      #switches label:has(input:disabled) {
+        opacity: 0.6;
+      }
+      #notes {
+        padding: 13px 21px 16px;
+      }
+      #info {
+        color: var(--sea);
+        width: 34px;
+        height: 32px;
+        border-radius: 4px;
+        margin: -4px -6px -4px 0;
+      }
+
+      #notes p {
+        font-size: 12px;
+        margin-top: 4px;
+      }
+      figure {
+        grid-row: 1 / 3;
+        grid-column: 1;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        min-height: 0;
+        position: relative;
+        overflow: hidden;
+        background: #00192f;
+      }
+      #stage {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+      }
+      #map {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: crosshair;
+        position: absolute;
+        inset: 0;
+      }
+      #map:focus-visible {
+        outline-offset: -3px;
+      }
+      #tip {
+        pointer-events: none;
+        background: var(--navy);
+        color: var(--chalk);
+        font-size: 12px;
+        padding: 6px 9px;
+        border-radius: 5px;
+        position: absolute;
+        box-shadow: 0 3px 14px #041a3130;
+        max-width: 215px;
+      }
+      #tip span {
+        color: var(--sea);
+        font-weight: 600;
+      }
+      .floating {
+        position: absolute;
+        background: #072137f2;
+        border-radius: 9px;
+        box-shadow: 0 3px 10px #021b2c25;
+        border: 1px solid #ffffff24;
+        overflow: hidden;
+      }
+      #base {
+        left: 20px;
+        top: 20px;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+      }
+      #base button {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        border-radius: 5px;
+        font-size: 13px;
+        font-weight: 550;
+        padding: 8px 12px;
+        min-height: 36px;
+      }
+      #base button[aria-pressed="true"] {
+        background: #d9faf3;
+        color: var(--navy);
+      }
+      #north {
+        top: 20px;
+        right: 20px;
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+      }
+      #north svg {
+        width: 56px;
+        height: 56px;
+      }
+      #north:hover {
+        background: #133d51;
+      }
+      #zoom {
+        display: flex;
+        flex-direction: column;
+        bottom: 20px;
+        right: 20px;
+      }
+      #zoom button {
+        width: 42px;
+        height: 41px;
+      }
+      #zoom button + button {
+        border-top: 1px solid #ffffff29;
+      }
+      #key {
+        right: 80px;
+        bottom: 20px;
+        padding: 11px 14px 9px;
+        min-width: 244px;
+      }
+      #key .heading {
+        font-size: 12px;
+        font-weight: 500;
+      }
+      #missing::before {
+        content: "";
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border: 1px solid #7894a7;
+        margin-right: 4px;
+        background: #00192f;
+        vertical-align: -1px;
+      }
+      #ramp {
+        height: 7px;
+        margin-top: 8px;
+        border-radius: 1px;
+      }
+      #ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 2px;
+        font-size: 11px;
+        color: var(--soft);
+      }
+      #photoLabel {
+        right: 80px;
+        bottom: 20px;
+        padding: 10px 13px;
+        font-size: 12px;
+      }
+      #scale {
+        position: absolute;
+        right: 80px;
+        bottom: 108px;
+        color: white;
+        font-weight: 600;
+        font-size: 12px;
+        text-align: center;
+        pointer-events: none;
+        text-shadow:
+          0 1px 3px #00192f,
+          0 -1px 3px #00192f;
+      }
+      #scale::after {
+        content: "";
+        display: block;
+        height: 4px;
+        margin-top: 2px;
+        border: 2px solid white;
+        border-top: 0;
+        filter: drop-shadow(0 1px 2px #00192f);
+      }
+      figcaption {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 16px;
+        gap: 5px;
+        font-size: 12px;
+        background: var(--shelf);
+        color: var(--soft);
+      }
+      figcaption output {
+        color: var(--chalk);
+      }
+      dialog {
+        width: min(92%, 590px);
+        max-height: 88%;
+        color: var(--chalk);
+        background: var(--navy);
+        border: 1px solid #396074;
+        border-radius: 14px;
+        padding: 22px 26px;
+      }
+      dialog::backdrop {
+        background: #021425aa;
+      }
+      dialog h2 {
+        font-size: 23px;
+      }
+      dialog p {
+        margin: 13px 0;
+      }
+      dialog button {
+        padding: 6px;
+        border-radius: 4px;
+      }
+      dialog strong {
+        color: var(--chalk);
+      }
+      a {
+        color: var(--sea);
+        text-underline-offset: 2px;
+      }
+      @media (max-width: 1050px) {
+        body {
+          grid-template-columns: minmax(0, 1fr) 316px;
+        }
+        section,
+        header,
+        #notes {
+          padding-inline: 15px;
+        }
+        header {
+          gap: 9px;
+        }
+        #scale {
+          right: 72px;
+          bottom: 100px;
+        }
+        #base,
+        #north {
+          top: 14px;
+        }
+        #base {
+          left: 14px;
+        }
+        #key,
+        #photoLabel {
+          right: 72px;
+        }
+        #north,
+        #zoom {
+          right: 14px;
+        }
+        #key,
+        #zoom,
+        #photoLabel {
+          bottom: 14px;
+        }
+        #base button {
+          padding-inline: 9px;
+        }
+        figcaption {
+          padding-inline: 10px;
+          font-size: 11px;
+        }
+        .wide {
+          display: none;
+        }
+      }
+      @media (max-width: 760px) {
+        body {
+          display: block;
+          height: auto;
+        }
+        header {
+          padding-block: 14px;
+          gap: 12px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        header p {
+          margin-top: 2px;
+        }
+        header > svg {
+          width: 37px;
+          height: 40px;
+        }
+        figure {
+          height: clamp(465px, 120vw, 630px);
+        }
+        aside {
+          overflow: visible;
+        }
+        #base,
+        #north {
+          top: 10px;
+        }
+        #base {
+          left: 10px;
+        }
+        #key,
+        #photoLabel,
+        #scale {
+          right: 60px;
+        }
+        #north,
+        #zoom {
+          right: 10px;
+        }
+        #key,
+        #zoom,
+        #photoLabel {
+          bottom: 10px;
+        }
+        #north {
+          width: 45px;
+          height: 45px;
+        }
+        #north svg {
+          width: 42px;
+          height: 42px;
+        }
+        #base button {
+          font-size: 12px;
+          padding: 6px 8px;
+          min-height: 32px;
+        }
+        #key {
+          min-width: 183px;
+          padding: 7px 10px 6px;
+        }
+        #key .heading,
+        #key .heading span {
+          font-size: 11px;
+        }
+        #ramp {
+          margin-top: 4px;
+        }
+        #scale {
+          bottom: 80px;
+        }
+        #zoom button {
+          width: 39px;
+          height: 39px;
+        }
+        #switches label {
+          min-height: 40px;
+          font-size: 14px;
+        }
+        #switches input {
+          width: 19px;
+          height: 19px;
+        }
+        #pick {
+          font-size: 16px;
+        }
+        #notes p {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 430px) {
+        #base svg {
+          display: none;
+        }
+        figcaption {
+          font-size: 10.5px;
+          padding-inline: 7px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <g stroke="#66e4d6" stroke-width="2.3" stroke-linecap="round">
+          <path
+            d="M4 14Q13 0 24 9T44 7M4 23Q13 9 24 18T44 16M4 32Q13 18 24 27T44 25M4 41Q13 27 24 36T44 34"
+          />
+        </g>
+        <path d="M11 41L36 6" stroke="#0b2a40" stroke-width="7" />
+        <path d="M11 41L36 6" stroke="#ff6937" stroke-width="3.5" stroke-linecap="round" />
+        <g fill="white">
+          <circle cx="11" cy="41" r="3" />
+          <circle cx="36" cy="6" r="3" />
+        </g>
+      </svg>
+      <div>
+        <h1>Half Moon Bay</h1>
+        <p>Sargassum barrier in Akumal, México</p>
+      </div>
+    </header>
+    <figure aria-label="Interactive survey map">
+      <div id="stage">
+        <canvas
+          id="map"
+          tabindex="0"
+          aria-label="Survey map. Pan with arrow keys, zoom with plus or minus, and fit with Home. Use the survey selector for individual records."
+        ></canvas>
+        <div id="tip" hidden></div>
+        <div id="base" class="floating" role="group" aria-label="Map background">
+          <button id="bathymetry" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 7q5-5 10-1t10-1M2 13q5-5 10-1t10-1M2 19q5-5 10-1t10-1" />
+            </svg>
+            Water depth
+          </button>
+          <button id="satellite" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="M3 18l5-5 3 3 5-6 5 6" />
+            </svg>
+            Satellite
+          </button>
+        </div>
+        <button id="north" class="floating" aria-label="Orient north up">
+          <svg viewBox="0 0 56 56" id="needle" aria-hidden="true">
+            <text
+              x="28"
+              y="13"
+              fill="currentColor"
+              stroke="none"
+              text-anchor="middle"
+              font-size="12"
+              font-weight="700"
+            >
+              N
+            </text>
+            <path d="M28 17L39 44 28 37 17 44Z" stroke-width="1.5" />
+            <path d="M28 17V37L17 44Z" fill="#66e4d6" stroke-width="0" />
+          </svg>
+        </button>
+        <div id="zoom" class="floating">
+          <button id="plus" title="Zoom in (+)" aria-label="Zoom in">
+            <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></svg>
+          </button>
+          <button id="minus" title="Zoom out (−)" aria-label="Zoom out">
+            <svg viewBox="0 0 24 24"><path d="M4 12h16" /></svg>
+          </button>
+          <button id="fit" title="Fit visible layers (Home)" aria-label="Fit visible layers">
+            <svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5" /></svg>
+          </button>
+        </div>
+        <div id="key" class="floating" title="Satellite estimate. Dark gaps have no depth value.">
+          <div class="heading">
+            Depth (m)
+            <span>4 m grid</span>
+            <span id="missing">No data</span>
+          </div>
+          <div id="ramp"></div>
+          <div id="ticks">
+            <span>0</span>
+            <span>4</span>
+            <span>8</span>
+            <span>12</span>
+            <span>16+</span>
+          </div>
+        </div>
+        <div id="photoLabel" class="floating" hidden>Sentinel-2 · 21 Nov 2026</div>
+        <div id="scale"></div>
+      </div>
+      <figcaption>
+        <span>
+          UTM 16N
+          <span class="wide">· WGS 84</span>
+        </span>
+        <output id="cursor" aria-live="off"></output>
+        <span id="credit">CONABIO</span>
+      </figcaption>
+    </figure>
+    <aside>
+      <section id="inspector">
+        <div class="heading">
+          <h2 id="inspectorTitle">April 2026 surface GPS</h2>
+          <button id="info" aria-label="Sources and measurement notes" title="Sources and measurement notes">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v6M12 7v.5" />
+            </svg>
+          </button>
+        </div>
+        <select id="pick" aria-label="Inspect a waypoint or survey record"></select>
+        <div id="profile">
+          <div class="heading">
+            <label for="line">Satellite depth profile</label>
+            <select id="line">
+              <option value="main">Main</option>
+              <option value="extension">Extension</option>
+            </select>
+          </div>
+          <canvas
+            id="plot"
+            tabindex="0"
+            aria-label="Depth in metres from the south end. Use left and right arrows to examine samples."
+          ></canvas>
+          <div id="trace"></div>
+        </div>
+        <p id="summary">
+          Satellite depths predate this map. Surface GPS cannot confirm anchor depths or connections.
+        </p>
+        <div id="details" aria-live="polite" hidden></div>
+        <button id="clear" hidden>Return to depth profile</button>
+      </section>
+      <section id="layers">
+        <div class="heading"><h2>Map layers</h2></div>
+        <div id="switches"></div>
+      </section>
+      <div id="notes">
+        <p id="caveat"></p>
+      </div>
+    </aside>
+    <dialog id="sources" aria-labelledby="sourceTitle">
+      <div class="heading">
+        <h2 id="sourceTitle">Sources and measurement notes</h2>
+        <button aria-label="Close" id="close">
+          <svg viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19" /></svg>
+        </button>
+      </div>
+      <p>
+        <strong>Survey coordinates.</strong>
+        <a href="https://www.google.com/maps/d/viewer?mid=1zK8bD0z9gLEyqiBr8nbf0XvWex69kWg">
+          HMB Anchor Coordinates April 2026
+        </a>
+        is a surface GPS snapshot. Some entries carry 2023 dates. ID patterns distinguish candidate positions,
+        E stations and other markers. 86.0 and 86F are separate records. No vertical coordinate comes from KML
+        altitude.
+      </p>
+      <p>
+        <strong>Plan distances.</strong>
+        Chainage starts at the south end of each drawn alignment. The offset is the shortest horizontal
+        distance to the polyline in the waypoint’s own layer, including its endpoints. A dashed selection
+        guide shows that distance. It does not identify a mooring.
+      </p>
+      <p id="scenario"></p>
+      <p>
+        <strong>Archive.</strong>
+        The July 2023 positions come from EcoProtección Akumal’s
+        <a href="https://drive.google.com/file/d/1DwzZ_rq5k4Jz8wS9BU45DBI84oTmThVR/view">
+          8 August 2023 report
+        </a>
+        , PDF page 11. No point matching or movement is inferred.
+      </p>
+      <p>
+        <strong>Depth.</strong>
+        CONABIO, Cerdeira-Estrada et al. (2022),
+        <a href="https://doi.org/10.6084/m9.figshare.17868773.v4">ArrecifeSAM v4</a>
+        ,
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+        . The map recolours native 4 m cells. Depth is positive down. Cell size is not an accuracy estimate.
+        Source imagery spans 2010–2016. The tile date and vertical datum are unspecified. Dark, uncoloured
+        areas have no depth value. The profile samples each line every 4 m plus its endpoint.
+      </p>
+      <p>
+        <strong>Echo soundings.</strong>
+        CONABIO, Cerdeira-Estrada et al.,
+        <a href="https://doi.org/10.6084/m9.figshare.16727683.v2">in situ bathymetry v2</a>
+        . The 2013 observations use regional mean sea level. Some campaign data contributed to the satellite
+        validation.
+      </p>
+      <p>
+        <strong>Laser returns.</strong>
+        NASA NSIDC DAAC,
+        <a href="https://doi.org/10.5067/ATLAS/ATL24.002">ICESat-2 ATL24 v002</a>
+        via OpenAltimetry, 2018–24. Only class 40 returns with confidence ≥0.8 are shown. Depth uses the water
+        surface at the time of the pass. Nearby returns are correlated and may include outliers. Echo and
+        laser ordinals refer to rows in this viewer.
+      </p>
+      <p>
+        <strong>Imagery.</strong>
+        Contains modified Copernicus Sentinel data 2026.
+        <a
+          href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2C_16QDH_20261121_0_L2A"
+        >
+          Sentinel-2 true colour
+        </a>
+        via Element 84, 21 November 2026, 10 m grid. Imagery is for orientation only.
+      </p>
+      <p>
+        <strong>Projection.</strong>
+        WGS 84 / UTM zone 16N (EPSG:32616). The compass follows grid north. Tap it to change orientation. Drag
+        to pan, pinch or scroll to zoom, and use the frame button to fit visible layers. Select any unmarked
+        position to read its depth and local model coordinates. Local X is east and Y is north from 468200 E,
+        2256100 N.
+      </p>
+      <p>
+        These observations support site review. Do not use this map for navigation or installation decisions.
+      </p>
+    </dialog>
+    <noscript>Enable JavaScript to inspect this offline map.</noscript>
+    <script type="application/json" id="survey">
+      __SURVEY_DATA__
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const data = JSON.parse($("survey").textContent);
+      const map = $("map"),
+        ctx = map.getContext("2d");
+      const profile = $("plot"),
+        plot = profile.getContext("2d");
+      const nominal = data.chain + data.rope;
+      const layers = {
+        main: ["Main line", "#ff6937"],
+        extension: ["Extension", "#ffd140"],
+        candidate: ["Candidate IDs", "#f8feff"],
+        station: ["E stations", "#ffd140"],
+        unclassified: ["Other waypoints", "#ea94ff"],
+        flags: [`Plan offsets over ${nominal} m`, "#ff8860"],
+        aux: ["Other map lines", "#ff9ada"],
+        history: ["July 2023 archive", "#c7adff"],
+        echo: ["2013 soundings", "#6dffc6"],
+        laser: ["ICESat-2 returns", "#ffad84"],
+      };
+      const enabled = new Set(["main", "extension", "candidate", "station", "unclassified"]);
+      const over = (p) => p.kind === "candidate" && p.offset > nominal;
+      const count = (kind) => data.points.filter((p) => p.kind === kind).length;
+      const flagged = data.points.filter(over).length;
+      const groupTitle = {
+        candidate: "Candidate ID",
+        station: "E station",
+        unclassified: "Other waypoint",
+        history: "July 2023 ID",
+        echo: "Echo sounding",
+        laser: "Laser return",
+        aux: "Map line",
+      };
+      const lineName = (id) => (id === "main" ? "Main" : "Extension");
+      const fmt = (v, n = 1) => (v == null ? "No data" : `${v.toFixed(n)} m`);
+      const degrees = (p) => `${p.lat.toFixed(6)}° N, ${(-p.lon).toFixed(6)}° W`;
+      const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+      const font = getComputedStyle(document.documentElement).getPropertyValue("--ui");
+      const ink = "#051e33";
+      const rasterColours = [
+        "#efffc9",
+        "#9df5db",
+        "#49deda",
+        "#18b5cc",
+        "#0b8bb6",
+        "#12649d",
+        "#1f4d82",
+        "#1c3a69",
+        "#112952",
+      ];
+      $("ramp").style.background = `linear-gradient(to right,${rasterColours.join(",")})`;
+      $("scenario").textContent =
+        `The reported ${data.scenario} m scenario uses approximately ${data.rope} m of rope and ${data.chain} m of chain. The ${nominal} m check ignores depth, slack and attachment geometry. A flagged waypoint calls for verification. The drawn lines and installed layout may differ.`;
+      $("caveat").textContent =
+        `${flagged} of ${count("candidate")} candidate offsets exceed the reported ${nominal} m. This check uses horizontal distance only.`;
+
+      let width = 0,
+        height = 0,
+        angle = 0,
+        scale = 1,
+        cx = 0,
+        cy = 0,
+        east = 0,
+        northing = 0;
+      let selection = null,
+        sample = null,
+        mode = "depth",
+        northUp = false,
+        fitted = true;
+      let bed, photo;
+      const touch = new Map();
+      function resizeCanvas(canvas, context) {
+        const ratio = Math.min(2, devicePixelRatio || 1);
+        canvas.width = Math.round(canvas.clientWidth * ratio);
+        canvas.height = Math.round(canvas.clientHeight * ratio);
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+      async function loadRaster(source, isDepth) {
+        const img = new Image();
+        img.src = "data:image/png;base64," + source.png;
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const g = canvas.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const raster = { ...source, canvas };
+        if (isDepth) {
+          const palette = rasterColours.map((c) => c.match(/[0-9a-f]{2}/g).map((v) => parseInt(v, 16)));
+          const rgba = g.getImageData(0, 0, img.width, img.height);
+          const buf = rgba.data;
+          raster.grid = new Uint8Array(img.width * img.height);
+          for (let i = 0; i < raster.grid.length; i++) {
+            const depth = (raster.grid[i] = buf[4 * i]);
+            if (!depth) {
+              buf[4 * i + 3] = 0;
+              continue;
+            }
+            const t = Math.min(depth / 20, palette.length - 1);
+            const j = Math.min(Math.floor(t), palette.length - 2);
+            for (let k = 0; k < 3; k++)
+              buf[4 * i + k] = palette[j][k] + (t - j) * (palette[j + 1][k] - palette[j][k]);
+          }
+          g.putImageData(rgba, 0, 0);
+        }
+        return raster;
+      }
+      function depthAt(x, y) {
+        const i = Math.floor((x - bed.west) / bed.step),
+          j = Math.floor((bed.north - y) / bed.step);
+        if (i < 0 || j < 0 || i >= bed.canvas.width || j >= bed.canvas.height) return null;
+        const d = bed.grid[j * bed.canvas.width + i];
+        return d ? d / 10 : null;
+      }
+      function rotate(x, y) {
+        const c = Math.cos(angle),
+          s = Math.sin(angle);
+        return [x * c + y * s, x * s - y * c];
+      }
+      function screen(x, y) {
+        const [dx, dy] = rotate(x - east, y - northing);
+        return [cx + dx * scale, cy + dy * scale];
+      }
+      function world(x, y) {
+        const [dx, dy] = rotate(x - cx, y - cy);
+        return [east + dx / scale, northing + dy / scale];
+      }
+      function eventXY(event, canvas = map) {
+        const box = canvas.getBoundingClientRect();
+        return [event.clientX - box.left, event.clientY - box.top];
+      }
+      function fit() {
+        const coords = data.points.filter((p) => enabled.has(p.kind)).map((p) => [p.x, p.y]);
+        for (const [key, line] of Object.entries(data.lines)) if (enabled.has(key)) coords.push(...line.xy);
+        if (enabled.has("aux")) for (const line of data.aux) coords.push(...line.xy);
+        if (!coords.length) coords.push(...data.lines.main.xy, ...data.lines.extension.xy);
+        const pad = width < 550 ? 36 : 65;
+        const usableWidth = Math.max(80, width - 2 * pad);
+        const usableHeight = Math.max(80, height - (width < 550 ? 166 : 198));
+        let best = 0,
+          bestAngle = 0;
+        for (let deg = 0; deg <= (northUp ? 0 : 40); deg++) {
+          angle = (deg * Math.PI) / 180;
+          const xy = coords.map(([x, y]) => rotate(x, y));
+          const xs = xy.map((a) => a[0]),
+            ys = xy.map((a) => a[1]);
+          const l = Math.min(...xs),
+            r = Math.max(...xs),
+            t = Math.min(...ys),
+            b = Math.max(...ys);
+          const ratio = Math.min(usableWidth / (r - l), usableHeight / (b - t));
+          if (ratio > best) {
+            best = ratio;
+            [east, northing] = rotate((l + r) / 2, (t + b) / 2);
+            scale = clamp(ratio, 0.07, 32);
+            bestAngle = angle;
+          }
+        }
+        angle = bestAngle;
+        fitted = true;
+        const action = northUp ? "Fit survey orientation" : "Orient north up";
+        $("north").title = action;
+        $("north").setAttribute("aria-label", action);
+        $("needle").style.transform = `rotate(${angle}rad)`;
+        render();
+      }
+      function zoomAt(factor, x = cx, y = cy) {
+        const [ax, ay] = world(x, y);
+        scale = clamp(scale * factor, 0.07, 32);
+        const [bx, by] = world(x, y);
+        east += ax - bx;
+        northing += ay - by;
+        fitted = false;
+        render();
+      }
+      function pan(dx, dy) {
+        const [x, y] = rotate(dx, dy);
+        east -= x / scale;
+        northing -= y / scale;
+        fitted = false;
+        render();
+      }
+      function drawRaster(raster) {
+        ctx.save();
+        ctx.translate(...screen(raster.west, raster.north));
+        ctx.rotate(angle);
+        ctx.imageSmoothingEnabled = false;
+        ctx.scale(raster.step * scale, raster.step * scale);
+        ctx.drawImage(raster.canvas, 0, 0);
+        ctx.restore();
+      }
+      function marker(g, kind, x, y, r) {
+        const colour = layers[kind][1];
+        g.save();
+        g.translate(x, y);
+        g.strokeStyle = ink;
+        g.lineWidth = 1.6;
+        g.fillStyle = colour;
+        g.beginPath();
+        if (kind === "station") {
+          g.moveTo(0, -r - 1);
+          g.lineTo(r + 1, 0);
+          g.lineTo(0, r + 1);
+          g.lineTo(-r - 1, 0);
+          g.closePath();
+        } else if (kind === "unclassified") {
+          g.moveTo(0, -r - 1.8);
+          g.lineTo(r + 1.5, r);
+          g.lineTo(-r - 1.5, r);
+          g.closePath();
+        } else if (kind === "history") {
+          g.rect(-r, -r, r * 2, r * 2);
+          g.lineWidth = 3.5;
+          g.stroke();
+          g.strokeStyle = colour;
+          g.lineWidth = 1.8;
+          g.stroke();
+          g.restore();
+          return;
+        } else if (kind === "echo") {
+          g.moveTo(-r, 0);
+          g.lineTo(r, 0);
+          g.moveTo(0, -r);
+          g.lineTo(0, r);
+          g.lineWidth = 4;
+          g.stroke();
+          g.strokeStyle = colour;
+          g.lineWidth = 1.8;
+          g.stroke();
+          g.restore();
+          return;
+        } else if (kind === "flags") {
+          g.arc(0, 0, r + 1.8, 0, Math.PI * 2);
+          g.lineWidth = 4;
+          g.stroke();
+          g.strokeStyle = colour;
+          g.lineWidth = 2.5;
+          g.stroke();
+          g.restore();
+          return;
+        } else {
+          g.arc(0, 0, r, 0, Math.PI * 2);
+          if (kind === "laser") g.lineWidth = 0.8;
+        }
+        g.fill();
+        g.stroke();
+        g.restore();
+      }
+      function drawLine(line, kind) {
+        ctx.save();
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (const [x, y] of line.xy) ctx.lineTo(...screen(x, y));
+        const aux = kind === "aux";
+        if (aux) ctx.setLineDash([6, 5]);
+        const lw = (aux ? 2.8 : width < 550 ? 3.5 : 5) + (selection === line ? 2 : 0);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = lw + 2.6;
+        ctx.stroke();
+        ctx.strokeStyle = layers[kind][1];
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        ctx.restore();
+      }
+      function ring(x, y) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, 2 * Math.PI);
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+      function render() {
+        if (!bed || !width || !height) return;
+        ctx.clearRect(0, 0, width, height);
+        drawRaster(mode === "depth" ? bed : photo);
+        for (const key of ["main", "extension"]) if (enabled.has(key)) drawLine(data.lines[key], key);
+        if (enabled.has("aux")) for (const l of data.aux) drawLine(l, "aux");
+        if (selection?.foot && enabled.has(selection.line)) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(...screen(selection.x, selection.y));
+          ctx.lineTo(...screen(...selection.foot));
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = ink;
+          ctx.stroke();
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = "white";
+          ctx.stroke();
+          ctx.restore();
+        }
+        const active = data.points.filter((p) => enabled.has(p.kind)).reverse();
+        const radius = clamp(3.4 + scale * 0.8, 3.5, 5.6);
+        const labels = [];
+        for (const p of active) {
+          const [x, y] = screen(p.x, p.y);
+          if (x < -8 || x > width + 8 || y < -8 || y > height + 8) continue;
+          const r = p.kind === "laser" ? 2.35 : p.kind === "history" ? radius + 1 : radius;
+          if (enabled.has("flags") && over(p)) marker(ctx, "flags", x, y, r + 1);
+          marker(ctx, p.kind, x, y, r);
+          if (p.line || (p.kind === "history" && scale > 1.4)) labels.push({ p, x, y });
+        }
+        drawLabels(labels);
+        if (selection?.x != null) ring(...screen(selection.x, selection.y));
+        if (sample) ring(...screen(sample[2], sample[3]));
+        const max = (width < 500 ? 70 : 108) / scale;
+        const k = 10 ** Math.floor(Math.log10(max));
+        const length = [5, 2, 1].find((v) => v * k <= max) * k;
+        $("scale").style.width = `${length * scale}px`;
+        $("scale").textContent = `${length} m`;
+        idleReadout();
+      }
+      function drawLabels(labels) {
+        const small = width < 550 || scale < 0.65;
+        const boxes = labels.map(({ p, x, y }) => {
+          const r = p === selection ? 14 : enabled.has("flags") && over(p) ? 9 : 5;
+          return [x - r, y - r, x + r, y + r];
+        });
+        const fontSize = small ? 11 : 12;
+        ctx.save();
+        ctx.font = `600 ${fontSize}px ${font}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "#031f33eb";
+        function label(text, x, y, color) {
+          const w = ctx.measureText(text).width / 2 + 2;
+          if (x - w < 2 || x + w > width - 2 || y < 12 || y > height - 12) return;
+          if (boxes.some(([l, t, r, b]) => x + w >= l && x - w <= r && y + 7 >= t && y - 7 <= b)) return;
+          boxes.push([x - w - 4, y - 9, x + w + 4, y + 9]);
+          ctx.strokeText(text, x, y);
+          ctx.fillStyle = color;
+          ctx.fillText(text, x, y);
+        }
+        if (enabled.has("aux"))
+          for (const l of data.aux) {
+            const [a, b] = l.xy.map((xy) => screen(...xy));
+            label(l.name, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 14, layers.aux[1]);
+          }
+        labels.sort((a, b) => Number(b.p === selection) - Number(a.p === selection));
+        for (const { p, x, y } of labels) {
+          if (p !== selection && p.kind === "unclassified" && (p.offset < 4 || scale < 0.55)) continue;
+          if (p !== selection && small && p.kind === "station" && p.name !== "E200") continue;
+          const text = (p.kind === "history" ? "’23 " : "") + p.name;
+          const [fx, fy] = p.foot ? screen(...p.foot) : [x - 1, y + 1];
+          const side = p.kind === "station" ? -1 : p.kind === "unclassified" ? 1 : x < fx ? -1 : 1;
+          const dy = p.kind === "station" ? 0 : clamp(y - fy, -10, 10);
+          const dx =
+            side *
+            (ctx.measureText(text).width / 2 +
+              (p === selection ? 18 : enabled.has("flags") && over(p) ? 13 : 10));
+          label(text, x + dx, y + dy, layers[p.kind][1]);
+        }
+        ctx.restore();
+      }
+      function readout(x, y, where = "Cursor") {
+        const depth = fmt(depthAt(x, y));
+        $("cursor").textContent = `${where}   ${Math.round(x)} E   ${Math.round(y)} N   /   ${depth}`;
+      }
+      function idleReadout() {
+        if (selection?.x != null) readout(selection.x, selection.y, "Selected");
+        else if (sample) readout(sample[2], sample[3], "Profile");
+        else readout(...world(cx, cy), "Centre");
+      }
+
+      function plotProfile() {
+        if ($("profile").hidden) return;
+        resizeCanvas(profile, plot);
+        const key = $("line").value;
+        const { length, profile: rows } = data.lines[key];
+        const w = profile.clientWidth,
+          h = profile.clientHeight;
+        const x = (m) => 33 + ((w - 42) * m) / length;
+        const y = (d) => 13 + ((h - 39) * (d - 4)) / 8;
+        plot.font = "11px " + font;
+        plot.textBaseline = "middle";
+        plot.textAlign = "right";
+        plot.strokeStyle = "#38576b";
+        plot.lineWidth = 1;
+        for (const depth of [4, 8, 12]) {
+          plot.fillStyle = "#b4ccda";
+          plot.fillText(depth + " m", 29, y(depth));
+          plot.beginPath();
+          plot.moveTo(x(0), y(depth));
+          plot.lineTo(x(length), y(depth));
+          plot.stroke();
+        }
+        plot.textAlign = "left";
+        plot.fillText("0", x(0), h - 9);
+        plot.textAlign = "right";
+        plot.fillText(fmt(length), x(length), h - 9);
+        plot.textAlign = "center";
+        plot.fillText("From south end", (w + 24) / 2, h - 9);
+        const series = rows.filter((r) => r[1] != null);
+        if (!series.length) {
+          $("trace").textContent = "No satellite depths along this line";
+          return;
+        }
+        plot.strokeStyle = layers[key][1];
+        plot.lineWidth = 2;
+        plot.beginPath();
+        let gap = true;
+        for (const r of rows) {
+          if (r[1] == null) {
+            gap = true;
+            continue;
+          }
+          if (gap) plot.moveTo(x(r[0]), y(r[1]));
+          else plot.lineTo(x(r[0]), y(r[1]));
+          gap = false;
+        }
+        plot.stroke();
+        if (series.length === rows.length) {
+          plot.lineTo(x(length), y(12));
+          plot.lineTo(x(0), y(12));
+          plot.closePath();
+          plot.fillStyle = layers[key][1] + "28";
+          plot.fill();
+        }
+        if (sample) {
+          const pos = x(sample[0]);
+          plot.strokeStyle = "#ccfbef";
+          plot.lineWidth = 1;
+          plot.beginPath();
+          plot.moveTo(pos, y(4));
+          plot.lineTo(pos, y(12));
+          plot.stroke();
+          if (sample[1] != null) marker(plot, "candidate", pos, y(sample[1]), 4);
+          const depth = sample[1] == null ? "No depth data" : fmt(sample[1]) + " deep";
+          $("trace").textContent = `${depth} at ${fmt(sample[0])} along line`;
+        } else {
+          const values = series.map((r) => r[1]);
+          $("trace").textContent =
+            `${Math.min(...values).toFixed(1)}–${fmt(Math.max(...values))} deep along the ${lineName(key).toLowerCase()} line`;
+        }
+      }
+      function traceAt(event) {
+        const line = data.lines[$("line").value];
+        const x = eventXY(event, profile)[0];
+        const m = clamp((x - 33) / (profile.clientWidth - 42), 0, 1) * line.length;
+        sample = line.profile.reduce((a, b) => (Math.abs(a[0] - m) < Math.abs(b[0] - m) ? a : b));
+        plotProfile();
+        render();
+      }
+      function stopTrace() {
+        sample = null;
+        plotProfile();
+        render();
+      }
+      $("line").onchange = () => {
+        toggle($("line").value, true);
+        stopTrace();
+      };
+      profile.onpointermove = traceAt;
+      profile.onpointerdown = traceAt;
+      profile.onpointerleave = (event) => {
+        if (event.pointerType === "mouse") stopTrace();
+      };
+      profile.onblur = stopTrace;
+      profile.onkeydown = (event) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        const rows = data.lines[$("line").value].profile;
+        sample =
+          rows[clamp(rows.indexOf(sample) + (event.key === "ArrowRight" ? 1 : -1), 0, rows.length - 1)];
+        plotProfile();
+        render();
+      };
+
+      for (const line of data.aux) line.kind = "aux";
+      const records = [...data.points, ...data.aux];
+      const collator = new Intl.Collator("en", { numeric: true });
+      const options = $("pick");
+      function updateOptions() {
+        const parts = [new Option(`Inspect a waypoint (${data.points.filter((p) => p.line).length})`, "")];
+        for (const kind of ["candidate", "station", "unclassified", "aux", "history", "echo", "laser"]) {
+          if (!enabled.has(kind) && ["echo", "laser"].includes(kind)) continue;
+          const group = document.createElement("optgroup");
+          group.label = layers[kind][0];
+          const items = records
+            .filter((p) => p.kind === kind)
+            .sort((a, b) => collator.compare(a.name, b.name));
+          for (const p of items) {
+            const prefix = p.line ? "" : groupTitle[kind] + " ";
+            const suffix = p.line ? " · " + lineName(p.line) : p.date ? " · " + p.date : "";
+            group.append(new Option(prefix + p.name + suffix, String(records.indexOf(p))));
+          }
+          parts.push(group);
+        }
+        options.replaceChildren(...parts);
+        options.value = !selection || selection.kind === "pixel" ? "" : String(records.indexOf(selection));
+      }
+      function toggle(key, checked) {
+        if (checked) enabled.add(key);
+        else enabled.delete(key);
+        $("show-" + key).checked = checked;
+        if (key === "flags" && checked && !enabled.has("candidate")) toggle("candidate", true);
+        if (key === "candidate" && !checked && enabled.has("flags")) toggle("flags", false);
+        if (key === "echo" || key === "laser") updateOptions();
+        if (!checked && selection?.kind === key) inspect(null);
+        if (!checked && key === $("line").value) {
+          sample = null;
+          plotProfile();
+        }
+        if (fitted && bed && (key === "laser" || key === "echo")) fit();
+        else render();
+      }
+      function initLayers() {
+        for (const [key, [text, color]] of Object.entries(layers)) {
+          const row = document.createElement("label");
+          const icon = document.createElement("canvas");
+          icon.width = icon.height = 40;
+          const g = icon.getContext("2d");
+          g.scale(2, 2);
+          if (key in data.lines || key === "aux") {
+            g.strokeStyle = color;
+            g.lineWidth = key === "aux" ? 2.8 : 4;
+            if (key === "aux") g.setLineDash([5, 3]);
+            g.beginPath();
+            g.moveTo(0, 10);
+            g.lineTo(20, 10);
+            g.stroke();
+          } else marker(g, key, 10, 10, key === "laser" ? 3.5 : 5);
+          const info = document.createElement("small");
+          info.textContent =
+            key in data.lines
+              ? fmt(data.lines[key].length)
+              : key === "aux"
+                ? data.aux.length
+                : key === "flags"
+                  ? `${flagged} / ${count("candidate")}`
+                  : count(key);
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.id = "show-" + key;
+          checkbox.checked = enabled.has(key);
+          checkbox.onchange = () => toggle(key, checkbox.checked);
+          row.append(icon, document.createTextNode(text), info, checkbox);
+          if (key === "aux") row.className = "group";
+          if (key === "flags") row.className = "alert";
+          $("switches").append(row);
+        }
+      }
+      function inspect(p, centre = false) {
+        selection = p;
+        sample = null;
+        const details = $("details");
+        details.replaceChildren();
+        details.hidden = $("clear").hidden = !p;
+        $("profile").hidden = $("summary").hidden = Boolean(p);
+        options.value = !p || p.kind === "pixel" ? "" : String(records.indexOf(p));
+        $("inspectorTitle").textContent =
+          p?.kind === "aux"
+            ? "April 2026 map line"
+            : p && !p.line
+              ? {
+                  history: "July 2023 archive",
+                  echo: "2013 echo sounding",
+                  laser: "ICESat-2 laser return",
+                  pixel: "Map position",
+                }[p.kind]
+              : "April 2026 surface GPS";
+        if (!p) {
+          plotProfile();
+          render();
+          return;
+        }
+        if (p.kind !== "pixel" && !enabled.has(p.kind)) toggle(p.kind, true);
+        const note = (text, cls = "") => {
+          const el = document.createElement("p");
+          el.textContent = text;
+          el.className = cls;
+          details.append(el);
+        };
+        const dl = document.createElement("dl");
+        function row(name, value) {
+          const key = document.createElement("dt"),
+            val = document.createElement("dd");
+          key.textContent = name;
+          val.textContent = value;
+          dl.append(key, val);
+        }
+        if (p.kind === "aux") {
+          row("Source layer", lineName(p.line));
+          row("Path length", fmt(p.length));
+          const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+          const legs = p.xy.slice(1).map((v, i) => distance(v, p.xy[i]));
+          if (legs.length > 1) {
+            row("Path segments", legs.map((v) => fmt(v)).join(" + "));
+            row("End to end", fmt(distance(p.xy[0], p.xy.at(-1))));
+          }
+          details.append(dl);
+          if (p.name === "Line 20")
+            note("Line 20 doubles back. Its path length includes both legs.", "warning");
+          note("This additional map line is excluded from the reference alignments and offset checks.");
+        } else {
+          const title = document.createElement("h2");
+          title.textContent = p.kind === "pixel" ? "Satellite depth cell" : `${groupTitle[p.kind]} ${p.name}`;
+          details.append(title);
+          if (p.lat != null) note(degrees(p));
+          if (p.date) row(p.kind === "laser" ? "Pass date" : "Recorded", p.date);
+          row("UTM 16N", `${p.x.toFixed(1)} E   ${p.y.toFixed(1)} N`);
+          if (p.kind === "pixel")
+            row("Model X, Y", `${fmt(p.x - data.origin[0])}, ${fmt(p.y - data.origin[1])}`);
+          if (p.line) {
+            row("Reference", lineName(p.line) + " line");
+            row("Chainage from south", fmt(p.chain));
+            row("Horizontal offset", fmt(p.offset));
+          }
+          if (p.z != null) row(p.kind === "echo" ? "Below regional MSL" : "Below pass surface", fmt(-p.z, 2));
+          if (p.kind === "laser") row("Confidence", p.confidence.toFixed(2));
+          row("Satellite depth", fmt(p.depth));
+          details.append(dl);
+          if (over(p))
+            note(
+              `Horizontal offset exceeds ${nominal} m. Verify the layout and installed lengths.`,
+              "warning",
+            );
+          if (p.line)
+            note(
+              "The satellite cell at this surface waypoint cannot establish the anchor depth or connection.",
+            );
+          if (p.kind === "history")
+            note("Archived coordinate only. No match to an April 2026 marker is assumed.");
+          if (p.z != null)
+            note("The satellite estimate and this observation have different dates and depth references.");
+          if (p.kind === "pixel")
+            note("Depth is positive down. The grid has 4 m cells and an unspecified vertical datum.");
+          if (p.line)
+            for (const q of data.points) {
+              if (!q.line || p === q || Math.hypot(q.x - p.x, q.y - p.y) > 3) continue;
+              const b = document.createElement("button");
+              b.className = "nearby";
+              b.textContent = `Inspect nearby ${q.name} (${fmt(Math.hypot(q.x - p.x, q.y - p.y))})`;
+              b.onclick = () => inspect(q);
+              details.append(b);
+            }
+        }
+        if (centre) {
+          let { x, y } = p;
+          if (p.xy) {
+            const xs = p.xy.map((v) => v[0]),
+              ys = p.xy.map((v) => v[1]);
+            x = (Math.min(...xs) + Math.max(...xs)) / 2;
+            y = (Math.min(...ys) + Math.max(...ys)) / 2;
+            scale = clamp(Math.min(width, height) / 200, 1, 6);
+          }
+          const [u, v] = screen(x, y);
+          if (p.xy || u < 50 || v < 95 || u > width - 50 || v > height - 105) {
+            east = x;
+            northing = y;
+            fitted = false;
+          }
+        }
+        render();
+      }
+      options.onchange = () => inspect(options.value === "" ? null : records[Number(options.value)], true);
+      $("clear").onclick = () => inspect(null);
+      $("info").onclick = () => $("sources").showModal();
+      $("close").onclick = () => $("sources").close();
+      function background(key) {
+        mode = key;
+        const showPhoto = key === "satellite";
+        $("bathymetry").setAttribute("aria-pressed", String(!showPhoto));
+        $("satellite").setAttribute("aria-pressed", String(showPhoto));
+        $("photoLabel").hidden = !showPhoto;
+        $("key").hidden = showPhoto;
+        $("credit").textContent = showPhoto ? "Copernicus" : "CONABIO";
+        render();
+      }
+      $("bathymetry").onclick = () => background("depth");
+      $("satellite").onclick = () => background("satellite");
+      $("plus").onclick = () => zoomAt(1.45);
+      $("minus").onclick = () => zoomAt(1 / 1.45);
+      $("fit").onclick = fit;
+      $("north").onclick = () => {
+        northUp = !northUp;
+        fit();
+      };
+
+      function hits(x, y, radius) {
+        const choices = [];
+        for (const p of data.points) {
+          if (!enabled.has(p.kind)) continue;
+          const [u, v] = screen(p.x, p.y);
+          const distance = Math.hypot(x - u, y - v);
+          if (distance <= radius) choices.push({ p, distance });
+        }
+        if (enabled.has("aux"))
+          for (const p of data.aux) {
+            let d = Infinity;
+            for (let i = 1; i < p.xy.length; i++) {
+              const [u, v] = screen(...p.xy[i - 1]),
+                [U, V] = screen(...p.xy[i]);
+              const a = U - u,
+                b = V - v;
+              const t = clamp(((x - u) * a + (y - v) * b) / (a * a + b * b || 1), 0, 1);
+              d = Math.min(d, Math.hypot(x - u - a * t, y - v - b * t));
+            }
+            if (d < radius * 0.7) choices.push({ p, distance: d + 4 });
+          }
+        return choices.sort((a, b) => a.distance - b.distance).map((o) => o.p);
+      }
+      function hover(x, y) {
+        const [e, n] = world(x, y);
+        readout(e, n);
+        const item = hits(x, y, 10)[0];
+        const tip = $("tip");
+        tip.hidden = !item;
+        map.style.cursor = item ? "pointer" : "crosshair";
+        if (!item) return;
+        const desc = document.createElement("span");
+        desc.textContent = item.kind === "aux" ? fmt(item.length) : fmt(item.depth);
+        tip.replaceChildren(`${groupTitle[item.kind]} ${item.name}   `, desc);
+        tip.style.left = `${clamp(x + 14, 4, width - tip.offsetWidth - 4)}px`;
+        tip.style.top = `${Math.max(5, y - tip.offsetHeight - 12)}px`;
+      }
+      let previousTap = null;
+      function tap(x, y, radius) {
+        const list = hits(x, y, radius);
+        const repeat = previousTap && Math.hypot(previousTap[0] - x, previousTap[1] - y) < 1;
+        previousTap = [x, y];
+        if (list.length) {
+          const i = repeat ? list.indexOf(selection) : -1;
+          inspect(list[(i + 1) % list.length]);
+        } else {
+          const [e, n] = world(x, y);
+          inspect({ kind: "pixel", x: e, y: n, depth: depthAt(e, n) });
+        }
+      }
+      function gesture() {
+        const [a, b] = touch.values();
+        if (!b) return [...a, 0];
+        return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1])];
+      }
+      let origin = null;
+      map.onpointerdown = (event) => {
+        if (event.button !== 0) return;
+        const xy = eventXY(event);
+        touch.set(event.pointerId, xy);
+        origin = touch.size === 1 ? xy : null;
+        map.setPointerCapture(event.pointerId);
+        map.style.cursor = "grabbing";
+        $("tip").hidden = true;
+      };
+      map.onpointermove = (event) => {
+        const [x, y] = eventXY(event);
+        if (!touch.has(event.pointerId)) {
+          if (!touch.size && bed && event.pointerType === "mouse") hover(x, y);
+          return;
+        }
+        const [a, b, d] = gesture();
+        touch.set(event.pointerId, [x, y]);
+        const [u, v, r] = gesture();
+        if (origin && Math.hypot(x - origin[0], y - origin[1]) < 4) return;
+        if (d > 0 && r > 0) zoomAt(r / d, a, b);
+        pan(u - a, v - b);
+        origin = null;
+      };
+      map.onpointerup = (event) => {
+        if (!touch.has(event.pointerId)) return;
+        if (origin && bed) tap(...eventXY(event), event.pointerType === "touch" ? 17 : 10);
+        touch.delete(event.pointerId);
+        map.style.cursor = "";
+        origin = null;
+      };
+      map.onpointercancel = map.onlostpointercapture = (event) => {
+        touch.delete(event.pointerId);
+        origin = null;
+        map.style.cursor = "";
+      };
+      map.onpointerleave = () => {
+        $("tip").hidden = true;
+        if (bed) idleReadout();
+      };
+      map.addEventListener(
+        "wheel",
+        (event) => {
+          if (!event.deltaY) return;
+          event.preventDefault();
+          $("tip").hidden = true;
+          zoomAt(
+            Math.exp(-clamp(event.deltaY * (event.deltaMode === 1 ? 16 : 1), -250, 250) * 0.0025),
+            ...eventXY(event),
+          );
+        },
+        { passive: false },
+      );
+      map.onkeydown = (event) => {
+        const actions = {
+          ArrowLeft: () => pan(55, 0),
+          ArrowRight: () => pan(-55, 0),
+          ArrowUp: () => pan(0, 55),
+          ArrowDown: () => pan(0, -55),
+          "+": () => zoomAt(1.45),
+          "=": () => zoomAt(1.45),
+          "-": () => zoomAt(1 / 1.45),
+          Home: fit,
+          Escape: () => inspect(null),
+        };
+        if (Object.hasOwn(actions, event.key)) {
+          event.preventDefault();
+          actions[event.key]();
+        }
+      };
+      function resize() {
+        resizeCanvas(map, ctx);
+        width = map.clientWidth;
+        height = map.clientHeight;
+        cx = width / 2;
+        cy = height / 2;
+        if (fitted) fit();
+        else render();
+        plotProfile();
+      }
+      async function init() {
+        initLayers();
+        updateOptions();
+        [bed, photo] = await Promise.all([loadRaster(data.depth, true), loadRaster(data.satellite, false)]);
+        resize();
+        new ResizeObserver(resize).observe($("stage"));
+      }
+      init().catch((error) => {
+        $("cursor").textContent = "Could not load the embedded rasters.";
+        console.error(error);
+      });
+    </script>
+  </body>
+</html>

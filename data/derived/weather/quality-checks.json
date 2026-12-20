@@ -1,0 +1,97 @@
+[
+  {
+    "check": "june2024_ndbc_42056_stdmet.csv row count",
+    "status": "ok",
+    "detail": "2879 rows. Metadata lists 2879."
+  },
+  {
+    "check": "june2024_iem_metar_mmcz_mmun.csv row count",
+    "status": "ok",
+    "detail": "856 rows. Metadata lists 856."
+  },
+  {
+    "check": "june2024_offshore_waves_openmeteo.csv row count",
+    "status": "ok",
+    "detail": "480 rows. Metadata lists 480."
+  },
+  {
+    "check": "june2024_offshore_wind_era5.csv row count",
+    "status": "ok",
+    "detail": "480 rows. Metadata lists 480."
+  },
+  {
+    "check": "june2024_offshore_currents_ssh_hycom.csv row count",
+    "status": "ok",
+    "detail": "72 rows. Metadata lists 72."
+  },
+  {
+    "check": "june2024_altimetry_geostrophic_coastwatch_aoml.csv row count",
+    "status": "ok",
+    "detail": "20 rows. Metadata lists 20."
+  },
+  {
+    "check": "METAR knots to m/s",
+    "status": "ok",
+    "detail": "Largest rounding residual 0.0045 m/s."
+  },
+  {
+    "check": "METAR reports without wind",
+    "status": "note",
+    "detail": "1 reports have no wind speed."
+  },
+  {
+    "check": "METAR calm reports",
+    "status": "note",
+    "detail": "45 reports of 0 kt with direction 0. Their directions are dropped."
+  },
+  {
+    "check": "MMCZ overnight gaps",
+    "status": "note",
+    "detail": "20 gaps longer than 3 h, longest 10:14:00. Most span about 02 to 12 UTC."
+  },
+  {
+    "check": "HYCOM cadence",
+    "status": "note",
+    "detail": "Steps of [3, 6, 198] h. No analysis values between 2024-06-06T18:00:00Z and 2024-06-15T00:00:00Z."
+  },
+  {
+    "check": "ECWAM partitions",
+    "status": "note",
+    "detail": "Wind-sea and swell columns are empty for every hour."
+  },
+  {
+    "check": "42056 DPD/APD ratio",
+    "status": "note",
+    "detail": "Median 1.75 calm and 1.31 storm. This ratio varies with sea state and is a poor basis for converting model Tm to Tp."
+  },
+  {
+    "check": "ERA5 coastal request",
+    "status": "note",
+    "detail": "Requested 20.4, -87.15. Returned cell 20.5, -87.25 is 15.2 km away."
+  },
+  {
+    "check": "ECWAM request",
+    "status": "note",
+    "detail": "Requested 20.4, -87.21. Returned cell 20.25, -87.25 is 17.1 km away."
+  },
+  {
+    "check": "Storm window labels",
+    "status": "note",
+    "detail": "The 42056 Hs maximum 4.06 m at 2024-06-16T23:10:00Z is offshore. The project reports damage on a different local date."
+  },
+  {
+    "check": "Project timeline",
+    "status": "note",
+    "detail": "The public HMB timeline puts the deployment start and the sudden storm on 17 June local time, with a damage mailing on 18 June. Clock times are not given."
+  },
+  {
+    "check": "Source note",
+    "status": "note",
+    "detail": "Open-Meteo wave periods are mean periods. Peak period is null in the June 2024 archive for both wave models."
+  },
+  {
+    "check": "Source note",
+    "status": "note",
+    "detail": "NDBC 42056 waves are reported every 30 min at :10 and :40. Meteorological fields are every 10 min."
+  }
+]

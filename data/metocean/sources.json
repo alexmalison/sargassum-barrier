@@ -560,10 +560,7 @@
     }
   },
   "quality_notes": [
-    "The acquisition README labels its storm column 17-19 June but reports the 42056 Hs peak of 4.06 m at 2024-06-16T23:10Z, outside that window. Summaries here recompute both windows from the CSVs.",
-    "The acquisition README describes a reported 17-19 June installation disruption. The public HMB timeline states deployment began on 17 June local time and a damage mailing went out on 18 June.",
     "Open-Meteo wave periods are mean periods. Peak period is null in the June 2024 archive for both wave models.",
-    "NDBC 42056 waves are reported every 30 min at :10 and :40. Meteorological fields are every 10 min.",
-    "All CSVs use CRLF line endings."
+    "NDBC 42056 waves are reported every 30 min at :10 and :40. Meteorological fields are every 10 min."
   ]
 }
