@@ -136,23 +136,24 @@ async function whole(page) {
     url.replace("case=case1", "case=route-case1").replace("surface", "bay"),
   );
   const state = await page.evaluate(() => {
-    const leg = frame.lines.find((l) => l.id === "O3");
+    const leg = frame.lines.find((l) => l.id === "O3") || frame.lines[0];
     const [x, y, z] = leg.nodes[0];
     const first = run.route.section_first_node;
     return {
       drawn: Boolean(barrier),
       legs: run.route.legs.length,
+      detailed: frame.lines.length,
       others: frame.route.lines.length,
       bed: scenery.shown(x, y) - z,
       seam: frame.boom[0].map((v, i) => v - frame.route.boom[first][i]),
     };
   });
-  assert(state.drawn && state.legs === state.others + 6);
+  assert(state.drawn && state.legs === state.others + state.detailed);
   assert(
     !(await page.isChecked("#level")),
     "Whole-route legs need the surveyed bed",
   );
-  assert(Math.abs(state.bed) < 0.3, "The O3 anchor left the drawn bed");
+  assert(Math.abs(state.bed) < 0.3, "The section anchor left the drawn bed");
   assert(
     state.seam.every((v) => Math.abs(v) < 0.011),
     "The section left the route",
@@ -161,7 +162,7 @@ async function whole(page) {
   await page.check("#loads");
   assert.match(
     await page.locator("#load-worst").textContent(),
-    /^(O\d\d leg|O\d anchor) · \d+% of 58\.84 kN$/,
+    /^[A-Za-z0-9.]+ (leg|anchor) · \d+% of 58\.84 kN$/,
   );
   await page.uncheck("#loads");
   await page.click("#close-layers");

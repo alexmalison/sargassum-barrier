@@ -542,7 +542,7 @@ function createSite(scene, site, ripples) {
     const floats = { main: [], extension: [] };
     // The simulated screen stands in for the mapped line along its own 100 m.
     const modelled = (p) => p.x > -1 && p.x < 101 && Math.abs(p.z) < 4;
-    for (const { role, xy } of site.routes) {
+    for (const { name, role, xy } of site.routes) {
       const line = [];
       for (let k = 0; k < xy.length; k += 2)
         line.push(new T.Vector3(xy[k], 0.3, -xy[k + 1]));
@@ -567,6 +567,7 @@ function createSite(scene, site, ripples) {
       );
       drawn.frustumCulled = false;
       drawn.userData.role = role;
+      drawn.userData.name = name;
       route.add(drawn);
       if (role === "auxiliary") continue;
       for (let k = 1; k < line.length; k++) {
@@ -722,9 +723,10 @@ function createSite(scene, site, ripples) {
       ground.visible = !(hidden.has("bed") && hidden.has("land"));
       town.visible = canopy.visible = !hidden.has("land");
       route.visible = !hidden.has("route");
-      // A whole-route run draws its own moving screen in place of the mapped main line.
+      // A whole-route run draws its own moving screen in place of the mapped main barrier.
       for (const part of route.children)
-        if (part.userData.role === "main") part.visible = !whole;
+        if (part.userData.role === "main" || part.userData.name === "Line 20")
+          part.visible = !whole;
       checks.visible = !hidden.has("soundings");
     },
   };

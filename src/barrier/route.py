@@ -10,13 +10,14 @@ from tempfile import TemporaryDirectory
 
 import moordyn
 import numpy as np
+from shapely.geometry import LineString, Point
 
 from .bed import Bed
 from .bridle import Bridles, immersed_fraction
 from .mooring import Moorings
 from .simulate import DURATION, FPS, case_config, reach, screen_drag, wave_parameters
 from .site_view import Frame, sounded
-from .survey import MAIN, read_marks, reference_lines
+from .survey import MAIN, Mark, read_marks, reference_lines
 
 CONFIG = Path("data/illustrative-route.json")
 DESTINATION = Path("data/derived/route")
@@ -25,14 +26,35 @@ BED_MARGIN_M = 2.0
 SECTION_M = 100
 
 
+def barrier_line(marks: list[Mark], *, include_south_section: bool) -> LineString:
+    """Mapped main barrier alignment, optionally prepending the southern Line 20 section."""
+    main = reference_lines(marks)[MAIN]
+    if not include_south_section:
+        return main
+    south = [m for m in marks if m.layer == MAIN and m.label == "Line 20" and not m.is_point]
+    if len(south) != 1:
+        raise ValueError("Expected one Line 20 alignment for the southern main barrier section")
+    # Line 20 doubles back from the south junction to the south tip and back; take its southern tip.
+    tip = min(south[0].xy, key=lambda pt: pt[1])
+    return LineString([tip, *main.coords])
+
+
 def course(cfg: dict) -> dict:
     """Evenly spaced nodes on the mapped main route, in the pilot reach's local axes."""
     plan = json.loads(CONFIG.read_text())
-    line = reference_lines(read_marks())[MAIN]
+    marks = read_marks()
+    include_south = bool(plan.get("include_south_section", False))
+    line = barrier_line(marks, include_south_section=include_south)
     frame = reach(cfg["spacing_m"])
     spacing = plan["node_spacing_m"]
-    half = int(line.length / 2 // spacing)
-    chainage = line.length / 2 + spacing * np.arange(-half, half + 1)
+    if include_south:
+        origin_chainage = line.project(Point(*frame["origin_utm16n_m"]))
+        south_nodes = int(math.floor(origin_chainage / spacing))
+        north_nodes = int(math.floor((line.length - origin_chainage) / spacing))
+        chainage = origin_chainage + spacing * np.arange(-south_nodes, north_nodes + 1)
+    else:
+        half = int(line.length / 2 // spacing)
+        chainage = line.length / 2 + spacing * np.arange(-half, half + 1)
     utm = np.array([line.interpolate(c).coords[0] for c in chainage])
     bearing = math.radians(frame["grid_bearing_deg"])
     axes = np.array(
@@ -50,6 +72,8 @@ def course(cfg: dict) -> dict:
         raise ValueError("Missing water depths on the mapped route")
     return {
         "plan": plan,
+        "marks": marks,
+        "line": line,
         "frame": frame,
         "axes": axes,
         "chainage": chainage,
@@ -83,12 +107,104 @@ def survey_depth(bed: Bed, east: float, north: float) -> float | None:
     return round(-float(value), 3) if math.isfinite(value) else None
 
 
+def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
+    """Place anchors from the HMB Barrier Anchors layer onto 25 m section joints.
+
+    Chain length stays fixed and each rope length is sized for one uniform surge target so the
+    barrier stays aligned along its slightly offshore-convex mapped curve.
+    """
+    plan, chainage, rest, line = path["plan"], path["chainage"], path["rest"], path["line"]
+    spacing = plan["node_spacing_m"]
+    section_step = round(plan.get("section_spacing_m", cfg["spacing_m"]) / spacing)
+    joints = list(range(0, len(chainage), section_step))
+    excluded = set(plan.get("exclude_anchor_labels", []))
+    candidates = [
+        m
+        for m in path["marks"]
+        if m.layer == MAIN and m.is_point and m.role == "candidate" and m.label not in excluded
+    ]
+    origin = np.asarray(path["frame"]["origin_utm16n_m"])
+    axes = path["axes"]
+    offshore: list[tuple[float, float, float, float, float, str]] = []
+    inshore: list[tuple[float, float, float, float, float, str]] = []
+    for mark in candidates:
+        east, north = mark.xy[0]
+        ax, ay = (np.array([east, north]) - origin) @ axes.T
+        ch = line.project(Point(east, north))
+        foot = np.array(line.interpolate(ch).coords[0])
+        _, fy = (foot - origin) @ axes.T
+        item = (float(ax), float(ay), float(east), float(north), float(ch), mark.label)
+        (inshore if ay > fy else offshore).append(item)
+    offshore.sort()
+    inshore.sort()
+    if len(offshore) != len(joints):
+        raise ValueError(
+            f"Expected {len(joints)} offshore anchors for {len(joints)} section joints, "
+            f"found {len(offshore)}"
+        )
+    assigned: list[tuple[str, int, tuple[float, float, float, float, float, str]]] = [
+        ("offshore", joint, item) for joint, item in zip(joints, offshore, strict=True)
+    ]
+    used_inshore: set[int] = set()
+    for item in inshore:
+        ch = item[4]
+        joint = min(
+            (j for j in joints if j not in used_inshore), key=lambda j: abs(chainage[j] - ch)
+        )
+        used_inshore.add(joint)
+        assigned.append(("inshore", joint, item))
+
+    legs: list[dict] = []
+    for side, node, (ax, ay, east, north, _, label) in assigned:
+        sign = 1.0 if side == "inshore" else -1.0
+        raster = survey_depth(path["bed"], east, north) or path["bed"].depth(east, north)
+        px, py = rest[node]
+        legs.append(
+            {
+                "id": label,
+                "node": node,
+                "side": side,
+                "sign": sign,
+                "chainage_m": round(float(chainage[node]), 3),
+                "offset_m": round(math.hypot(px - ax, py - ay), 3),
+                "chain_m": float(cfg["chain_m"]),
+                "anchor": np.array([ax, ay]),
+                "anchor_utm16n_m": [round(east, 3), round(north, 3)],
+                "depth_m": float(raster) if raster is not None else float(path["depth"][node]),
+                "depth_source": "satellite at anchor" if raster is not None else "depth at post",
+            }
+        )
+    sounding = sounded_depth(path["frame"], np.array([leg["anchor_utm16n_m"] for leg in legs]))
+    for leg, depth in zip(legs, sounding, strict=True):
+        if math.isfinite(depth):
+            leg.update(depth_m=float(depth), depth_source="2025 echo sounding at anchor")
+
+    target_surge = float(plan.get("target_surge_m", 6.0))
+    reach_m, eye_z = lower_eye(cfg)
+    for leg in legs:
+        px, py = rest[leg["node"]]
+        ax, ay = leg["anchor"]
+        sign = leg["sign"]
+        ey = py - sign * target_surge + sign * reach_m
+        slant = math.hypot(math.hypot(px - ax, ey - ay), leg["depth_m"] + eye_z)
+        rope = round(slant - leg["chain_m"], 2)
+        if rope <= 0:
+            raise ValueError(f"Anchor {leg['id']} is too close to fit a {leg['chain_m']} m chain")
+        leg["rope_m"] = rope
+    legs.sort(key=lambda leg: (leg["side"] != "offshore", leg["node"]))
+    if len({leg["id"] for leg in legs}) != len(legs):
+        raise ValueError("Mooring IDs must be unique")
+    return legs
+
+
 def layout(cfg: dict, path: dict) -> list[dict]:
-    """Place the pilot's leg pattern along the route unless the plan lists the legs itself."""
+    """Place mapped anchors or the pilot's leg pattern unless the plan lists the legs itself."""
     plan, chainage = path["plan"], path["chainage"]
     spacing = plan["node_spacing_m"]
     middle = len(chainage) // 2
     rows = plan.get("moorings")
+    if not rows and plan.get("use_mapped_anchors"):
+        return _mapped_legs(cfg, path)
     if not rows:
         rows = []
         for side, key in (("offshore", "offshore_spacing_m"), ("inshore", "inshore_spacing_m")):
@@ -172,8 +288,13 @@ def deck(cfg: dict, path: dict, legs: list[dict], floor: float, max_step: float)
         x, y = leg["anchor"]
         rows.append(f"{i} Fixed {x:.4f} {y:.4f} {-floor} 0 0 0 0")
     for i, leg in enumerate(legs, 1):
-        post, normal = path["rest"][leg["node"]], path["normal"][leg["node"]]
-        x, y = post + leg["sign"] * (leg["offset_m"] - 0.99 * leg["chain_m"]) * normal
+        ax, ay = leg["anchor"]
+        ex, ey = path["rest"][leg["node"]] + [0, leg["sign"] * reach_m]
+        dx, dy = ex - ax, ey - ay
+        dist = math.hypot(dx, dy)
+        step = min(0.99 * leg["chain_m"], 0.5 * dist)
+        x = ax + (step * dx / dist if dist else 0.0)
+        y = ay + (step * dy / dist if dist else 0.0)
         rows.append(f"{count + i} Free {x:.4f} {y:.4f} {-floor} {cfg['junction_mass_kg']} 0 0.01 0")
     for i, leg in enumerate(legs, 1):
         x, y = path["rest"][leg["node"]] + [0, leg["sign"] * reach_m]
@@ -506,6 +627,12 @@ def simulate(
         "reach": path["frame"],
         "route": {
             "description": path["plan"]["description"],
+            "mapped_anchors": bool(
+                path["plan"].get("use_mapped_anchors") and not path["plan"].get("moorings")
+            ),
+            "target_surge_m": path["plan"].get("target_surge_m")
+            if path["plan"].get("use_mapped_anchors") and not path["plan"].get("moorings")
+            else None,
             "length_m": round(float(path["chainage"][-1] - path["chainage"][0]), 3),
             "node_spacing_m": path["plan"]["node_spacing_m"],
             "first_chainage_m": round(float(path["chainage"][0]), 3),
@@ -547,21 +674,26 @@ def annotate(rig: Buoys, cfg: dict, lines: list[dict], boom: np.ndarray, surface
 
 
 def section(result: dict, first: int | None = None) -> dict:
-    """Cut one 100 m stretch with the pilot's six-leg pattern for the detailed viewer.
+    """Cut the detailed 100 m stretch (local x = 0..100 m) for the Blender-rigged viewer.
 
     The stretch keeps the pilot's whole-metre stations. Every other leg is thinned for drawing.
     """
     plan = result["route"]
     nodes = round(SECTION_M / plan["node_spacing_m"])
-    middle = (len(result["frames"][0]["boom"]) - 1) // 2
-    first = middle - nodes // 2 if first is None else first
+    boom0 = np.array(result["frames"][0]["boom"])
+    if first is None:
+        first = int(np.argmin(np.abs(boom0[:, 0])))
     wanted = [(first + nodes * j // 4, "offshore") for j in range(5)]
     wanted.append((first + nodes // 2, "inshore"))
     index = {(leg["node"], leg["side"]): i for i, leg in enumerate(plan["legs"])}
-    if any(key not in index for key in wanted):
-        raise ValueError("This stretch lacks the pilot's five offshore legs and one inshore leg")
-    chosen = [index[key] for key in wanted]
-    names = ("O1", "O2", "O3", "O4", "O5", "I1")
+    if not plan.get("mapped_anchors") and all(key in index for key in wanted):
+        chosen = [index[key] for key in wanted]
+        names = ("O1", "O2", "O3", "O4", "O5", "I1")
+    else:
+        chosen = [i for i, leg in enumerate(plan["legs"]) if first <= leg["node"] <= first + nodes]
+        if not chosen:
+            raise ValueError("This stretch contains no mooring legs")
+        names = tuple(plan["legs"][i]["id"] for i in chosen)
     others = [i for i in range(len(plan["legs"])) if i not in chosen]
     stations = np.arange(nodes + 1) * plan["node_spacing_m"]
     frames = []
@@ -573,7 +705,7 @@ def section(result: dict, first: int | None = None) -> dict:
         cut[:, 0] = stations
         lines = []
         for i, name in zip(chosen, names, strict=True):
-            line = {**frame["lines"][i], "id": name}
+            line = {**frame["lines"][i], "id": name, "side": plan["legs"][i]["side"]}
             for key in ("bridle_upper", "bridle_lower"):
                 post, fitting = line[key]
                 at = float(stations[plan["legs"][i]["node"] - first])

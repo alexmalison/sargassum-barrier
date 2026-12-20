@@ -193,6 +193,7 @@ const kinds = [
 const point = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const clock = (s) => s.toFixed(2) + " s";
 const current = () => frame.lines.find((l) => l.id === chosen);
+const isInshore = (l) => (l.side ? l.side === "inshore" : l.id.startsWith("I"));
 const metrics = {
   upper: ["bridle_upper_N", "Upper bridle"],
   lower: ["bridle_lower_N", "Lower bridle"],
@@ -617,8 +618,10 @@ function focus() {
     0.5,
   );
   if (view === "surface") target.y += 0.19;
-  if (leg.id !== "O3" && leg.id !== "I1")
-    target.lerp(point(leg.buoy_center), 0.4);
+  const opposed = frame.lines.some(
+    (l) => l.id !== leg.id && l.bridle_upper[0][0] === leg.bridle_upper[0][0],
+  );
+  if (!opposed) target.lerp(point(leg.buoy_center), 0.4);
   return target;
 }
 function setView(next, resetWater = true, measure = false) {
@@ -641,7 +644,7 @@ function setView(next, resetWater = true, measure = false) {
       ? fitReach(target)
       : new THREE.Vector3(...positions[view]);
   const aspect = camera.aspect;
-  if (chosen === "I1" && view === "dive") offset.z *= -1;
+  if (isInshore(current()) && view === "dive") offset.z *= -1;
   if (current().bridle_upper[0][0] > 80 && !wide()) offset.x *= -1;
   if (view !== "reach") offset.multiplyScalar(Math.max(1, 1.27 / aspect));
   camera.position.copy(target).add(offset);
@@ -830,11 +833,18 @@ function siteNote(leg) {
       (-leg.nodes[0][2]).toFixed(1) +
       " m deep" +
       (here.cover ? " over " + here.cover.toLowerCase() : "") +
-      ". All " +
-      run.route.legs.length +
-      " leg positions along the " +
-      Math.round(run.route.length_m) +
-      " m route are assumed."
+      ". " +
+      (run.route.mapped_anchors
+        ? "All " +
+          run.route.legs.length +
+          " anchors along the " +
+          Math.round(run.route.length_m) +
+          " m main barrier use the April 2026 map coordinates with rope lengths adjusted on 10 m chains."
+        : "All " +
+          run.route.legs.length +
+          " leg positions along the " +
+          Math.round(run.route.length_m) +
+          " m route are assumed.")
     : "Survey at the " +
       leg.id +
       " anchor: " +
@@ -1208,16 +1218,23 @@ async function acceptBarrierCase(id, data) {
     const ids = frame.lines.map((l) => l.id);
     const suggested =
       (initializing && query.get("leg")) || run.peak_240hz_line || chosen;
+    const offshore = frame.lines
+      .filter((l) => !isInshore(l))
+      .sort(
+        (a, b) =>
+          Math.abs(a.bridle_upper[0][0] - 50) -
+          Math.abs(b.bridle_upper[0][0] - 50),
+      );
     chosen = ids.includes(suggested)
       ? suggested
       : ids.includes("O3")
         ? "O3"
-        : ids[0];
+        : offshore[0]?.id || ids[0];
     for (const l of frame.lines) {
       const name =
         l.id +
         " · " +
-        (l.id.startsWith("I") ? "Inshore" : "Offshore") +
+        (isInshore(l) ? "Inshore" : "Offshore") +
         " " +
         l.bridle_upper[0][0] +
         " m";

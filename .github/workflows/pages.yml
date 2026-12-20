@@ -26,6 +26,7 @@ jobs:
           git archive HEAD index.html README.md LICENSE reports docs models \
             data/README.md data/templates/field-verification.csv \
             data/derived/freeboard/sweep.csv data/derived/longrun/summary.csv \
+            data/derived/route/case1-legs.csv \
             data/derived/limits/{evaluations,levels,numerics}.csv \
             | tar -x -C _site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

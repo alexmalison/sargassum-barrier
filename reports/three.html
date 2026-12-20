@@ -2156,8 +2156,10 @@
       <p>
         The <b>100 m reach</b> uses uniform depth. The drawn bed is levelled to
         that depth around the rig and follows the survey elsewhere. A
-        <b>Whole barrier</b> case moves the full mapped route on assumed
-        moorings resting on the surveyed bed, and shows its middle 100 m in
+        <b>Whole barrier</b> case moves all 750 m of the mapped main barrier
+        (excluding the northern extension) on the April 2026 anchor coordinates
+        resting on the surveyed bed, with fixed 10 m chains and rope lengths
+        adjusted per leg to keep sections aligned, and shows its middle 100 m in
         detail. Shoreward current is positive. The net follows the waves unless
         the case allows free heave. The water uses the saved wave phases, with
         fine ripples added for appearance. Floating sargassum is illustrative.
@@ -3196,7 +3198,7 @@ function createSite(scene, site, ripples) {
     const floats = { main: [], extension: [] };
     // The simulated screen stands in for the mapped line along its own 100 m.
     const modelled = (p) => p.x > -1 && p.x < 101 && Math.abs(p.z) < 4;
-    for (const { role, xy } of site.routes) {
+    for (const { name, role, xy } of site.routes) {
       const line = [];
       for (let k = 0; k < xy.length; k += 2)
         line.push(new T.Vector3(xy[k], 0.3, -xy[k + 1]));
@@ -3221,6 +3223,7 @@ function createSite(scene, site, ripples) {
       );
       drawn.frustumCulled = false;
       drawn.userData.role = role;
+      drawn.userData.name = name;
       route.add(drawn);
       if (role === "auxiliary") continue;
       for (let k = 1; k < line.length; k++) {
@@ -3376,9 +3379,10 @@ function createSite(scene, site, ripples) {
       ground.visible = !(hidden.has("bed") && hidden.has("land"));
       town.visible = canopy.visible = !hidden.has("land");
       route.visible = !hidden.has("route");
-      // A whole-route run draws its own moving screen in place of the mapped main line.
+      // A whole-route run draws its own moving screen in place of the mapped main barrier.
       for (const part of route.children)
-        if (part.userData.role === "main") part.visible = !whole;
+        if (part.userData.role === "main" || part.userData.name === "Line 20")
+          part.visible = !whole;
       checks.visible = !hidden.has("soundings");
     },
   };
@@ -4231,6 +4235,7 @@ const kinds = [
 const point = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const clock = (s) => s.toFixed(2) + " s";
 const current = () => frame.lines.find((l) => l.id === chosen);
+const isInshore = (l) => (l.side ? l.side === "inshore" : l.id.startsWith("I"));
 const metrics = {
   upper: ["bridle_upper_N", "Upper bridle"],
   lower: ["bridle_lower_N", "Lower bridle"],
@@ -4655,8 +4660,10 @@ function focus() {
     0.5,
   );
   if (view === "surface") target.y += 0.19;
-  if (leg.id !== "O3" && leg.id !== "I1")
-    target.lerp(point(leg.buoy_center), 0.4);
+  const opposed = frame.lines.some(
+    (l) => l.id !== leg.id && l.bridle_upper[0][0] === leg.bridle_upper[0][0],
+  );
+  if (!opposed) target.lerp(point(leg.buoy_center), 0.4);
   return target;
 }
 function setView(next, resetWater = true, measure = false) {
@@ -4679,7 +4686,7 @@ function setView(next, resetWater = true, measure = false) {
       ? fitReach(target)
       : new THREE.Vector3(...positions[view]);
   const aspect = camera.aspect;
-  if (chosen === "I1" && view === "dive") offset.z *= -1;
+  if (isInshore(current()) && view === "dive") offset.z *= -1;
   if (current().bridle_upper[0][0] > 80 && !wide()) offset.x *= -1;
   if (view !== "reach") offset.multiplyScalar(Math.max(1, 1.27 / aspect));
   camera.position.copy(target).add(offset);
@@ -4868,11 +4875,18 @@ function siteNote(leg) {
       (-leg.nodes[0][2]).toFixed(1) +
       " m deep" +
       (here.cover ? " over " + here.cover.toLowerCase() : "") +
-      ". All " +
-      run.route.legs.length +
-      " leg positions along the " +
-      Math.round(run.route.length_m) +
-      " m route are assumed."
+      ". " +
+      (run.route.mapped_anchors
+        ? "All " +
+          run.route.legs.length +
+          " anchors along the " +
+          Math.round(run.route.length_m) +
+          " m main barrier use the April 2026 map coordinates with rope lengths adjusted on 10 m chains."
+        : "All " +
+          run.route.legs.length +
+          " leg positions along the " +
+          Math.round(run.route.length_m) +
+          " m route are assumed.")
     : "Survey at the " +
       leg.id +
       " anchor: " +
@@ -5246,16 +5260,23 @@ async function acceptBarrierCase(id, data) {
     const ids = frame.lines.map((l) => l.id);
     const suggested =
       (initializing && query.get("leg")) || run.peak_240hz_line || chosen;
+    const offshore = frame.lines
+      .filter((l) => !isInshore(l))
+      .sort(
+        (a, b) =>
+          Math.abs(a.bridle_upper[0][0] - 50) -
+          Math.abs(b.bridle_upper[0][0] - 50),
+      );
     chosen = ids.includes(suggested)
       ? suggested
       : ids.includes("O3")
         ? "O3"
-        : ids[0];
+        : offshore[0]?.id || ids[0];
     for (const l of frame.lines) {
       const name =
         l.id +
         " · " +
-        (l.id.startsWith("I") ? "Inshore" : "Offshore") +
+        (isInshore(l) ? "Inshore" : "Offshore") +
         " " +
         l.bridle_upper[0][0] +
         " m";

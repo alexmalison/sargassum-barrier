@@ -1,8 +1,13 @@
 {
-  "description": "Assumed moorings along the whole mapped main route. The pilot reach's leg pattern is repeated from the route midpoint. No field GPS mark is assigned to a mooring. List measured legs under \"moorings\" to replace the rule.",
+  "description": "Full 750 m main barrier (Line 20 plus Main Barrier, excluding the northern extension) on the 45 distinct anchor coordinates from the April 2026 HMB Barrier Anchors layer: 31 offshore anchors at 25 m section joints and 14 inshore anchors at their nearest 25 m joints (excluding the Anclajes Abril 2026 title pin and duplicate 86F, 1.9 m from 86.0). Chain length is fixed at 10 m and each rope length is adjusted to its anchor position and surveyed depth for a uniform 6 m surge target so sections stay aligned without concave or convex kinks.",
   "node_spacing_m": 1.0,
+  "section_spacing_m": 25,
   "offshore_spacing_m": 25,
   "inshore_spacing_m": 100,
   "end_margin_m": 5,
+  "include_south_section": true,
+  "use_mapped_anchors": true,
+  "exclude_anchor_labels": ["86F"],
+  "target_surge_m": 6.0,
   "moorings": []
 }

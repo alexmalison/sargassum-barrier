@@ -12,7 +12,38 @@ def short():
     return route.simulate(case_config("case1"), warmup=3, duration=1)
 
 
-def test_rule_repeats_the_pilot_pattern_from_the_route_midpoint():
+def test_mapped_main_barrier_covers_all_750m_sections_and_anchors():
+    cfg = case_config("case1")
+    path = route.course(cfg)
+    legs = route.layout(cfg, path)
+    assert len(path["rest"]) == 751
+    assert path["chainage"][-1] - path["chainage"][0] == pytest.approx(750.0)
+    offshore = [leg for leg in legs if leg["side"] == "offshore"]
+    inshore = [leg for leg in legs if leg["side"] == "inshore"]
+    assert len(offshore) == 31 and len(inshore) == 14
+    assert [leg["node"] for leg in offshore] == list(range(0, 751, 25))
+    assert {leg["node"] % 25 for leg in inshore} == {0}
+    assert offshore[0]["id"] == "79F" and offshore[-1]["id"] == "32"
+    assert inshore[0]["id"] == "77F" and inshore[-1]["id"] == "63"
+    assert "86F" not in {leg["id"] for leg in legs}
+    assert "Anclajes Abril 2026" not in {leg["id"] for leg in legs}
+    for leg in legs:
+        assert leg["chain_m"] == pytest.approx(cfg["chain_m"])
+        assert leg["rope_m"] > 10.0
+        assert 3 < leg["depth_m"] < 12
+        assert leg["depth_source"] in {
+            "2025 echo sounding at anchor",
+            "satellite at anchor",
+        }
+    assert sum(leg["depth_source"] == "2025 echo sounding at anchor" for leg in legs) >= 40
+
+
+def test_synthetic_rule_still_repeats_the_pilot_pattern(tmp_path, monkeypatch):
+    plan = json.loads(route.CONFIG.read_text())
+    plan.update(include_south_section=False, use_mapped_anchors=False)
+    source = tmp_path / "route.json"
+    source.write_text(json.dumps(plan))
+    monkeypatch.setattr(route, "CONFIG", source)
     cfg = case_config("case1")
     path = route.course(cfg)
     legs = route.layout(cfg, path)
@@ -50,10 +81,10 @@ def test_listed_legs_replace_the_rule(tmp_path, monkeypatch):
 
 def test_each_leg_keeps_its_own_bed_and_buoy(short):
     legs = short["route"]["legs"]
-    assert len(short["frames"]) == 25 and len(legs) == 34
+    assert len(short["frames"]) == 25 and len(legs) == 45
     for frame in short["frames"]:
         boom = np.array(frame["boom"])
-        assert np.isfinite(boom).all() and len(boom) == 671
+        assert np.isfinite(boom).all() and len(boom) == 751
         for leg, line in zip(legs, frame["lines"], strict=True):
             nodes = np.array(line["nodes"])
             assert nodes[0, 2] == pytest.approx(-leg["depth_m"], abs=0.002)
@@ -67,8 +98,8 @@ def test_section_reads_as_a_pilot_case(short, tmp_path):
     path.write_text(json.dumps(cut))
     case = replay._read_case(path)
     frame = case["frames"][0]
-    assert [line["id"] for line in frame["lines"]] == ["O1", "O2", "O3", "O4", "O5", "I1"]
+    assert [line["id"] for line in frame["lines"]] == ["17", "18", "19", "20", "58", "59"]
     assert [p[0] for p in frame["boom"]] == list(range(101))
-    assert len(frame["route"]["lines"]) == 28
+    assert len(frame["route"]["lines"]) == 39
     first = case["route"]["section_first_node"]
     assert np.allclose(frame["route"]["boom"][first], frame["boom"][0], atol=0.006)
