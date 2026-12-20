@@ -1,0 +1,21 @@
+{
+  "raster": "data/site/arrecifesam-v4.tif",
+  "reach_source": "data/derived/sim/case1.json",
+  "midpoint_utm16n_m": [
+    468271.106,
+    2256063.453
+  ],
+  "seaward_grid_bearing_deg": 127.45534,
+  "step_m": 4.0,
+  "samples": 233,
+  "seaward_run_m": 356.0,
+  "shoreward_run_m": 572.0,
+  "seaward_limit": "NoData inside the raster",
+  "shoreward_limit": "NoData inside the raster",
+  "boundary_depth_m": 16.0,
+  "midpoint_depth_m": 7.1,
+  "shoreward_end_depth_m": 0.7,
+  "min_seaward_run_m": 200.0,
+  "adequate": true,
+  "verdict": "Valid bed runs 356 m seaward of the reach midpoint to NoData inside the raster and 572 m shoreward to NoData inside the raster. The local run starts where contiguous coverage stops."
+}

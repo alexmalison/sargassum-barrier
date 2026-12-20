@@ -19,6 +19,10 @@ map:
 weather:
     python -m barrier.weather
 
+# Calculate nearshore wave transformation along the pilot transect.
+transect:
+    python -m barrier.transect
+
 # Recompute all five cases or pass one case name for a quick iteration.
 simulate case="":
     python -m barrier.simulate {{ if case == "" { "" } else { "--case " + quote(case) } }}
