@@ -1,0 +1,7 @@
+product,diameter_mm,dry_kg_m,break_spliced_kN,break_linear_kN,strain_at_10pct,secant_spliced_basis_kN,secant_linear_basis_kN
+GeoTwist,20,0.303,84,93.33,0.04,210.0,233.325
+GeoTwist,22,0.367,98,108.89,0.04,245.0,272.225
+GeoTwist,24,0.437,115,127.78,0.04,287.5,319.45
+GeoTwin,20,0.3,85,94.44,0.02,425.0,472.2
+GeoTwin,22,0.373,99,110,0.02,495.0,550.0
+GeoTwin,24,0.434,115,127.78,0.02,575.0,638.9

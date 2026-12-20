@@ -42,7 +42,7 @@
           pillow
         ];
       science = python.withPackages scientificPackages;
-      analysis = python.withPackages (p: [mooring.moordyn p.numpy p.scipy p.pyproj p.shapely p.rasterio p.pytest p.pillow]);
+      analysis = python.withPackages (p: [mooring.moordyn p.numpy p.scipy p.pyproj p.shapely p.rasterio p.pytest p.pillow p.openpyxl]);
       barrier = pkgs.writeShellScriptBin "barrier" ''
         export PYTHONPATH="${./src}''${PYTHONPATH:+:$PYTHONPATH}"
         exec ${science}/bin/python -m barrier "$@"

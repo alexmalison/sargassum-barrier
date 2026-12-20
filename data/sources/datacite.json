@@ -1,0 +1,62 @@
+[
+  {
+    "doi": "10.6084/m9.figshare.17868773.v4",
+    "url": "https://figshare.com/articles/dataset/Satellite_bathymetry_map_of_the_marine_ecosystems_in_the_Mexican_Caribbean_Cabo_Catoche_-_Xcalak/17868773/4",
+    "titles": [
+      {
+        "title": "Satellite bathymetry map of the marine ecosystems in the Mexican Caribbean: Cabo Catoche - Xcalak"
+      }
+    ],
+    "publisher": "figshare",
+    "publicationYear": 2022,
+    "rightsList": [
+      {
+        "rights": "Creative Commons Attribution 4.0 International",
+        "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode",
+        "schemeUri": "https://spdx.org/licenses/",
+        "rightsIdentifier": "cc-by-4.0",
+        "rightsIdentifierScheme": "SPDX"
+      }
+    ]
+  },
+  {
+    "doi": "10.6084/m9.figshare.16727683.v2",
+    "url": "https://figshare.com/articles/dataset/In-situ_bathymetry_data_in_shallow_waters_of_the_Mexican_Caribbean/16727683/2",
+    "titles": [
+      {
+        "title": "In-situ bathymetry data in shallow waters of the Mexican Caribbean"
+      }
+    ],
+    "publisher": "figshare",
+    "publicationYear": 2022,
+    "rightsList": [
+      {
+        "rights": "Creative Commons Attribution 4.0 International",
+        "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode",
+        "schemeUri": "https://spdx.org/licenses/",
+        "rightsIdentifier": "cc-by-4.0",
+        "rightsIdentifierScheme": "SPDX"
+      }
+    ]
+  },
+  {
+    "doi": "10.6084/m9.figshare.30196081.v2",
+    "url": "https://figshare.com/articles/dataset/Data_Quantifying_drag_on_floating_i_Sargassum_i_patches_under_combined_air_and_water_forcing_xlsx/30196081/2",
+    "titles": [
+      {
+        "title": "Data_Quantifying_drag_on_floating_<i>Sargassum</i>_patches_under_combined_air_and_water_forcing.xlsx"
+      }
+    ],
+    "publisher": "figshare",
+    "publicationYear": 2025,
+    "rightsList": [
+      {
+        "rights": "Creative Commons Attribution 4.0 International",
+        "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode",
+        "schemeUri": "https://spdx.org/licenses/",
+        "rightsIdentifier": "cc-by-4.0",
+        "rightsIdentifierScheme": "SPDX"
+      }
+    ]
+  }
+]

@@ -56,6 +56,7 @@ Alternatively run `nix develop` from a checkout. The full shell includes Python 
 | `just verify-blender` | Reopen and check the packed scenes, animation frames and water surface. |
 | `just movie`, `just movie-irregular` | Render the regular or directional sequence and encode H.264. Rendering can take considerable time and disk space. |
 | `just register` | Make a private copy of the 68-row field register. |
+| `just laboratory` | Reproduce the [drag and stiffness comparisons](data/laboratory/README.md) from the experimental data and catalogues. |
 | `just references` | Download original diagrams, reports, supplier sheets and photographs from their public sources. |
 | `just check` | Run formatting, lint, type, source checksum, solver smoke and offline test checks. |
 

@@ -113,6 +113,10 @@ open-irregular:
 open-waterline:
     blender models/waterline.blend
 
+# Derive reference drag and rope tables from the published analogues.
+laboratory:
+    python -m barrier.laboratory
+
 # Fetch public documents, original diagrams and photographs into an ignored directory.
 references:
     python scripts/fetch_references.py

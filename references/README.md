@@ -2,6 +2,8 @@
 
 Public source material for the Half Moon Bay sargassum barrier. Photographs, filings, supplier sheets and project documents carry no stated reuse terms, so the repository records where each one lives and how to verify it. The files themselves stay outside version control.
 
+The [CONABIO satellite metadata](arrecifesam-v4-metadata.pdf), [echo survey metadata](echo-soundings-metadata.pdf) and [Robert Schulze's boom study](boom-response-schulze.pdf) are included directly. The last is a [US Minerals Management Service report](https://www.bsee.gov/sites/bsee.gov/files/osrr-oil-spill-response-research/330aa.pdf) with explicit redistribution permission. See also the [laboratory measurements](../data/laboratory/README.md).
+
 ## Restore the files
 
 ```sh
