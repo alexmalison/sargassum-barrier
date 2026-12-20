@@ -1,0 +1,48 @@
+{
+  "description": "One-factor and combined paths from Case 1 for locating where simulated peaks first reach adjustable reference levels. Reference levels are hypothetical comparison values, not capacities, working limits or failure criteria.",
+  "base": {"height_m": 2.0, "period_s": 5.0, "current_mps": 1.5, "wind_mps": 15.0, "blocked_fraction": 0.2},
+  "references": {
+    "anchor": {
+      "metric": "anchor_N",
+      "level_N": 58839.9,
+      "scan_levels_N": [20000, 30000, 40000, 50000, 70000, 90000],
+      "label": "6 metric tons-force applied to the anchor-end resultant",
+      "status": "Owner's estimate relayed through an earlier assistant's unverified spreadsheet summary. No load direction, test record, working or ultimate definition, or unit convention. Used here only as a hypothetical level."
+    },
+    "axial": {
+      "metric": "axial_N",
+      "level_N": 156906.4,
+      "scan_levels_N": [60000, 78453.2, 100000, 120000],
+      "label": "16 metric tons-force, catalogue breaking strength of both longitudinal ropes together",
+      "status": "Okean-Net SP_01.1 sheet: 16 Tn total, 8 Tn per rope. Compared only with the model's combined net axial force. The model gives no split between the two ropes, and the real split need not be equal."
+    }
+  },
+  "refine_steps": 3,
+  "paths": {
+    "height_T5": {"title": "Wave height, 5 s period", "vary": "height_m", "values": [2.0, 2.5, 3.0, 3.5, 4.0, 4.5]},
+    "height_T8": {"title": "Wave height, 8 s period", "vary": "height_m", "set": {"period_s": 8.0}, "values": [2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]},
+    "period": {"title": "Wave period, 2 m height", "vary": "period_s", "values": [3.5, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0]},
+    "current": {"title": "Shoreward current", "vary": "current_mps", "values": [0.5, 1.0, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0]},
+    "reverse_current": {"title": "Seaward current alone, no waves or wind", "vary": "current_mps", "set": {"height_m": 0.0, "wind_mps": 0.0}, "values": [-0.25, -0.5, -0.75, -1.0, -1.5, -2.0]},
+    "opposing_current": {"title": "Seaward current under Case 1 waves and wind", "vary": "current_mps", "values": [0.0, -0.25, -0.5, -0.75, -1.0, -1.5, -2.0]},
+    "wind": {"title": "Shoreward wind", "vary": "wind_mps", "values": [15.0, 20.0, 25.0, 30.0, 35.0, 40.0]},
+    "blockage": {"title": "Blocked fraction of draft", "vary": "blocked_fraction", "values": [0.2, 0.4, 0.6, 0.8, 1.0]},
+    "combined": {"title": "Height, current and wind scaled together, period by the square root", "vary": "scale", "values": [1.0, 1.15, 1.3, 1.45, 1.6, 1.8]},
+    "combined_blocked": {"title": "Combined scaling with blocked fraction 0.6", "vary": "scale", "set": {"blocked_fraction": 0.6}, "values": [0.6, 0.7, 0.8, 0.9, 1.0, 1.2]}
+  },
+  "numerics_check": {
+    "brackets": [
+      {"path": "height_T5", "reference": "anchor"},
+      {"path": "height_T8", "reference": "anchor"},
+      {"path": "current", "reference": "anchor"},
+      {"path": "reverse_current", "reference": "anchor"},
+      {"path": "opposing_current", "reference": "anchor"},
+      {"path": "combined", "reference": "anchor"},
+      {"path": "combined_blocked", "reference": "anchor"}
+    ],
+    "runs": {
+      "half_steps": {"substeps": 20, "max_line_step": 0.00013},
+      "longer_settling": {"warmup": 120}
+    }
+  }
+}

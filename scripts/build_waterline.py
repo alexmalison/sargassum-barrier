@@ -14,13 +14,23 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_blender as art  # noqa: E402
-from custom_waterline import custom_input, display_name, peak_frame, validate_custom  # noqa: E402
+from custom_waterline import (  # noqa: E402
+    central_levels,
+    clearance_frame,
+    custom_input,
+    display_name,
+    free_heave,
+    peak_frame,
+    validate_connections,
+    validate_custom,
+    vulnerable_sample,
+)
 
 CUSTOM = custom_input()
 ROOT = art.ROOT
 IRREGULAR = CUSTOM is None and os.environ.get("BARRIER_WAVES", "case1") == "irregular"
 SOURCE = "data/derived/irregular/replay.json" if IRREGULAR else "data/derived/sim/case1.json"
-DEFAULT_HERO = 48
+DEFAULT_HERO = 90
 node, connect, mesh, attach, rgb = art.node, art.connect, art.mesh, art.attach, art.rgb
 
 
@@ -71,7 +81,7 @@ def bind(o, arm, xs):
     o.modifiers.new("Linear interpolation", "ARMATURE").object = arm
 
 
-def turned(c, arm, name, offset, profile, m, sides=24):
+def turned(c, arm, name, profile, m, sides=24):
     pts = []
     faces = []
     xs = []
@@ -80,7 +90,7 @@ def turned(c, arm, name, offset, profile, m, sides=24):
             start = len(pts)
             for i in range(sides):
                 a = i * tau / sides
-                pts.append((x + r * cos(a), offset + r * sin(a), z))
+                pts.append((x + r * cos(a), r * sin(a), z))
                 xs.append(x)
                 if j:
                     a0 = start + i
@@ -106,39 +116,49 @@ def boom(c, arm):
         for j in range(21):
             angle = (j - 10) * pi / 20
             profile.append((z + h * sin(angle), r * max(cos(angle), 0) ** 0.70))
-        turned(c, arm, name, -0.138, profile, m, 32)
+        turned(c, arm, name, profile, m, 32)
         turned(
             c,
             arm,
             name + " • seam",
-            -0.138,
             [(z - 0.002, r - 0.001), (z, r + 0.001), (z + 0.002, r - 0.001)],
             m,
             32,
         )
-    turned(c, arm, "Supports", -0.138, [(-0.967, 0.02), (0.462, 0.02)], orange)
+    turned(c, arm, "Supports", [(-1.0, 0.02), (0.5, 0.02)], orange)
     turned(
         c,
         arm,
         "Collar",
-        -0.138,
         [(0.205, 0.032), (0.207, 0.037), (0.21, 0.036), (0.213, 0.022)],
         orange,
     )
-    turned(c, arm, "Caps", -0.138, [(0.436, 0.022), (0.477, 0.022), (0.48, 0.019), (0.481, 0)], cap)
+    turned(
+        c,
+        arm,
+        "Caps",
+        [(0.448, 0.019), (0.451, 0.024), (0.497, 0.024), (0.50, 0.022), (0.50, 0)],
+        cap,
+    )
+    turned(
+        c,
+        arm,
+        "Feet",
+        [(-1, 0), (-1, 0.022), (-0.997, 0.024), (-0.943, 0.024), (-0.940, 0.019)],
+        black,
+    )
     for z in [-0.74, -0.48, -0.23, 0.286, 0.42]:
         turned(
             c,
             arm,
             f"Band {z:+.2f}",
-            -0.138,
             [(z - 0.005, 0.019), (z - 0.004, 0.022), (z + 0.004, 0.022), (z + 0.005, 0.019)],
             black,
             16,
         )
     for name, z, r, m in [
         ("Upper cable", 0.49, 0.01, cable),
-        ("Lower cable", -0.955, 0.01, cable),
+        ("Lower cable", -0.96, 0.01, cable),
         ("Leadline", -0.984, 0.016, black),
     ]:
         pts = []
@@ -172,17 +192,6 @@ def boom(c, arm):
     bpy.ops.object.convert(target="MESH")
     lace.select_set(False)
     bind(lace, arm, [round(v.co.x * 20) / 20 for v in lace.data.vertices])
-    for z in [0.47, -0.956]:
-        paths = [
-            [(x, -0.138, z - 0.018), (x, -0.138, z), (x, -0.009, z + 0.015), (x, 0.006, z + 0.015)]
-            for x in range(101)
-        ]
-        bar = art.curve(c, "Cross head", paths, orange, 0.015, 3)
-        bpy.context.view_layer.objects.active = bar
-        bar.select_set(True)
-        bpy.ops.object.convert(target="MESH")
-        bar.select_set(False)
-        bind(bar, arm, [round(v.co.x) for v in bar.data.vertices])
     pts = []
     faces = []
     uv = []
@@ -190,8 +199,8 @@ def boom(c, arm):
         x = i / 10
         for j in range(16):
             f = j / 15
-            z = -0.97 + f * 1.46
-            y = 0.066 * sin(pi * f) * sin(pi * (x % 1)) + 0.005 * cos(5 * x) * sin(tau * f)
+            z = -0.96 + f * 1.45
+            y = sin(pi * (x % 1)) * (0.066 * sin(pi * f) + 0.005 * cos(5 * x) * sin(tau * f))
             pts.append((x, y, z))
             uv.append((x, z))
             if i and j:
@@ -267,7 +276,11 @@ def ocean(c, replay, center):
     if CUSTOM:
         trace = [row["boom"][len(row["boom"]) // 2][1] for row in replay["frames"]]
         first, last = min(trace) - 9, max(trace) + 28
-    xx, yy = np.meshgrid(np.linspace(x - 15, x + 23, nx), np.linspace(first, last, ny))
+    left, right = x - 15, x + 23
+    if CUSTOM and free_heave(replay):
+        # Regular wave elevation is independent of x.
+        left, right, nx = -20, 120, 29
+    xx, yy = np.meshgrid(np.linspace(left, right, nx), np.linspace(first, last, ny))
     coords = np.column_stack([xx.ravel(), yy.ravel(), np.zeros(nx * ny)]).astype("f")
     faces = [(i, i + 1, i + nx + 1, i + nx) for i in range(nx * (ny - 1)) if i % nx != nx - 1]
     data = mesh("Surface grid", coords.tolist(), faces)
@@ -287,6 +300,8 @@ def ocean(c, replay, center):
     bump = node(m, "Bump", Height=ripples.outputs[0], Strength=0.4, Distance=0.038)
     if CUSTOM:
         bump.inputs["Strength"].default_value *= min(1, abs(replay["wind_mps"]) / 15)
+        if free_heave(replay):
+            bump.inputs["Strength"].default_value *= 0.23
     connect(m, bump.outputs[0], glass.inputs["Normal"])
     connect(m, glass.outputs[0], m.node_tree.nodes.get("Material Output").inputs["Surface"])
     name = "Water • directional spectrum" if IRREGULAR else "Water • incident wave + wind ripples"
@@ -454,21 +469,182 @@ def drift(c, replay, elevation):
                 o.keyframe_insert(data_path="location", frame=frame)
 
 
+def buoy_parts(spec):
+    """Lathe the two ring floats and fittings in the lower eye's coordinate system."""
+    center = spec["eye_below_center_m"]
+    upper = center + spec["eye_above_center_m"]
+    radius = spec["float_diameter_m"] / 2
+    height = spec["float_height_m"]
+    steel = fabric("Marine hardware • satin", "9fadb0", 0.29)
+    steel.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.82
+    red = fabric("Marker • signal red", "ee2709", 0.24)
+    orange = fabric("Marker • flame", "ff5106", 0.21)
+    ivory = fabric("Marker • porcelain", "eff4ea", 0.27)
+    parts = {}
+
+    def revolve(name, profile, finish, axis="z", level=0):
+        points, faces = [], []
+        n = 64
+        for j, (r, z) in enumerate(profile):
+            for i in range(n):
+                a = i * tau / n
+                u, v = r * cos(a), r * sin(a)
+                if axis == "y":
+                    points.append((u, -z, level + v))
+                elif axis == "x":
+                    points.append((z, u, level + v))
+                else:
+                    points.append((u, v, z))
+                k = j * n
+                after = (i + 1) % n
+                following = ((j + 1) % len(profile)) * n
+                faces.append((k + i, k + after, following + after, following + i))
+        data = mesh(name, points, faces)
+        data.polygons.foreach_set("use_smooth", [True] * len(faces))
+        data.materials.append(finish)
+        parts[name] = data
+
+    angles = [tau * i / 32 for i in range(32)]
+    for label, pin, level in [("eye", "lower pin", 0), ("upper eye", "upper pin", upper)]:
+        revolve(
+            label, [(0.032 + 0.008 * cos(a), 0.008 * sin(a)) for a in angles], steel, "y", level
+        )
+        # A transverse pin seats the line end at the centre of the eye.
+        revolve(
+            pin,
+            [
+                (0.001, -0.043),
+                (0.014, -0.043),
+                (0.015, -0.041),
+                (0.015, -0.036),
+                (0.012, -0.035),
+                (0.012, 0.035),
+                (0.015, 0.036),
+                (0.015, 0.041),
+                (0.014, 0.043),
+                (0.001, 0.043),
+            ],
+            steel,
+            "x",
+            level,
+        )
+    revolve(
+        "stem",
+        [
+            (0.018, 0.026),
+            (0.032, 0.042),
+            (0.032, upper - 0.042),
+            (0.018, upper - 0.026),
+            (0.001, upper - 0.026),
+            (0.001, 0.026),
+        ],
+        red,
+    )
+    revolve(
+        "cap",
+        [
+            (0.037, upper - 0.044),
+            (0.037, upper - 0.034),
+            (0.030, upper - 0.024),
+            (0.019, upper - 0.023),
+            (0.016, upper - 0.044),
+        ],
+        ivory,
+    )
+    for z, name in [(center - height - 0.012, "base"), (center + height + 0.012, "nut")]:
+        revolve(
+            name,
+            [
+                (0.034, z - 0.012),
+                (0.057, z - 0.010),
+                (0.058, z + 0.009),
+                (0.052, z + 0.012),
+                (0.031, z + 0.012),
+            ],
+            orange,
+        )
+    for name, h, finish in [
+        ("lower ring", center - height / 2 - 0.002, red),
+        ("upper ring", center + height / 2 + 0.002, orange),
+    ]:
+        profile = [(0.033, h - height * 0.42), (0.039, h - height * 0.48)]
+        for i in range(-16, 17):
+            a = pi * i / 32
+            profile.append((0.045 + (radius - 0.045) * cos(a), h + height / 2 * sin(a)))
+        profile.extend([(0.039, h + height * 0.48), (0.033, h + height * 0.42)])
+        revolve(name, profile, finish)
+        revolve(
+            name + " seam",
+            [
+                (radius - 0.001, h - 0.003),
+                (radius + 0.001, h - 0.0015),
+                (radius + 0.001, h + 0.0015),
+                (radius - 0.001, h + 0.003),
+            ],
+            finish,
+        )
+    return parts
+
+
+def connection(c, parts, samples, finish, radius):
+    name = samples[0]["id"]
+    eye = attach(c, f"{name} • eye", parts["eye"])
+    for part, data in parts.items():
+        if part != "eye":
+            attach(c, f"{name} • {part}", data).parent = eye
+    for frame, line in enumerate(samples, 1):
+        eye.location = line["nodes"][-1]
+        eye.keyframe_insert(data_path="location", frame=frame)
+    for branch in ("bridle_upper", "bridle_lower"):
+        line_curve(c, name, branch, finish, radius, samples, lambda row: row[branch])
+
+
+def line_curve(c, name, part, finish, radius, samples, path):
+    o = art.curve(c, f"{name} • {part}", [path(samples[0])], finish, radius)
+    points = o.data.splines[0].points
+    for frame, row in enumerate(samples, 1):
+        for point, p in zip(points, path(row), strict=True):
+            point.co = (*p, 1)
+            point.keyframe_insert(data_path="co", frame=frame)
+        if part.startswith("bridle_"):
+            o["tension_N"] = float(row[part + "_N"])
+            o.keyframe_insert(data_path='["tension_N"]', frame=frame)
+
+
 def moorings(c, replay):
     spec = replay["assumptions"]
-    for part, col in (("rope", "af9567"), ("chain", "393637")):
-        finish = fabric(part, col, 0.63)
-        radius = spec[part]["diameter_m"] / 2
-        for i, base in enumerate(replay["frames"][0]["lines"]):
-            cut = base["chain_end"]
-            section = slice(0, cut + 1) if part == "chain" else slice(cut, None)
-            o = art.curve(c, f"{base['id']} • {part}", [base["nodes"][section]], finish, radius)
-            points = o.data.splines[0].points
-            for frame, row in enumerate(replay["frames"], 1):
-                segment = row["lines"][i]["nodes"][section]
-                for point, p in zip(points, segment, strict=True):
-                    point.co = (*p, 1)
-                    point.keyframe_insert(data_path="co", frame=frame)
+    rope = fabric("rope", "af9567", 0.63)
+    chain = fabric("chain", "393637", 0.63)
+    with_buoys = "bridle" in spec
+    if with_buoys:
+        parts = buoy_parts(spec["bridle"])
+        finish = fabric("Bridle • braided orange", "fe711b", 0.54)
+    for samples in zip(*(frame["lines"] for frame in replay["frames"]), strict=True):
+        name = samples[0]["id"]
+        if any(row["id"] != name for row in samples):
+            raise ValueError("Mooring order changed during simulation")
+        line_curve(
+            c,
+            name,
+            "chain",
+            chain,
+            spec["chain"]["diameter_m"] / 2,
+            samples,
+            lambda row: row["nodes"][: row["chain_end"] + 1],
+        )
+        line_curve(
+            c,
+            name,
+            "rope",
+            rope,
+            spec["rope"]["diameter_m"] / 2,
+            samples,
+            lambda row: row["nodes"][row["chain_end"] :],
+        )
+        if with_buoys:
+            connection(c, parts, samples, finish, spec["bridle"]["diameter_m"] / 2)
+        elif not CUSTOM or any("buoy_center" in row for row in samples):
+            raise ValueError("Rebuild this simulation with the bridle assumptions")
 
 
 def shot(scene, c, replay):
@@ -498,17 +674,74 @@ def shot(scene, c, replay):
     camera.dof.aperture_fstop = 5.6
     view = attach(c, camera.name, camera)
     scene.camera = view
-    offset = Vector((-3.95, -3.65, 2.85))
+    offset = Vector((-3.45, -1.77, 4.10))
     view.rotation_euler = (-offset).to_track_quat("-Z", "Y").to_euler()
-    camera.dof.focus_distance = offset.length - 0.55
+    camera.dof.focus_distance = offset.length
     target = np.asarray([row["boom"][len(row["boom"]) // 2] for row in replay["frames"]])
     center = target.mean(axis=0)
     for i, position in enumerate(target, 1):
-        focus = center + (position - center) * (0.75, 0.52, 0.74)
-        if CUSTOM:
-            focus = position + np.clip(focus - position, -0.45, 0.45)
+        lag = (center - position) * (0.25, 0.48, 0.26)
+        focus = position + 0.27 * np.tanh(lag / 0.27)
         view.location = Vector(focus) + offset
         view.keyframe_insert(data_path="location", frame=i)
+
+
+def heave_view(scene, c, replay):
+    scene.camera.name = "Centre post • 50 m"
+    center_frame = clearance_frame(replay)
+    scene["min_central_clearance_frame"] = center_frame
+    scene.timeline_markers.new("Minimum central clearance", frame=center_frame)
+    hero, station = vulnerable_sample(replay)
+    x = replay["frames"][0]["boom"][station][0]
+    scene["min_clearance_frame"] = hero
+    scene["min_reach_clearance_m"] = replay["frames"][hero - 1]["min_freeboard_m"]
+    scene["min_central_clearance_m"] = central_levels(replay, replay["frames"][center_frame - 1])[2]
+    scene["inspection_station_m"] = x
+    scene.timeline_markers.new(f"Minimum clearance • {x:g} m", frame=hero)
+    camera = bpy.data.cameras.new("Immersion • inspection")
+    camera.lens = 46
+    view = attach(c, f"Free heave • {x:g} m", camera)
+    scene.camera = view
+    # Give direct underwater rays an ocean backdrop beyond the finite grid.
+    world = scene.world
+    bg = world.node_tree.nodes["Background"]
+    sky = bg.inputs["Color"].links[0].from_socket
+    ray = node(world, "LightPath").outputs["Is Camera Ray"]
+    tint = node(world, "MixRGB", Fac=ray, Color1=sky, Color2=rgb("0ecfd1"))
+    connect(world, tint.outputs[0], bg.inputs["Color"])
+    offset = Vector((-2.9, -2.65, -0.17))
+    view.rotation_euler = (Vector((0, 0, 0.24)) - offset).to_track_quat("-Z", "Y").to_euler()
+    guide = art.material("Datum • cyan", "86faff", flat=True)
+    guide.node_tree.nodes["Emission"].inputs["Strength"].default_value = 2.2
+    overlay = art.collection(scene, "Measurement • hide for clean view")
+    span = art.curve(
+        overlay, "Top edge to incident surface", [[(0, 0, 0), (0, 0, 1)]] * 3, guide, 0.0055
+    )
+    span.visible_shadow = span.visible_glossy = span.visible_transmission = span.visible_diffuse = (
+        False
+    )
+    for i, row in enumerate(replay["frames"], 1):
+        post = Vector(row["boom"][station])
+        view.location = post + offset
+        top = post + Vector((0, 0, replay["assumptions"]["freeboard_m"]))
+        surface = Vector((post.x, post.y, row["incident_z_m"][station]))
+        tick = Vector((0.065, 0, 0))
+        lines = ((top, surface), (top - tick, top + tick), (surface - tick, surface + tick))
+        for spline, ends in zip(span.data.splines, lines, strict=True):
+            for point, p in zip(spline.points, ends, strict=True):
+                point.co = (*p, 1)
+                point.keyframe_insert(data_path="co", frame=i)
+        scene["inspection_clearance_m"] = float(top.z - surface.z)
+        scene.keyframe_insert(data_path='["inspection_clearance_m"]', frame=i)
+        view.keyframe_insert(data_path="location", frame=i)
+        for key, value in zip(
+            ("central_top_z_m", "central_incident_z_m", "central_clearance_m"),
+            central_levels(replay, row),
+            strict=True,
+        ):
+            scene[key] = float(value)
+            scene.keyframe_insert(data_path=f'["{key}"]', frame=i)
+    return hero
 
 
 def build(replay):
@@ -533,11 +766,15 @@ def build(replay):
     boom(art.collection(scene, "Okean-Net 18/150"), arm)
     center = np.mean([f["boom"][len(f["boom"]) // 2][:2] for f in replay["frames"]], axis=0)
     height = ocean(art.collection(scene, "Sea"), replay, center)
-    if not CUSTOM or replay["blocked_fraction"] > 0:
+    if not CUSTOM or (replay["blocked_fraction"] > 0 and not free_heave(replay)):
         drift(art.collection(scene, "Rafts • illustrative"), replay, height)
     moorings(art.collection(scene, "MoorDyn • six legs"), replay)
-    shot(scene, art.collection(scene, "Camera"), replay)
+    cameras = art.collection(scene, "Camera")
+    shot(scene, cameras, replay)
     hero = peak_frame(replay) if CUSTOM or IRREGULAR else DEFAULT_HERO
+    if CUSTOM and free_heave(replay):
+        hero = heave_view(scene, cameras, replay)
+        scene.name = f"Free heave • {display_name(replay)} • sensitivity"
     scene.frame_set(hero)
     return scene
 
@@ -553,7 +790,7 @@ def workspace(scene, replay):
         }
         for key in ("current_mps", "wind_mps", "blocked_fraction"):
             scene[key] = float(replay[key])
-        scene["peak_frame"] = scene.frame_current
+        scene["peak_frame"] = peak_frame(replay)
         scene["case"] = display_name(replay)
     else:
         scene["wave"] = {key: value for key, value in replay["wave"].items() if key != "components"}
@@ -570,12 +807,15 @@ def workspace(scene, replay):
     if CUSTOM:
         title = f"CUSTOM    /    {display_name(replay)}"
         label = "custom regular wave"
+        if free_heave(replay):
+            title = scene.name
+            label = "free-heave sensitivity"
+            scene["replay"] = label
     info.write(f"""HALF MOON BAY    /    AKUMAL     •     {title}
 
 Play frames 1–{scene.frame_end - 1} at {scene.render.fps} fps. Frame {scene.frame_end} is the inclusive endpoint at {replay["frames"][-1]["t_s"]:g} s.
 F12 renders the current frame in Cycles. Use solid shading for navigation.
-The camera follows part of the central fairlead movement. The solid viewport
-shows an opaque surface. Use Rendered shading to inspect the skirt through it.
+The solid viewport shows an opaque surface. Use Rendered shading to inspect the skirt through it.
 
 This is an uncalibrated 100 m interior reach of the main alignment.
 +X follows the reach. +Y points shoreward. +Z points up in metres.
@@ -586,12 +826,12 @@ Motion uses the sampled {label} replay. Positions at the simulated stations driv
 the screen by linear interpolation. The six leg centrelines follow MoorDyn
 node samples, with smooth cylinders representing rope and chain. The incident
 wave is the {water} evaluated in space and time. The local
-screen stays upright, with the catalogue 0.5 m freeboard and 1 m draft
-relative to each support, nominal 18 mm mesh and 20 mm tension ropes.
+screen extends 0.5 m above and 1 m below each upright support reference,
+with nominal 18 mm mesh and 20 mm tension ropes.
 
 This illustration of simulated motion cannot establish field safety.
 The short wind ripples, sargassum mats, fitting shapes and seabed appearance
-are visual details. Rafts follow nearby water heights with illustrative drift.
+are visual details. Any rafts shown follow nearby water heights.
 The model does not resolve turbulence, retention or individual plant forces.
 No field GPS point is assigned to a simulated mooring.
 
@@ -599,6 +839,19 @@ Screen reference • Okeanis SP_01.1/PR_368.01 (17 July 2020)
 Reach depth • Cerdeira-Estrada et al. (2022), CONABIO ArrecifeSAM
 Alignment • Google My Maps GPS, April 2026
 """)
+    if "bridle" in replay["assumptions"]:
+        info.write("""
+Each leg has its own buoy with two separate pinned eyes. The upper bridle
+joins the post head to the eye above the floats. The lower bridle joins
+the post foot to the eye below the floats, where the long rope starts.
+O3 and I1 share a net post and have separate buoys. Select a bridle for its sampled tension
+in newtons. Rigid upright stems and collar details illustrate the hand sketch.
+The replay gives eye positions and straight branch centrelines, with no tilt
+or local rope sag. The model does not resolve individual fitting clearances.
+Hide the Sea collection to inspect the submerged fittings.
+""")
+    else:
+        info.write("Legacy custom replay. No separate buoy or bridle paths were recorded.\n")
     if IRREGULAR:
         info.write(f"""
 Directionally spread SWAN D    /    Seed {scene["seed"]}
@@ -608,16 +861,43 @@ The surface uses a temporal SVD of {scene["component_count"]} directional compon
 Wind ripples perturb the shading only. Peak fairlead tension occurs at frame {scene.frame_current}.
 """)
     if CUSTOM:
-        sample = replay["frames"][scene.frame_current - 1]
+        sample = replay["frames"][scene["peak_frame"] - 1]
         peak = max(sample["lines"], key=lambda line: line["tension_N"])
         info.write(f"""
 Wave height {2 * scene["wave"]["amplitude_m"]:g} m    /    Period {tau / scene["wave"]["omega_rad_s"]:g} s
 Current {scene["current_mps"]:g} m/s    /    Wind {scene["wind_mps"]:g} m/s    /    Blockage {scene["blocked_fraction"]:.1%}
 Peak sampled fairlead tension at {peak["id"]} reaches {peak["tension_N"] / 1000:.3f} kN
-at frame {scene.frame_current} ({sample["t_s"]:g} s).
+at frame {scene["peak_frame"]} ({sample["t_s"]:g} s).
 The regular surface follows the simulation. Wind ripples affect shading only.
-The amount of visible sargassum is schematic. Clean runs omit the rafts.
 """)
+        if free_heave(replay):
+            lowest = replay["frames"][scene.frame_current - 1]
+            row = replay["frames"][scene["min_central_clearance_frame"] - 1]
+            top, level, clearance = central_levels(replay, row)
+            central_summary = (
+                "The top edge at O3 stayed above the water in all sampled frames."
+                if clearance > 0
+                else "The top edge at O3 reached the water in this replay."
+            )
+            info.write(f"""
+FREE HEAVE    /    SENSITIVITY ONLY
+The post heights are solved independently of the incident water level.
+The active underwater camera follows the {scene["inspection_station_m"]:g} m station.
+The cyan measurement spans the cable crown and the incident water level.
+Hide the Measurement collection to remove this guide. The animated scene
+property inspection_clearance_m gives their signed difference from rounded data.
+The lowest sampled reach clearance is {lowest["min_freeboard_m"]:+.5f} m on
+frame {scene.frame_current} at {lowest["t_s"]:g} s. The alternate Centre post
+camera follows the 50 m station. Its lowest top-edge clearance from rounded data
+is {clearance:+.4f} m on frame {scene["min_central_clearance_frame"]} at {row["t_s"]:g} s.
+{central_summary}
+Top edge {top:+.3f} m    /    Incident water {level:+.4f} m
+Scene properties track these central values. Negative clearance means immersion.
+Post buoyancy, inertia and damping are estimates. The 0.5 m upper section
+does not guarantee 0.5 m of exposed net. Rafts are omitted for visibility.
+""")
+        else:
+            info.write("The amount of visible sargassum is schematic. Clean runs omit the rafts.\n")
     for screen in bpy.data.screens:
         for area in screen.areas:
             for space in area.spaces:
@@ -665,6 +945,7 @@ def main():
         validate_custom(replay)
     elif replay["case"] != expected:
         raise ValueError(f"Expected the {expected} replay")
+    validate_connections(replay)
     scene = build(replay)
     workspace(scene, replay)
     if CUSTOM:
@@ -684,7 +965,7 @@ def main():
     )
     if IRREGULAR:
         scene.render.filepath = "//waterline.png"
-    preview = os.environ.get("BARRIER_PREVIEW") if CUSTOM or IRREGULAR else None
+    preview = os.environ.get("BARRIER_PREVIEW")
     if preview == "1":
         scene.render.resolution_percentage = 45 if CUSTOM else 60
         scene.cycles.samples = 8 if CUSTOM else 14

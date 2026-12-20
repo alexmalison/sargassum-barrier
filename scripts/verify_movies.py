@@ -1,4 +1,4 @@
-"""Decode both films and check duration, cadence and the synchronized solver timeline."""
+"""Decode all films and check duration, cadence and the synchronized solver timelines."""
 
 import json
 import subprocess
@@ -6,13 +6,23 @@ from fractions import Fraction
 from pathlib import Path
 
 from barrier.film import IRREGULAR, REPORT, timeline
-from barrier.simulate import DESTINATION
+from barrier.movie import COUNT, Film
+from barrier.simulate import DESTINATION, FPS
 
 
-def check(path: Path, source: Path):
-    data = timeline(json.loads(source.read_text()))
-    fps = data["fps"]
-    samples = len(data["samples"])
+def check(path: Path, source: Path | None = None, *, cutaway: bool = False):
+    if source is not None:
+        run = json.loads(source.read_text())
+        data = timeline(run)
+        fps = data["fps"]
+        samples = len(data["samples"])
+        if cutaway:
+            samples = round(run["assumptions"]["period_s"] * fps)
+            if run["case"] != "case1" or len(data["samples"]) != 2 * samples:
+                raise ValueError("Expected two regular periods for the cutaway")
+    else:
+        Film.read()
+        fps, samples = FPS, COUNT
     streams = json.loads(
         subprocess.check_output(
             [
@@ -32,6 +42,8 @@ def check(path: Path, source: Path):
     [stream] = streams
     if (
         stream["codec_name"] != "h264"
+        or (source is None and (stream["width"], stream["height"]) != (1920, 1080))
+        or (cutaway and (stream["width"], stream["height"]) != (1280, 720))
         or stream["pix_fmt"] != "yuv420p"
         or Fraction(stream["avg_frame_rate"]) != fps
         or int(stream["nb_frames"]) != samples
@@ -54,4 +66,6 @@ def check(path: Path, source: Path):
 
 if __name__ == "__main__":
     check(REPORT.with_suffix(".mp4"), DESTINATION / "case1.json")
+    check(REPORT.with_name("rigging.mp4"), DESTINATION / "case1.json", cutaway=True)
     check(REPORT.with_name("irregular.mp4"), IRREGULAR)
+    check(REPORT.with_name("barrier.mp4"))

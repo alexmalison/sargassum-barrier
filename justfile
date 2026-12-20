@@ -36,6 +36,44 @@ irregular jobs="1":
     OPENBLAS_NUM_THREADS=1 python -m barrier.irregular --jobs {{ quote(jobs) }}
     just replay
 
+# Track six mooring ropes, anchors, bridle branches and the screen for 30 minutes per seed.
+longrun jobs="1":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.longrun --jobs {{ quote(jobs) }}
+    just loads
+
+# Reproduce and verify solver motion around each full-record peak.
+peaks jobs="1":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.peaks --jobs {{ quote(jobs) }}
+    just replay
+
+# Rebuild the load histories from archived numerical traces.
+loads:
+    python -m barrier.loads
+
+# Compare vertical screen motion with the surface-following baseline.
+freeboard jobs="1":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.freeboard --jobs {{ quote(jobs) }}
+    just replay
+    just clearance
+
+# Rebuild the freeboard viewer with no new simulations.
+clearance:
+    python -m barrier.clearance
+
+# Find conditional load crossings, reusing archived evaluations for unchanged inputs.
+limits jobs="1":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.limits --jobs {{ quote(jobs) }}
+    just screening
+
+# Inspect the tested load crossings and change the comparison level offline.
+screening:
+    python -m barrier.screening
+
+# Reproduce paired 3D motion immediately before and after each reference crossing.
+crossings jobs="1":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.crossings --jobs {{ quote(jobs) }}
+    just screening
+
 # Rebuild the interactive cross-section from the transect and archived runs.
 waves:
     python -m barrier.waves
@@ -49,7 +87,7 @@ validate jobs="1":
     python -m barrier.validation --jobs {{ quote(jobs) }}
 
 # Rebuild the survey, weather and simulation reports without rendering.
-build: export map weather simulate replay waves
+build: export map weather simulate replay waves loads clearance screening film
 
 # Prepare metric coordinates and a texture for Blender.
 scene:
@@ -68,8 +106,15 @@ waterline: scene
     blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_waterline.py
     blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
 
-# Build and verify a fresh Blender file for one custom regular scenario.
+# Bake the heave sensitivity case and the top-to-water measurement at 13 m.
+heave-blender: scene
+    just _bake data/derived/freeboard/case1.json free-heave
+
+# Build and verify a fresh Blender file for one custom scenario.
 custom-waterline source: scene
+    just _bake {{ quote(source) }} ""
+
+_bake source name:
     #!/usr/bin/env bash
     set -euo pipefail
     log="$(mktemp)"
@@ -78,6 +123,10 @@ custom-waterline source: scene
     model="$(sed -n 's/^CUSTOM_WATERLINE=//p' "$log")"
     test -s "$model"
     blender -b "$model" --python-exit-code 1 --python scripts/check_waterline.py -- {{ quote(source) }}
+    if [[ -n {{ quote(name) }} ]]; then
+      cp "$model" "models/{{ name }}.blend"
+      cp "$(dirname "$model")/waterline.png" "reports/{{ name }}.png"
+    fi
     echo "$model"
 
 # Bake the irregular-wave excerpt with its directional water surface.
@@ -92,6 +141,7 @@ verify-blender: scene
     blender -b models/half-moon-bay.blend --python-exit-code 1 --python scripts/check_blender.py
     blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
     BARRIER_WAVES=irregular blender -b models/irregular.blend --python-exit-code 1 --python scripts/check_waterline.py
+    blender -b models/free-heave.blend --python-exit-code 1 --python scripts/check_waterline.py -- data/derived/freeboard/case1.json
 
 # Render 240 frames of the saved animation and produce a portable H.264 movie.
 movie:
@@ -116,13 +166,29 @@ _encode folder name frames quality:
     mv build/{{ name }}.mp4 reports/{{ name }}.mp4
     just film
 
-# Decode both films and check sample counts and cadence.
+# Generate the map shot for the composite film at 24 fps.
+film-site: scene
+    blender -b models/half-moon-bay.blend -t 4 --python-exit-code 1 --python scripts/film_site.py
+
+# Show both buoy attachments over one simulated wave period with the water cut away.
+movie-cutaway: scene
+    blender -b --factory-startup -noaudio -t 2 --python-exit-code 1 --python scripts/render_cutaway.py
+    cp build/motion-cutaway/cutaway.mp4 reports/rigging.mp4
+
+# Combine bay, moving bridle diagram, synchronized waterline and load histories.
+combined: film-site
+    OPENBLAS_NUM_THREADS=1 python -m barrier.movie
+
+# Decode all films and check sample counts and cadence.
 verify-movies:
     python scripts/verify_movies.py
 
 # Refresh the synchronized trace for the matching rendered movie.
 film:
     python -m barrier.film
+
+open-heave:
+    blender models/free-heave.blend
 
 open-survey:
     blender models/half-moon-bay.blend

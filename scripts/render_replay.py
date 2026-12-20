@@ -14,7 +14,7 @@ out = Path("build/movie-irregular" if irregular else "build/movie").resolve()
 out.mkdir(parents=True, exist_ok=True)
 scene.render.filepath = str(out / "####")
 scene.render.resolution_percentage = int(os.getenv("RENDER_PERCENT", "60" if irregular else "70"))
-scene.cycles.samples = int(os.getenv("RENDER_SAMPLES", "10" if irregular else "12"))
+scene.cycles.samples = int(os.getenv("RENDER_SAMPLES", "14" if irregular else "16"))
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGB"
 scene.render.image_settings.color_depth = "8"

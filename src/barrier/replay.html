@@ -29,6 +29,10 @@ button:hover, select:hover {background: #1b4863}
 :focus-visible {outline: 2px solid var(--sun); outline-offset: 2px}
 svg {width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; flex: none}
 main {width: min(1340px, 95%); margin: auto; padding: clamp(16px, 2.7vw, 36px) 0 26px}
+main:has(.report-nav) {padding-top: 0}
+.report-nav {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; margin-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 550}
+.report-nav a {color: var(--sea); display: inline-flex; align-items: center; gap: 5px; min-height: 44px; text-decoration: none}
+.report-nav a:hover {text-decoration: underline; text-underline-offset: 3px}
 header, .toolbar, .legend, .timeline, .chart-heading, .conditions, .case {
   display: flex;
   align-items: center;
@@ -40,12 +44,32 @@ h1 {font-size: clamp(24px, 2.8vw, 36px); font-weight: 625; letter-spacing: -.035
 h1 span {font-weight: 355; color: var(--sea); margin-left: .27em}
 header p {color: var(--muted); font-size: 14px; margin-top: 6px}
 .case {font-size: 14px; gap: 9px; color: var(--muted)}
-.case select {width: clamp(155px, 22vw, 300px); color: var(--ink); font-weight: 590; min-height: 40px}
+.case select {width: clamp(225px, 22vw, 300px); color: var(--ink); font-weight: 590; min-height: 40px}
 .conditions {justify-content: space-between; flex-wrap: wrap; gap: 6px 15px; color: var(--muted); font-size: 14px; padding: 10px 0 14px; border-top: 1px solid var(--line)}
 .conditions b {color: var(--ink); font-weight: 600; white-space: nowrap; margin-left: 3px}
 #excerpt {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 0 0 10px; color: var(--muted); font-size: 13px}
 #excerpt[hidden] {display: none}
 #excerpt strong {color: var(--sea); font-weight: 600}
+#peak-comparison {display: flex; justify-content: space-around; flex-wrap: wrap; gap: 5px 14px; padding: 9px 12px; margin: 0 0 12px; background: var(--panel); font-size: 13px; color: var(--muted); border-radius: 7px}
+#peak-comparison[hidden] {display: none}
+#peak-comparison p {display: flex; gap: 10px; align-items: baseline}
+#peak-comparison b {font-weight: 590; color: var(--ink); white-space: nowrap}
+#crossing {display: grid; grid-template-columns: minmax(265px,.95fr) minmax(0,1.15fr); align-items: center; gap: 20px; margin-bottom: 14px; padding: 14px 18px; border-radius: 10px; background: var(--panel); font-size: 13px; color: var(--muted)}
+#crossing[hidden] {display: none}
+#crossing h2 {margin: 3px 0 4px; font-size: 16px; color: var(--ink)}
+#event-value {font-size: 23px; color: var(--sea); margin-right: 4px}
+#event-detail {margin-top: 2px; font-size: 12px}
+#event-caution {margin-top: 5px; color: var(--sun)}
+#event-jump {margin-top: 8px; padding: 0 10px; min-height: 32px; color: var(--sea); font-size: 13px}
+#event-jump svg {width: 15px}
+#event-chart {height: 97px; cursor: crosshair; touch-action: pan-y}
+#event-legend {display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; font-size: 12px}
+#event-legend b {font-weight: 540; color: var(--ink)}
+#event-level {color: var(--sun)}
+#event-level::before {content:""; display:inline-block; vertical-align:middle; border-top: 2px dashed currentColor; width: 16px; margin-right: 5px}
+#event-now {font-size: 12px; text-align: center}
+.paired .case select {width: clamp(263px, 25vw, 310px)}
+#viewer[aria-busy="true"] {opacity: .6; cursor: progress}
 #workspace {background: var(--bay); border-radius: 12px; overflow: hidden}
 .model {display: grid; grid-template-columns: minmax(0,1fr) clamp(255px, 26%, 332px)}
 .stage {position: relative; min-width: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at center, #093552, var(--bay) 76%)}
@@ -58,8 +82,10 @@ header p {color: var(--muted); font-size: 14px; margin-top: 6px}
 .group [aria-pressed="true"] {background: #215771; color: #fff}
 .group [aria-pressed="true"]::after {content: ""; position: absolute; bottom: 2px; border-bottom: 2px solid var(--sea); width: 18px}
 .group [aria-pressed] {position: relative}
+#rig {color: var(--sea)}
 .zoom button {padding: 0 10px}
 .viewport {position: relative; flex: 1 0 auto; aspect-ratio: 2.25; width: 100%; min-height: 245px}
+.rig .viewport {min-height: 330px}
 canvas {display: block; width: 100%; height: 100%}
 #scene {position: absolute; inset: 0; touch-action: none; cursor: grab}
 #scene:active {cursor: grabbing}
@@ -67,6 +93,8 @@ canvas {display: block; width: 100%; height: 100%}
 .legend span {display: inline-flex; align-items: center; gap: 6px}
 .legend svg {width: 26px}
 .legend .scale {margin-left: auto; gap: 7px}
+#rig-key {color: var(--muted); font-size: 13px; padding: 3px 14px 13px; text-align: center}
+#rig-key b {color: var(--ink); font-weight: 550}
 .ramp {display: inline-block; height: 6px; width: clamp(55px, 8vw, 104px); border-radius: 3px}
 .loads {display: flex; flex-direction: column; padding: 17px 16px 13px; background: var(--panel)}
 h2 {font-size: 17px; font-weight: 600; letter-spacing: -.01em}
@@ -95,11 +123,21 @@ h2 {font-size: 17px; font-weight: 600; letter-spacing: -.01em}
 #time {min-width: 0; flex: 1; height: 32px; accent-color: var(--sea)}
 #speed {font-size: 14px; padding: 0 7px}
 .chart-heading {margin: 20px 0 8px; flex-wrap: wrap; gap: 10px 22px}
-.traces {display: flex; gap: 18px; font-size: 14px}
+.forces {display: flex; gap: 8px}
+.traces {display: flex; gap: 18px; font-size: 14px; background: transparent; padding: 0; min-height: auto}
+.traces:disabled {background: transparent; cursor: default}
+.rigged .forces {order: 3; width: 100%}
+.rigged .traces {flex: 1; padding: 9px 10px; background: var(--panel); border: 1px solid var(--line)}
+.rigged .traces:hover {background: var(--control)}
+.rigged .traces[aria-pressed="true"] {background: #123e53; border-color: #62b9ca}
 .traces span {white-space: nowrap}
-.traces span::before {display: inline-block; content: ""; width: 20px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--sea)}
-.traces span:last-child::before {border-top: 2px dashed var(--sun)}
+.traces > span::before {display: inline-block; content: ""; width: 20px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--solid, var(--sea))}
+.traces > span:last-child::before {border-top: 2px dashed var(--dashed, var(--sun))}
+#branch-traces {--solid: #9bd1ff; --dashed: #f5a5ec}
 .traces b {font-weight: 600}
+@media (max-width: 929px) {
+  .traces .detail {display: none}
+}
 #line-peak {margin-left: auto; font-size: 14px}
 #chart {cursor: crosshair; height: 156px; touch-action: pan-y}
 .reach-stats {display: flex; justify-content: space-evenly; gap: 14px; margin-top: 10px; color: var(--muted); font-size: 13px}
@@ -127,7 +165,7 @@ details p {margin: 8px 0}
   main {width: 96%}
   .model {grid-template-columns: minmax(0, 1fr) 218px}
   .case {flex-direction: column; gap: 2px; align-items: flex-start}
-  .case select {width: 190px}
+  .case select {width: 218px}
   .conditions {font-size: 13px; gap: 6px 9px}
   .loads {padding: 12px 9px}
   .labels {margin-top: 6px; padding-bottom: 4px}
@@ -143,9 +181,18 @@ details p {margin: 8px 0}
   #line-peak {font-size: 13px; padding: 0 9px}
 }
 @media (max-width: 699px) {
+  #crossing {margin: 0 10px 10px; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 11px}
+  #event-chart {height: 78px}
+  #event-value {font-size: 21px}
+  #event-now {font-size: 11px}
+  #event-legend {font-size: 11px}
+  .paired .case select {width: auto}
+  .paired .reach-stats:has(#clearance:not([hidden])) {grid-template-columns: repeat(2, 1fr); row-gap: 10px}
   main {width: 100%; padding-top: 14px}
-  header, .conditions, #excerpt, .chart-heading, footer {margin-inline: 13px}
+  header, .report-nav, .conditions, #excerpt, .chart-heading, footer {margin-inline: 13px}
   #excerpt {justify-content: flex-start; font-size: 12px}
+  #peak-comparison {margin: 0 10px 9px; font-size: 12px; padding: 7px 9px}
+  #peak-comparison p {width: 100%; justify-content: space-between; align-items: center; gap: 5px}
   header {align-items: stretch; flex-direction: column; gap: 10px; margin-bottom: 10px}
   header p {font-size: 13px}
   .case {flex-direction: row; align-items: center; gap: 10px}
@@ -172,7 +219,12 @@ details p {margin: 8px 0}
   .clock {font-size: 13px}
   #speed {font-size: 13px; padding: 0 3px}
   .chart-heading {margin-top: 10px}
-  .traces {order: 3; width: 100%; gap: 17px}
+  .forces {order: 3; width: 100%}
+  .traces {gap: 17px}
+  .rigged .traces {flex-direction: column; align-items: flex-start; padding: 7px 8px; gap: 5px}
+  .rigged .traces span::before {width: 14px}
+  .rig .viewport {min-height: 275px}
+  #rig-key {font-size: 12px; padding: 0 8px 8px}
   #line-peak {font-size: 12px}
   #chart {height: 140px}
   .reach-stats {display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; font-size: 12px}
@@ -180,6 +232,7 @@ details p {margin: 8px 0}
   footer {font-size: 13px}
 }
 @media (max-width: 410px) {
+  .paired .case label {display: none}
   h1 {font-size: 21px}
   .legend {font-size: 11px; gap: 6px}
   .legend .scale {gap: 3px}
@@ -191,6 +244,9 @@ details p {margin: 8px 0}
   .traces {gap: 12px}
 }
 @media (max-width: 360px) {
+  .group button {padding-inline: 6px}
+  .toolbar {gap: 4px; padding-inline: 6px}
+  .rigged .traces {padding-inline: 5px}
   #stations button {font-size: 12px}
   .chart-heading {margin-inline: 9px}
   .traces, .reach-stats {font-size: 11px}
@@ -200,12 +256,13 @@ details p {margin: 8px 0}
 </head>
 <body>
 <main>
+  __SITE_NAV__
   <header>
     <div>
-      <h1>Half Moon Bay <span>Mooring replay</span></h1>
-      <p>Illustrative <span id="reach"></span> m reach of sargassum barrier. Assumed stations and uncalibrated loads.</p>
+      <h1>Half Moon Bay <span id="page-title">Mooring replay</span></h1>
+      <p>Illustrative <span id="reach"></span> m reach of sargassum barrier. <span id="page-note">Assumed stations and uncalibrated loads.</span></p>
     </div>
-    <label class="case">Scenario <select id="case"></select></label>
+    <div class="case"><label for="case">Scenario</label><select id="case" aria-label="Scenario">__SCENARIO_OPTIONS__</select></div>
   </header>
   <noscript>Enable JavaScript to view the simulation.</noscript>
   <p id="error" role="alert" hidden></p>
@@ -224,6 +281,25 @@ details p {margin: 8px 0}
       <span>Seed <span id="seed"></span></span>
       <span>Approximate surface shading</span>
     </div>
+    <div id="peak-comparison" role="group" aria-label="Peak mooring tensions at the upper end using full-run times" hidden>
+      <p>240 Hz run peak <b id="peak-integration"></b></p>
+      <p>24 Hz replay peak <b id="peak-sampled"></b></p>
+    </div>
+    <section id="crossing" aria-label="Full-rate reference comparison" hidden>
+      <div>
+        <p id="event-path"></p>
+        <h2><span id="event-value"></span> <span id="event-where"></span></h2>
+        <p id="event-result"></p>
+        <p id="event-detail"></p>
+        <p id="event-caution" hidden></p>
+        <button id="event-jump"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16h16M3 12l5-8 4 8 5-6M8 4v12"/></svg><span id="event-button"></span></button>
+      </div>
+      <div>
+        <div id="event-legend"><b id="event-trace"></b><span id="event-level"></span></div>
+        <canvas id="event-chart" aria-label="Full-rate history. Seek with the simulation time slider."></canvas>
+        <p id="event-now"></p>
+      </div>
+    </section>
     <section id="workspace" aria-label="Simulation replay">
       <div class="model">
         <div class="stage">
@@ -232,6 +308,7 @@ details p {margin: 8px 0}
               <button data-view="3d" aria-pressed="true">3D</button>
               <button data-view="plan" aria-pressed="false">Plan</button>
               <button data-view="profile" aria-pressed="false" title="Cross-section of the selected mooring">Profile</button>
+              <button data-view="rig" id="rig" aria-pressed="false" title="Inspect the selected buoy, upper and lower eyes and bridle" hidden>Buoy</button>
             </div>
             <small id="view-help">Drag to rotate</small>
             <div class="group zoom">
@@ -243,19 +320,20 @@ details p {margin: 8px 0}
           <div class="viewport">
             <canvas id="scene" tabindex="0" aria-label="Mooring geometry. Use arrow keys to rotate, plus or minus to zoom and Home to reset." aria-describedby="view-keys"></canvas>
           </div>
-          <div class="legend">
+          <div class="legend" id="legend">
             <span><svg viewBox="0 0 26 12"><path d="M1 6h24" stroke-width="3"/></svg>Rope <b class="length" id="rope"></b></span>
             <span><svg viewBox="0 0 26 12"><rect x="1" y="3" width="9" height="6" rx="3"/><rect x="16" y="3" width="9" height="6" rx="3"/><path d="M8 6h10"/></svg>Chain <b class="length" id="chain"></b></span>
-            <span class="scale">Boom tension &nbsp;0 <i class="ramp"></i><b id="max-label"></b></span>
+            <span class="scale"><span id="scale-end">Boom</span> tension &nbsp;0 <i class="ramp"></i><b id="max-label"></b></span>
           </div>
+          <p id="rig-key" hidden><b id="rig-station"></b> · The mooring rope joins the lower bridle at the lower eye.</p>
         </div>
         <div class="loads">
           <h2><span id="loads-title">Line tensions</span> <span class="unit">kN</span></h2>
-          <div class="labels load-grid" aria-hidden="true"><span>Line</span><span>Boom</span><span>Anchor</span></div>
+          <div class="labels load-grid" aria-hidden="true"><span>Line</span><span id="table-end">Boom</span><span>Anchor</span></div>
           <div id="stations" role="group" aria-label="Select a mooring"></div>
           <p class="station-guide">O = offshore &nbsp; I = inshore</p>
           <button id="case-peak" title="Jump to the highest sampled boom tension across all lines">
-            Case peak <span id="peak-case-value"></span>
+            <span id="peak-button-label">Case peak</span> <span id="peak-case-value"></span>
             <svg viewBox="0 0 24 24"><path d="m2 18 5-8 3 5 6-11 6 14"/></svg>
           </button>
         </div>
@@ -274,9 +352,15 @@ details p {margin: 8px 0}
     <section aria-label="Selected mooring history">
       <div class="chart-heading">
         <h2 id="selection"></h2>
-        <div class="traces">
-          <span>Boom <b id="boom-now"></b></span>
-          <span>Anchor <b id="anchor-now"></b></span>
+        <div class="forces" role="group" aria-label="Choose which tensions to plot">
+          <button class="traces" id="line-traces" aria-pressed="true" title="Plot both ends of the long mooring line">
+            <span><span id="chart-end">Boom</span> <b id="boom-now"></b></span>
+            <span>Anchor <b id="anchor-now"></b></span>
+          </button>
+          <button class="traces" id="branch-traces" aria-pressed="false" title="Plot the two bridle forces" hidden>
+            <span>Upper<span class="detail"> bridle</span> <b id="upper-now"></b></span>
+            <span>Lower<span class="detail"> bridle</span> <b id="lower-now"></b></span>
+          </button>
         </div>
         <button id="line-peak" title="Jump to this line’s highest sampled boom tension"></button>
       </div>
@@ -286,24 +370,28 @@ details p {margin: 8px 0}
       <span>Screen drag <b id="drag"></b></span>
       <span>Max net tension <b id="axial"></b></span>
       <span>Max offset <b id="surge"></b></span>
+      <span id="clearance" hidden>Min freeboard <b id="freeboard"></b></span>
     </div>
     <footer>
       <p><strong>Illustrative model only.</strong> The short reach uses assumed anchor positions, a flat bed and <span id="wave-model">a single regular wave</span>. These samples cannot predict site loads or establish safe working limits.</p>
+      <p id="crossing-note" hidden></p>
       <p id="swan-note" hidden></p>
-      <p><strong>Model assumptions.</strong> At the free ends of the reach, O1 and O5 each serve half the width of an interior station. <span id="slack"></span> The wave prescribes the screen’s vertical motion. Only the net receives direct wind and water drag.</p>
+      <p id="rig-note" hidden></p>
+      <p><strong>Model assumptions.</strong> At the free ends of the reach, O1 and O5 each serve half the width of an interior station. <span id="slack"></span> <span id="heave-note"></span> <span id="drag-note"></span></p>
       <details>
         <summary>Reading the replay and using the controls</summary>
         <p>O marks an offshore mooring and I an inshore mooring. Choose a line on the scene or in the load table. The chart shows tension at its two ends, measured in kilonewtons. Select a peak to jump to that sample, or drag across the chart to scrub.</p>
-        <p>Color and bar length compare boom-end tension with the largest sampled boom tension in this scenario. The same color runs along each line. Anchor-end tension can differ. Peaks use the exported samples, so faster events between them may be missed.</p>
+        <p>Color and bar length compare tension at the upper end of each mooring with the largest sampled tension there in this scenario. The same color runs along each mooring. Fixed-anchor tension can differ. The chart uses exported samples, so faster events between them may be missed.</p>
         <p id="assumptions"></p>
         <p>Screen drag combines water and wind loading across the entire reach. Positive is shoreward. Max net tension is the largest combined longitudinal tension along the screen at this instant. Max offset is the largest transverse displacement from the original alignment.</p>
         <p>The geometry follows the exported boom and MoorDyn nodes at true scale. Line widths, links, mesh, floats and station markers are schematic. The tension-only model can collapse slack segments, so their shape and bed contact are uncertain. Profile projects just the selected line across the barrier.</p>
-        <p id="view-keys">Drag the 3D view to rotate. Use Shift and drag to pan, or drag in plan and profile. With two fingers, pinch to zoom or drag to pan. Focus the scene and use the arrow keys, +, − and Home. The time slider steps through individual samples with the arrow keys.</p>
+        <p id="view-keys">Drag the 3D or buoy view to rotate. Use Shift and drag to pan, or drag in plan and profile. With two fingers, pinch to zoom or drag to pan. Focus the scene and use the arrow keys, +, − and Home. The time slider steps through individual samples with the arrow keys.</p>
       </details>
     </footer>
   </div>
 </main>
 <script id="samples" type="application/octet-stream">__REPLAY_DATA__</script>
+__PEAK_DATA__
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -322,6 +410,8 @@ document.querySelector(".ramp").style.background = "linear-gradient(90deg," +
 
 let cases, run, frames, peaks, maximum, station = 0, step = 0;
 let directional, waveHeightLimit, waveGrid;
+let rigged, rig, branches = false, branchPeak;
+const upperColor = "#9bd1ff", lowerColor = "#f5a5ec";
 let playing = false, lastTick = 0, playTime = 0, animation;
 const wide = matchMedia("(min-width: 700px)");
 const camera = {view: "3d"};
@@ -343,13 +433,104 @@ function nearest(t) {
   return t - frames[lo].t_s < frames[hi].t_s - t ? lo : hi;
 }
 
-function setCase(index) {
+const eventChart = $("event-chart");
+const metricLabel = (v, clearance) => clearance ? (v*1000).toFixed(2) + " mm" : (v/1000).toFixed(3) + " kN";
+function eventLocation(i) {
+  const {metric,locations} = run.crossing;
+  const n = locations[i];
+  if (metric === "anchor") return label(n);
+  const boom = frames[0].boom;
+  return metric === "axial" ? boom[n][0] + "–" + boom[n+1][0] + " m" : boom[n][0] + " m";
+}
+
+function openEvent() {
+  const e = run.crossing;
+  const clearance = e.metric === "freeboard", anchor = e.metric === "anchor";
+  const title = clearance ? "Freeboard" : anchor ? "Anchor load" : "Net tension";
+  const clock = (e.index/e.hz).toFixed(4) + " s";
+  const place = eventLocation(e.index);
+  const noun = clearance ? "minimum" : "peak";
+  document.title = title + " · " + e.title + " · Half Moon Bay";
+  document.body.classList.add("paired");
+  $("page-title").textContent = title;
+  $("page-note").textContent = clearance ?
+    "Uncalibrated vertical motion. A dip below water does not establish barrier failure." :
+    "Uncalibrated loads. These references do not establish failure or safe working limits.";
+  $("crossing").hidden = $("crossing-note").hidden = false;
+  $("event-path").textContent = e.title;
+  $("event-value").textContent = metricLabel(e.value,clearance);
+  $("event-value").style.color = run.case === "above" ? "#ffb18a" : "#6febd7";
+  $("event-where").textContent = anchor ? place + " anchor" : (clearance ? "at " : "segment ") + place;
+  $("event-result").textContent = e.hz + " Hz " + noun + " at " + clock + " · " +
+    (clearance ? (e.value < 0 ? "Top edge submerged" : e.value === 0 ? "At water level" : "Top edge clear") :
+      (e.value >= e.reference ? "Reference reached" : "Below reference"));
+  $("event-detail").textContent = anchor ?
+    "Horizontal " + kN(e.horizontal_N) + " kN · Vertical " + kN(e.vertical_N) + " kN" :
+    clearance ? "Clearance between the net top and local water" : "Both longitudinal ropes combined";
+  const flags = e.wave_flags;
+  const warning = flags?.beyond_breaking ?
+    "Above the estimated breaking height of " + flags.breaking_height_m.toFixed(2) + " m. The linear wave model cannot represent this event." :
+    flags?.ursell > 25 ? "Strongly nonlinear waves may change the load. Treat this linear estimate with caution." :
+    run.current_mps < 0 ? "A single inshore anchor resists seaward flow in this illustrative section." : "";
+  $("event-caution").textContent = warning;
+  $("event-caution").hidden = !warning;
+  $("event-trace").textContent = clearance ? "Lowest freeboard · mm" : anchor ?
+    "Highest anchor load · kN" : "Highest net tension · kN";
+  $("event-level").textContent = clearance ? "Water level" : metricLabel(e.reference,false);
+  $("event-button").textContent = "Jump to " + (clearance ? "minimum freeboard" : "load peak");
+  $("crossing-note").textContent =
+    "Each option is a separate simulation at one of two adjacent tested weather settings. " +
+    (clearance ? "The trace follows the lowest top edge along the reach. The model allows the net to rise and fall. " :
+     anchor ? "The trace follows the largest resultant among all six fixed anchors. The comparison load is hypothetical. " :
+     "The trace follows the most heavily loaded net segment. Individual rope loads are unknown. ") +
+    "The dot marks the " + e.hz + " Hz " + noun + ". The vertical cursor follows the " + run.fps +
+    " Hz replay, which shows the nearest frame and can miss the exact extreme. " +
+    "The gold ring follows the controlling location in the 3D and plan views. The lower chart follows only the selected mooring.";
+  jumpToEvent();
+}
+
+function jumpToEvent() {
+  pause();
+  const e = run.crossing;
+  step = nearest(e.index/e.hz);
+  branches = false;
+  setView("3d",false);
+  const frame = frames[step], n = e.locations[e.index];
+  if (e.metric === "anchor") return select(n);
+  const x = frame.boom[n][0];
+  const distance = line => Math.abs(postAt(line)[0]-x);
+  select(frame.lines.reduce((best,l,i) => distance(l)<distance(frame.lines[best]) ? i : best,0));
+}
+$("event-jump").onclick = jumpToEvent;
+
+function setCase(item, jump = false) {
   pause();
   const previousTime = frames?.[step].t_s ?? 0;
   const previousStation = frames?.[0].lines[station].id;
-  run = cases[index];
+  run = item;
   frames = run.frames;
   const {wave, assumptions, numerics} = run;
+  rigged = Boolean(frames[0].lines[0].buoy_center);
+  rig = assumptions.bridle;
+  camera.fit = null;
+  if (camera.view === "rig") Object.assign(camera, {zoom:1, dx:0, dy:0});
+  if (!rigged && camera.view === "rig") setView("3d", false);
+  if (!rigged || jump) branches = false;
+  $("viewer").classList.toggle("rigged", rigged);
+  $("branch-traces").hidden = $("rig").hidden = $("rig-note").hidden = !rigged;
+  $("line-traces").disabled = !rigged;
+  for (const id of ["chart-end", "scale-end", "table-end"]) $(id).textContent = rigged ? "Buoy" : "Boom";
+  $("case-peak").title = "Jump to the largest sampled " + (rigged ? "buoy" : "boom") + "-end tension across all lines";
+  if (rigged) {
+    $("rig-note").textContent = "Tap a float or choose Buoy to inspect the selected mooring. " +
+      "The net and its edge cords meet the top and bottom of each post. The upper bridle runs from the post top " +
+      "to the upper buoy eye. The lower bridle runs from the post bottom to the lower eye, where the mooring rope attaches. " +
+      "Each leg is " + fmt(rig.length_m) + " m at rest. The eyes sit " + fmt(rig.eye_above_center_m) +
+      " m above and " + fmt(rig.eye_below_center_m) + " m below the center of the two floats. Each ring is " + fmt(rig.float_diameter_m) +
+      " m across and " + fmt(rig.float_height_m) + " m high. O3 and I1 share a net post but have separate buoys. " +
+      "Choose a pair of readings to plot both ends of the mooring or the upper and lower bridle legs. " +
+      "The legs pull in different directions, so their tensions do not simply add. Hardware and slack sag are schematic.";
+  }
   directional = wave.kind === "directional";
   waveGrid = null;
   waveHeightLimit = directional ?
@@ -376,15 +557,26 @@ function setCase(index) {
       fmt(wave.boundary_tp_s) + " s. The values above are local to the barrier. No measured waves were used. " +
       "The net experiences linear wave velocities plus a uniform " + fmt(run.current_mps) +
       " m/s current. The replay clock starts " + fmt(run.excerpt_start_s) +
-      " s into the " + fmt(run.full_duration_s) + " s run after warmup. Line peaks on the chart cover only this excerpt.";
+      " s into the " + fmt(run.full_duration_s) + " s run after warmup. The timeline and chart use seconds from the start of the excerpt.";
   }
-  $("current").textContent = fmt(run.current_mps) + " m/s";
+  $("current").textContent = (run.crossing ? run.current_mps : fmt(run.current_mps)) + " m/s";
   $("wind").textContent = fmt(run.wind_mps) + " m/s";
   $("blockage").textContent = fmt(run.blocked_fraction * 100) + "%";
   $("chain").textContent = assumptions.chain_m + " m";
   $("rope").textContent = assumptions.rope_m + " m";
   const leg = assumptions.chain_m + assumptions.rope_m;
-  const chord = Math.hypot(run.depth_m, assumptions.horizontal_offset_m);
+  const separation = rigged ? rig.eye_above_center_m + rig.eye_below_center_m : 0;
+  const rise = (assumptions.freeboard_m + assumptions.draft_m - separation) / 2;
+  const eyeOffset = rigged ? Math.sqrt(rig.length_m**2 - rise**2) : 0;
+  const eyeDepth = rigged ? assumptions.draft_m - rise : 0;
+  const chord = Math.hypot(run.depth_m-eyeDepth, assumptions.horizontal_offset_m-eyeOffset);
+  $("clearance").hidden = !assumptions.heave;
+  $("heave-note").textContent = assumptions.heave ?
+    "This sensitivity case allows vertical motion with estimated flotation and damping. Negative freeboard means at least one point along the top edge lies below the local water surface. The position labels on the post refer to its floats." :
+    "The wave prescribes the screen’s vertical motion.";
+  $("drag-note").textContent = rigged ?
+    "Wind and water act on the net. The buoys respond to buoyancy and water drag. Ambient waves and current do not load the mooring lines directly." :
+    "Only the net receives direct wind and water drag.";
   $("slack").textContent = "Each " + fmt(leg) + " m leg initially spans " + chord.toFixed(1) +
     " m in a straight line." + (leg > chord ? " That slack allows large offsets." : "");
   $("assumptions").textContent =
@@ -410,26 +602,71 @@ function setCase(index) {
   maximum = peaks.reduce((a, b) => b.load > a.load ||
     (b.load === a.load && label(b.line) > label(a.line)) ? b : a);
   const tied = peaks.filter(p => p.load === maximum.load).map(p => label(p.line));
+  const compare = Number.isFinite(run.peak_240hz_N);
+  $("peak-comparison").hidden = !compare;
+  $("peak-button-label").textContent = compare ? "24 Hz peak" : run.crossing ? "Buoy peak" : "Case peak";
+  if (compare) {
+    const describe = (id, n, time, decimals) => id + " · " +
+      n.toLocaleString("en-US", {minimumFractionDigits:decimals, maximumFractionDigits:decimals}) +
+      " N at " + time.toFixed(4) + " s";
+    $("peak-integration").textContent = describe(run.peak_240hz_line, run.peak_240hz_N, run.peak_240hz_time_s, 2);
+    $("peak-sampled").textContent = describe(label(maximum.line), maximum.load,
+      run.excerpt_start_s + frames[maximum.index].t_s, 1);
+    $("swan-note").textContent += " Peak times above use the full-run clock. A 240 Hz maximum can fall between replay frames or on another line.";
+  }
   $("peak-case-value").textContent = tied.join("/") + "  " + kN(maximum.load) + " kN";
   $("max-label").textContent = kN(maximum.load) + " kN";
-  step = nearest(previousTime);
+  if (run.crossing) return openEvent();
+  step = jump ? maximum.index : nearest(previousTime);
   const matched = frames[0].lines.findIndex(l => l.id === previousStation);
-  select(matched >= 0 ? matched : maximum.line);
+  select(jump || matched < 0 ? maximum.line : matched);
 }
 
 function select(i) {
+  if (camera.view === "rig" && station !== i) Object.assign(camera, {zoom:1, dx:0, dy:0});
   station = i;
-  const peak = peaks[i];
+  if (rigged) {
+    branchPeak = {load: -1};
+    frames.forEach((f, index) => {
+      for (const leg of ["upper", "lower"]) {
+        const load = f.lines[i]["bridle_" + leg + "_N"];
+        if (load > branchPeak.load) branchPeak = {load, index, leg};
+      }
+    });
+    $("rig-station").textContent = label(i) + " " + side(i).toLowerCase();
+  }
   $("selection").textContent = label(i) + " · " + side(i) + " " + fmt(frames[0].lines[i].nodes[0][0]) + " m";
-  $("line-peak").textContent = "Peak " + kN(peak.load) + " kN at " + frames[peak.index].t_s.toFixed(2) + " s";
+  setTraces(branches);
   for (const [j, button] of [...$("stations").children].entries()) {
     button.setAttribute("aria-pressed", String(i === j));
   }
   paint();
 }
 
+function setTraces(showBranches) {
+  branches = rigged && showBranches;
+  $("line-traces").setAttribute("aria-pressed", String(!branches));
+  $("branch-traces").setAttribute("aria-pressed", String(branches));
+  const peak = branches ? branchPeak : peaks[station];
+  const title = branches ? (peak.leg === "upper" ? "Upper" : "Lower") : rigged ? "Buoy" : "Boom";
+  $("line-peak").title = "Jump to the largest sampled " + title.toLowerCase() + " tension";
+  $("line-peak").textContent = (rigged ? title + " peak " : "Peak ") + kN(peak.load) + " kN at " + frames[peak.index].t_s.toFixed(2) + " s";
+  $("chart").setAttribute("aria-label", (branches ? "Upper and lower bridle" : title + " and fixed anchor") +
+    " tensions in kilonewtons. Seek with the simulation time slider.");
+}
+
+$("line-traces").onclick = () => { setTraces(false); drawChart(); };
+$("branch-traces").onclick = () => { setTraces(true); drawChart(); };
+
 function paint() {
   const frame = frames[step];
+  const player = $("in-three");
+  if (player) {
+    const key = encodeURIComponent($("case").value);
+    player.href = player.dataset.player + key + "&frame=" + step +
+      "&leg=" + encodeURIComponent(frame.lines[station].id) +
+      "&view=" + (camera.view === "rig" ? "rig" : "reach");
+  }
   $("time").value = step;
   $("time").setAttribute("aria-valuetext", frame.t_s.toFixed(2) + " seconds");
   $("now").textContent = frame.t_s.toFixed(2);
@@ -441,16 +678,31 @@ function paint() {
     button.children[1].textContent = kN(l.tension_N);
     button.children[2].textContent = kN(l.anchor_N);
     button.lastElementChild.style.transform = "scaleX(" + fraction + ")";
-    button.setAttribute("aria-label", l.id + " " + side(i) + ", boom " + kN(l.tension_N) + " kN, anchor " + kN(l.anchor_N) + " kN");
+    button.setAttribute("aria-label", l.id + " " + side(i) + (rigged ? ", buoy " : ", boom ") + kN(l.tension_N) + " kN, fixed anchor " + kN(l.anchor_N) + " kN");
   });
   $("boom-now").textContent = kN(frame.lines[station].tension_N) + " kN";
   $("anchor-now").textContent = kN(frame.lines[station].anchor_N) + " kN";
-  $("loads-title").textContent = wide.matches ? "Line tensions" : "Boom";
+  if (rigged) {
+    $("upper-now").textContent = kN(frame.lines[station].bridle_upper_N) + " kN";
+    $("lower-now").textContent = kN(frame.lines[station].bridle_lower_N) + " kN";
+    $("branch-traces").setAttribute("aria-label", "Plot bridle loads. Upper " + $("upper-now").textContent +
+      ", lower " + $("lower-now").textContent);
+    $("line-traces").setAttribute("aria-label", "Plot mooring loads. Buoy " + $("boom-now").textContent +
+      ", fixed anchor " + $("anchor-now").textContent);
+  } else {
+    $("line-traces").removeAttribute("aria-label");
+  }
+  $("loads-title").textContent = wide.matches ? "Line tensions" : rigged ? "Buoy" : "Boom";
   $("drag").textContent = (frame.screen_force_N / 1000).toFixed(2) + " kN";
   $("axial").textContent = (frame.max_net_axial_N / 1000).toFixed(2) + " kN";
   $("surge").textContent = frame.max_surge_m.toFixed(2) + " m";
+  if (run.assumptions.heave) {
+    $("freeboard").textContent = run.crossing ? metricLabel(run.crossing.trace[eventSample()],true) : frame.min_freeboard_m.toFixed(2) + " m";
+    $("freeboard").style.color = frame.min_freeboard_m < 0 ? "#ffb18a" : "#6febd7";
+  }
   drawScene();
   drawChart();
+  if (run.crossing) drawEvent();
 }
 
 function pause() {
@@ -491,12 +743,12 @@ $("play").onclick = () => {
   paint();
   animation = requestAnimationFrame(tick);
 };
-$("case").onchange = e => setCase(e.target.selectedIndex);
 $("time").oninput = e => seek(Number(e.target.value));
-$("line-peak").onclick = () => seek(peaks[station].index);
+$("line-peak").onclick = () => seek((branches ? branchPeak : peaks[station]).index);
 $("case-peak").onclick = () => {
   pause();
   step = maximum.index;
+  branches = false;
   select(maximum.line);
 };
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
@@ -545,10 +797,58 @@ function dot(c, p, radius, fill, stroke = null, width = 1) {
   }
 }
 
+const eventSample = () => Math.round(frames[step].t_s*run.crossing.hz);
+function drawEvent() {
+  const {c,w,h} = surface(eventChart);
+  const e = run.crossing, at = eventSample();
+  const clearance = e.metric === "freeboard", factor = clearance ? 1000 : .001;
+  const left = 43, right = w-17, top = 13, bottom = h-24;
+  const low = Math.min(e.reference, ...e.trace), high = Math.max(e.reference, ...e.trace);
+  const gap = Math.max(1e-6,high-low);
+  const X = i => left + (right-left)*i/(e.trace.length-1);
+  const Y = v => bottom - (bottom-top)*(v-low)/gap;
+  const points = e.trace.map((v,i) => [X(i),Y(v)]);
+  const shade = c.createLinearGradient(0,top,0,bottom);
+  shade.addColorStop(0,"#6febd739");
+  shade.addColorStop(1,"#6febd706");
+  c.fillStyle = "#bad0dd";
+  c.font = '11px system-ui, sans-serif';
+  c.textAlign = "right";
+  for (const value of [low, high]) {
+    const y = Y(value);
+    c.fillText((value*factor).toFixed(gap*factor < 10 ? 2 : 1), left-5, y);
+    path(c,[[left,y],[right,y]],"#335169");
+  }
+  c.textAlign = "center";
+  for (let tick=0;tick<=4;tick++) {
+    const x = X((e.trace.length-1)*tick/4);
+    c.fillText((finish()*tick/4) + " s",x,bottom+15);
+    path(c,[[x,top],[x,bottom]],"#214359");
+  }
+  path(c,[[left,bottom],...points,[right,bottom]],null,0,shade);
+  path(c,points,"#6febd7",1.75);
+  c.setLineDash([4,4]);
+  path(c,[[left,Y(e.reference)],[right,Y(e.reference)]],"#ffca6c",1.5);
+  c.setLineDash([]);
+  path(c,[[X(at),top-6],[X(at),bottom+2]],"#fffaf0",1.5);
+  dot(c,points[e.index],5,run.case === "above" ? "#ffb18a" : "#6febd7","#041929",1.5);
+  $("event-now").textContent = run.fps + " Hz scene · " + frames[step].t_s.toFixed(4) + " s · " +
+    eventLocation(at) + " · " + metricLabel(e.trace[at],clearance);
+}
+
+function scrubEvent(e) {
+  const box = eventChart.getBoundingClientRect();
+  const f = clamp((e.clientX-box.left-43)/(box.width-60),0,1);
+  seek(nearest(finish()*f));
+}
+eventChart.onpointerdown = e => { eventChart.setPointerCapture(e.pointerId); scrubEvent(e); };
+eventChart.onpointermove = e => { if (eventChart.hasPointerCapture(e.pointerId)) scrubEvent(e); };
+
 function drawChart() {
   const {c, w, h} = surface(chart);
   const pair = frames.map(f => f.lines[station]);
-  const limit = Math.max(0.01, peaks[station].load / 1000, ...pair.map(l => l.anchor_N / 1000));
+  const limit = branches ? Math.max(0.01, branchPeak.load / 1000) :
+    Math.max(0.01, peaks[station].load / 1000, ...pair.map(l => l.anchor_N / 1000));
   const order = 10 ** Math.floor(Math.log10(limit / 3));
   const gap = [1, 2, 2.5, 5, 10].find(x => x * order * 3 >= limit) * order;
   const ticksY = [0,1,2,3].map(i => Number((gap * i).toPrecision(4)));
@@ -574,19 +874,21 @@ function drawChart() {
     c.fillText(fmt(t) + " s", x, bottom + 15);
   }
   const curve = key => pair.map((l,i) => [X(frames[i].t_s), Y(l[key] / 1000)]);
-  const boom = curve("tension_N"), anchor = curve("anchor_N");
+  const first = curve(branches ? "bridle_upper_N" : "tension_N");
+  const second = curve(branches ? "bridle_lower_N" : "anchor_N");
+  const solid = branches ? upperColor : "#6febd7", dashed = branches ? lowerColor : "#ffca6c";
   const shade = c.createLinearGradient(0, top, 0, bottom);
-  shade.addColorStop(0, "#4adac539");
-  shade.addColorStop(1, "#4adac503");
-  path(c, [[left, bottom], ...boom, [right, bottom]], null, 0, shade);
-  path(c, boom, "#6febd7", 2.4);
+  shade.addColorStop(0, solid + "39");
+  shade.addColorStop(1, solid + "03");
+  path(c, [[left, bottom], ...first, [right, bottom]], null, 0, shade);
+  path(c, first, solid, 2.4);
   c.setLineDash([5, 5]);
-  path(c, anchor, "#ffca6c", 1.8);
+  path(c, second, dashed, 1.8);
   c.setLineDash([]);
-  const x = boom[step][0];
+  const x = first[step][0];
   path(c, [[x, top - 5], [x, bottom]], "#fffaf0", 1.4);
-  dot(c, boom[step], 5.3, "#6febd7", "#001a30", 1.5);
-  dot(c, anchor[step], 3.1, "#ffca6c", "#001a30", 1.4);
+  dot(c, first[step], 5.3, solid, "#001a30", 1.5);
+  dot(c, second[step], 3.1, dashed, "#001a30", 1.4);
 }
 
 function scrub(e) {
@@ -671,7 +973,7 @@ function directionalGrid(view, sliceX) {
 
 function surfaceSamples(view, time) {
   const {x0,x1,y0,y1,profile} = view;
-  const slice = profile ? frames[step].lines[station].nodes.at(-1)[0] : null;
+  const slice = profile ? postAt(frames[step].lines[station])[0] : null;
   if (directional) {
     if (waveGrid?.sliceX !== slice) waveGrid = directionalGrid(view, slice);
     return {xs: waveGrid.xs, ys: waveGrid.ys, z: waveGrid.at(time)};
@@ -761,45 +1063,80 @@ function water(c, view, time) {
   }
 }
 
+function postAt(line) {
+  if (!line.bridle_upper) return line.nodes.at(-1);
+  const [x, y, z] = line.bridle_upper[0];
+  return [x, y, z - run.assumptions.freeboard_m];
+}
+
+function interpolate(a,b,t) {
+  if (t === 0) return a;
+  if (t === 1) return b;
+  return [a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+}
+
+// Project each edge attachment once and share it across the post, cords and mesh.
+function netPosts(frame,p) {
+  const {draft_m:draft,freeboard_m:free} = run.assumptions;
+  const attached = new Map();
+  if (rigged) for (const l of frame.lines) attached.set(l.bridle_upper[0][0],l);
+  return frame.boom.map(([x,y,z]) => {
+    const line = attached.get(x);
+    return {
+      top: line ? p(...line.bridle_upper[0]) : p(x,y,z+free),
+      bottom: line ? p(...line.bridle_lower[0]) : p(x,y,z-draft),
+      center: p(x,y,z)
+    };
+  });
+}
+
 function drawScreen(c, view, frame) {
-  const {project: p, profile, scale} = view;
-  const {draft_m: draft, freeboard_m: free} = run.assumptions;
-  const screen = frame.boom;
+  const {project:p,profile,scale} = view;
+  const posts = netPosts(frame,p);
+  c.save();
+  c.lineCap = "butt";
   if (profile) {
-    const [x, y, z] = frame.lines[station].nodes.at(-1);
-    const segment = [p(x,y,z-draft), p(x,y,z+free)];
+    const [x,y,z] = postAt(frame.lines[station]);
+    const post = posts[frame.boom.findIndex(n => n[0] === x)] ?? {
+      top:p(x,y,z+run.assumptions.freeboard_m),bottom:p(x,y,z-run.assumptions.draft_m),center:p(x,y,z)
+    };
+    const segment = [post.bottom,post.top];
     path(c, segment, "#001527", 6);
     path(c, segment, "#ff6b34", 3.5);
-    dot(c, p(x,y,z), clamp(scale * .18, 4, 8), "#ff6225", "#001527");
+    dot(c, post.center, clamp(scale * .18, 2, 8), rigged ? "#fff4d2" : "#ff6225", "#001527");
+    c.restore();
     return;
   }
-  const lower = screen.map(([x,y,z]) => p(x,y,z-draft));
-  const upper = screen.map(([x,y,z]) => p(x,y,z+free));
+  const lower = posts.map(post => post.bottom);
+  const upper = posts.map(post => post.top);
   path(c, [...lower, ...upper.slice().reverse()], "#143348", 2, "#d3ebe8a3");
-  path(c, lower, "#5d3027", 1.4);
   const floats = [];
-  screen.forEach(([x,y,z],i) => {
+  posts.forEach((post,i) => {
     if (!i) return;
-    const [x0,y0,z0] = screen[i-1];
-    const n = Math.max(1, Math.round(x - x0));
+    const previous = posts[i-1];
+    const n = Math.max(1, Math.round(frame.boom[i][0] - frame.boom[i-1][0]));
     for (let j = 0; j < n; j++) {
       const u = j/n, v = (j+1)/n;
-      const between = (t,dz) => p(x0+t*(x-x0), y0+t*(y-y0), z0+t*(z-z0)+dz);
+      const top = interpolate(previous.top,post.top,u);
+      const bottom = interpolate(previous.bottom,post.bottom,u);
       if (scale > 5) {
-        path(c, [between(u,-draft), between(v,free)], "#042e447d", .65);
-        path(c, [between(v,-draft), between(u,free)], "#042e447d", .65);
+        path(c, [bottom,interpolate(previous.top,post.top,v)], "#042e447d", .65);
+        path(c, [top,interpolate(previous.bottom,post.bottom,v)], "#042e447d", .65);
       }
-      path(c, [between(u,-draft), between(u,free)], "#ee562f", 1.1);
-      floats.push(between(u,0));
+      path(c, [bottom,top], "#ee562f", 1.1);
+      floats.push(interpolate(previous.center,post.center,u));
     }
   });
   path(c, [lower.at(-1), upper.at(-1)], "#ee562f", 1.1);
-  floats.push(p(...screen.at(-1)));
+  floats.push(posts.at(-1).center);
+  path(c, lower, "#5d3027", 2.4);
+  path(c, lower, "#ed975d", 1.25);
   path(c, upper, "#582014", 3.1);
   path(c, upper, "#ff632c", 2);
   for (const point of floats) {
-    dot(c, point, clamp(scale * .19, 1.25, 4), "#ff5b24", "#642117", .6);
+    dot(c, point, clamp(scale * .19, 1.25, 4), rigged ? "#f9eac7" : "#ff5b24", "#642117", .6);
   }
+  c.restore();
 }
 
 function drawLine(c, view, line, index) {
@@ -818,8 +1155,96 @@ function drawLine(c, view, line, index) {
   c.setLineDash([]);
   dot(c, rope[0], width + .5, color, "#002039", 1.5);
   dot(c, points[0], selected ? 5.3 : 4.5, color, "#00192b", 1.7);
-  if (selected) dot(c, rope.at(-1), 4.3, color, "#fffaf0", 1.7);
+  if (selected && !rigged) dot(c, rope.at(-1), 4.3, color, "#fffaf0", 1.7);
   pickTargets.push({index, points});
+}
+
+function ring(c, center, radius, thickness, pitch, post = false) {
+  const [x, y] = center;
+  const half = thickness / 2 * Math.sqrt(1 - pitch*pitch);
+  const rim = radius * pitch;
+  const height = Math.hypot(.39*rim, half) + .61*rim;
+  const paint = c.createLinearGradient(x-radius,y,x+radius,y);
+  const palette = post ? ["#536c71","#c3cfc9","#fff9dc","#d8dacb","#637e81"] :
+    ["#951d0c","#ff5620","#ff9654","#f6451a","#981909"];
+  palette.forEach((color, i) => paint.addColorStop([0,.16,.33,.71,1][i], color));
+  c.beginPath();
+  c.ellipse(x,y,radius,height,0,0,2*Math.PI);
+  c.fillStyle = paint;
+  c.fill();
+  c.lineWidth = Math.min(1.3, radius*.08);
+  c.strokeStyle = post ? "#224451" : "#59170c";
+  c.stroke();
+  if (radius < 5) return;
+  const edge = c.createLinearGradient(x,y-height,x,y+height);
+  edge.addColorStop(0,"#fffadc6e");
+  edge.addColorStop(.48,"#ffe4c000");
+  edge.addColorStop(1,"#320a0088");
+  c.fillStyle = edge;
+  c.fill();
+  const top = y - half*.72;
+  c.beginPath();
+  c.ellipse(x,top,radius*.83,rim*.74 + half*.21,0,0,2*Math.PI);
+  c.fillStyle = post ? "#dedcc9" : "#ff7436";
+  c.fill();
+  c.strokeStyle = "#fff0c07d";
+  c.stroke();
+  c.beginPath();
+  c.ellipse(x,top,radius*.24,rim*.24 + half*.09,0,0,2*Math.PI);
+  c.fillStyle = post ? "#444c46" : "#871d0a";
+  c.fill();
+}
+
+function drawBuoy(c, view, line, selected) {
+  const {project:p, scale, P, close} = view;
+  const [x,y,z] = line.buoy_center;
+  const center = p(x,y,z);
+  const top = p(...line.bridle_upper[1]), bottom = p(...line.bridle_lower[1]);
+  const R = rig.float_diameter_m * scale / 2, H = rig.float_height_m;
+  const width = Math.max(close ? 2 : .95, scale * rig.diameter_m);
+  for (const key of ["bridle_upper", "bridle_lower"]) {
+    const [a,b] = line[key];
+    const upper = key === "bridle_upper";
+    const segment = [p(...a), upper ? top : bottom];
+    const slack = !line[key+"_N"];
+    if (slack && close) {
+      const excess = rig.length_m - Math.hypot(...a.map((u,i) => u-b[i]));
+      const sag = clamp(excess * .7, 0, .14);
+      for (let i=1; i<12; i++) {
+        const t = i/12;
+        segment.splice(i,0,p(a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,a[2]*(1-t)+b[2]*t-4*sag*t*(1-t)));
+      }
+    }
+    const hue = selected ? (upper ? upperColor : lowerColor) : "#aebfcc";
+    path(c,segment,"#001b30",width+Math.min(2.3, .04*scale));
+    path(c,segment,hue,width);
+    if (slack && close) {
+      c.setLineDash([2,5]);
+      path(c,segment,"#09283bac",width);
+      c.setLineDash([]);
+    }
+    if (close && selected) dot(c,segment[0],width+1.7,hue,"#061326",1.6);
+  }
+  if (R < 2.5) {
+    dot(c,center,selected ? 3.1 : 2.2,"#ff4e19",selected ? "#fff9df" : "#5f1c10",1.1);
+    return;
+  }
+  const shaft = Math.max(1, .048 * scale);
+  path(c,[bottom,top],"#0a2031",shaft+1.8);
+  path(c,[bottom,top],"#9aafbb",shaft);
+  path(c,[bottom,top],"#dfedeb",shaft*.39);
+  for (const sign of [-1,1]) ring(c,p(x,y,z+sign*H/2),R,H*scale,P);
+  const tip = p(x,y,z+H*.86);
+  path(c,[tip,top],"#293e4c",shaft+1.6);
+  path(c,[tip,top],"#afc6ca",shaft);
+  path(c,[tip,top],"#f0f2e2",shaft*.35);
+  if (!view.top) {
+    const r = Math.max(1.6,.043*scale);
+    for (const eye of [top,bottom]) {
+      dot(c,eye,r,"#0a2031","#031721",Math.max(2,r*.9));
+      dot(c,eye,r,"#1a3546","#e3edef",Math.max(1.2,r*.49));
+    }
+  }
 }
 
 function drawLabels(c, view, frame, w, h) {
@@ -852,12 +1277,12 @@ function drawLabels(c, view, frame, w, h) {
   }
   c.font = "12px system-ui, sans-serif";
   c.fillStyle = "#b8d3e2";
-  const meters = [50, 25, 10, 5, 2, 1].find(m => view.scale * m < (small ? 66 : 105)) || 1;
+  const meters = [50, 25, 10, 5, 2, 1, .5, .2, .1].find(m => view.scale * m < (small ? 66 : 105)) || .05;
   const x0 = w - 18 - meters * view.scale, y0 = h - 15;
   path(c, [[x0,y0-4],[x0,y0],[w-18,y0],[w-18,y0-4]],"#b8d3e2",1.5);
   c.fillText(meters + " m", (x0+w-18)/2,y0-13);
   if (view.profile) {
-    const [x,y,z] = frame.lines[station].nodes.at(-1);
+    const [x,y,z] = postAt(frame.lines[station]);
     const [start,crest] = view.project(x,0,waveHeightLimit + 1);
     const [end,boomY] = view.project(x,y,z+run.assumptions.freeboard_m);
     const level = Math.max(22,crest-21);
@@ -887,37 +1312,234 @@ function drawLabels(c, view, frame, w, h) {
   }
 }
 
+function rigCamera(w, h, indices) {
+  const C = Math.cos(camera.yaw), S = Math.sin(camera.yaw);
+  const P = Math.sin(camera.pitch), Q = Math.cos(camera.pitch);
+  const local = ([x0,y0,z0], x,y,z) => [C*(x-x0) - S*(y-y0), -P*(S*(x-x0)+C*(y-y0)) - Q*(z-z0)];
+  // Fit the full trajectory once so the post stays still during playback.
+  const fit = camera.fit;
+  if (!fit || fit.frames !== frames || fit.station !== station || fit.P !== P || fit.C !== C) {
+    const r = rig.float_diameter_m/2;
+    let left = -.42, right = .42;
+    let top = -run.assumptions.freeboard_m*Q, bottom = run.assumptions.draft_m*Q;
+    for (const frame of frames) {
+      const base = postAt(frame.lines[station]);
+      for (const i of indices) {
+        const line = frame.lines[i];
+        const [x,y] = local(base, ...line.buoy_center);
+        left = Math.min(left,x-r-.12);
+        right = Math.max(right,x+r+.12);
+        const edge = r*P + rig.float_height_m*Q;
+        top = Math.min(top,y-edge,local(base,...line.bridle_upper[1])[1]-.09);
+        bottom = Math.max(bottom,y+edge,local(base,...line.bridle_lower[1])[1]+.09);
+      }
+    }
+    camera.fit = {frames, station, P, C, left, right, top, bottom};
+  }
+  const {left, right, top, bottom} = camera.fit;
+  const scale = Math.min((w-40)/(right-left), (h-98)/(bottom-top)) * camera.zoom;
+  const base = postAt(frames[step].lines[station]);
+  const project = (x,y,z) => {
+    const [u,v] = local(base,x,y,z);
+    return [w/2+camera.dx+scale*(u-(left+right)/2), h/2+camera.dy+scale*(v-(top+bottom)/2)];
+  };
+  return {project, scale, base, P, close:true};
+}
+
+function rigBackdrop(c,view,frame,w,h) {
+  const {project:p, base:[x,y,z], scale, P} = view;
+  const slice = {...cameraFor(w,h), profile:true};
+  const water = surfaceSamples(slice,frame.t_s);
+  const crest = water.ys.map((v,j) => p(x,v,water.z[j][0]));
+  const wash = c.createLinearGradient(0,h*.28,0,h);
+  wash.addColorStop(0,"#0d768692");
+  wash.addColorStop(1,"#05354d");
+  path(c,[[crest[0][0],h],...crest,[crest.at(-1)[0],h]],null,0,wash);
+  path(c,crest,"#80f7eaa3",1.6);
+
+  const at = frame.boom.findIndex(n => n[0] === x);
+  const posts = netPosts(frame,p), post = posts[at];
+  const diameter = Math.max(4, scale*.056);
+  c.save();
+  c.lineCap = "butt";
+  for (const index of [at-1,at+1]) {
+    const neighbor = posts[index];
+    if (!neighbor) continue;
+    const panel = (u,v) => interpolate(interpolate(post.top,neighbor.top,u),
+      interpolate(post.bottom,neighbor.bottom,u),v);
+    path(c,[panel(0,0),panel(1,0),panel(1,1),panel(0,1)],"#bddfd766",1,"#a8e0e21f");
+    for (let k=-5; k<10; k++) {
+      const a = Math.max(0, -k/5), b = Math.min(1, (10-k)/5);
+      for (const forward of [true,false]) {
+        path(c,[panel(forward?a:1-a,(k+5*a)/10), panel(forward?b:1-b,(k+5*b)/10)],
+          "#c8eeee55",.7);
+      }
+    }
+    path(c,[neighbor.top,neighbor.bottom],"#729ea0ab",diameter*.5);
+    for (const edge of ["top","bottom"]) {
+      const cord = [post[edge],neighbor[edge]];
+      path(c,cord,"#10202b",diameter*.54+1.3);
+      path(c,cord,"#e4a36a",diameter*.54);
+    }
+  }
+  const pole = [post.top,post.bottom];
+  path(c,pole,"#062031",diameter+2.2);
+  path(c,pole,"#dc723f",diameter);
+  path(c,pole,"#ffd1a5",diameter*.28);
+  c.restore();
+  for (const sign of [-1,1]) ring(c,p(x,y,z+sign*.05),scale*.149,scale*.10,P,true);
+}
+
+function rigLabels(c,view,frame,w,h) {
+  const {project:p, scale} = view;
+  const small = w < 460;
+  const font = (small ? 11 : 13) + 'px "Segoe UI", system-ui, sans-serif';
+  c.font = "600 " + font;
+  c.textAlign = "center";
+  const box = (text,x,y,ink,fill) => {
+    const width = c.measureText(text).width + 14;
+    const cx = clamp(x,width/2+4,w-width/2-4);
+    c.beginPath();
+    c.roundRect(cx-width/2,y-11,width,22,5);
+    c.fillStyle = fill;
+    c.fill();
+    c.fillStyle = ink;
+    c.fillText(text,cx,y);
+    return [cx,y];
+  };
+  const line = frame.lines[station];
+  const post = p(...line.bridle_upper[0]), foot = p(...line.bridle_lower[0]);
+  const top = p(...line.bridle_upper[1]), bottom = p(...line.bridle_lower[1]);
+  const lead = (a,b) => path(c,[a,b],"#bfdee4aa",1);
+  if (post[0] > 32 && post[0] < w-32 && post[1] > 33 && foot[1] < h-32) {
+    lead(post,[post[0],30]);
+    lead(foot,[foot[0],h-30]);
+    box("+" + run.assumptions.freeboard_m.toFixed(2) + " m",post[0],19,"#f1e5ca","#051f35e8");
+    box("−" + run.assumptions.draft_m.toFixed(2) + " m",foot[0],h-19,"#f1e5ca","#051f35e8");
+  }
+  for (const target of pickTargets) {
+    const {index:i} = target;
+    const tip = p(...frame.lines[i].bridle_upper[1]);
+    const selected = i === station;
+    const sideX = tip[0];
+    if (sideX < 0 || sideX > w || tip[1] < 18 || tip[1] > h) continue;
+    const cx = clamp(sideX < post[0] ? Math.min(sideX,post[0]-89) : Math.max(sideX,post[0]+89),48,w-48);
+    lead([tip[0],tip[1]-scale*.065],[cx,29]);
+    target.tag = box(label(i) + " · " + (selected ? "Upper eye" : side(i)),cx,19,selected ? "#052236" : "#bdd6de",selected ? "#fffaf0" : "#0f354f");
+    if (selected && bottom[1] < h-35) {
+      lead([bottom[0],bottom[1]+scale*.065],[cx,h-30]);
+      box("Lower eye",cx,h-19,"#d4e8ef","#06253ee8");
+    }
+  }
+  if (scale > 89 && Math.abs(top[0]-post[0]) >= 88) {
+    for (const upper of [true,false]) {
+      const a = upper ? post : foot;
+      const eye = upper ? top : bottom;
+      const amount = upper ? line.bridle_upper_N : line.bridle_lower_N;
+      const u = a[0]+.46*(eye[0]-a[0]), v = a[1]+.46*(eye[1]-a[1]);
+      if (u < 35 || u > w-35 || v < 47 || v > h-47) continue;
+      box(amount === 0 ? "Slack" : kN(amount)+" kN",u,v,upper ? upperColor : lowerColor,"#041a30ef");
+    }
+  }
+}
+
+function drawRig(c,w,h,frame) {
+  const line = frame.lines[station];
+  const indices = frame.lines.map((_,i) => i).filter(i =>
+    frame.lines[i].bridle_upper[0][0] === line.bridle_upper[0][0] && i !== station);
+  indices.push(station);
+  const view = rigCamera(w,h,indices);
+  const top = view.project(...line.bridle_upper[1]), bottom = view.project(...line.bridle_lower[1]);
+  camera.focus = [top[0]-w/2, (top[1]+bottom[1])/2-h/2];
+  rigBackdrop(c,view,frame,w,h);
+  for (const index of indices) {
+    const item = frame.lines[index];
+    const selected = index === station;
+    const points = item.nodes.slice(item.chain_end).map(n => view.project(...n));
+    const width = Math.max(2.3, (run.assumptions.rope?.diameter_m || .022) * view.scale);
+    const color = colorAt(item.tension_N / (maximum.load || 1));
+    c.globalAlpha = selected ? 1 : .32;
+    path(c,points,"#001524",width+2.5);
+    path(c,points,color,width);
+    c.globalAlpha = 1;
+    const buoy = view.project(...item.buoy_center);
+    pickTargets.push({index,points:[...points,view.project(...item.bridle_upper[1])],buoy,radius:rig.float_diameter_m*view.scale/2});
+  }
+  for (const i of indices) {
+    c.globalAlpha = i === station ? 1 : .74;
+    drawBuoy(c,view,frame.lines[i],i===station);
+  }
+  c.globalAlpha = 1;
+  rigLabels(c,view,frame,w,h);
+}
+
 function drawScene() {
   const {c,w,h} = surface(scene);
-  const view = cameraFor(w,h);
   const frame = frames[step];
   pickTargets = [];
+  if (camera.view === "rig") return drawRig(c,w,h,frame);
+  const view = cameraFor(w,h);
   water(c,view,frame.t_s);
   frame.lines.forEach((line,index) => {
     if (!view.profile && index !== station) drawLine(c, view, line, index);
   });
   drawLine(c,view,frame.lines[station],station);
   drawScreen(c,view,frame);
+  if (rigged) {
+    for (const target of pickTargets) {
+      const line = frame.lines[target.index];
+      target.buoy = view.project(...line.buoy_center);
+      target.radius = Math.max(6,rig.float_diameter_m*view.scale/2);
+      drawBuoy(c, view, line, target.index === station);
+    }
+  }
   drawLabels(c,view,frame,w,h);
+  const e = run.crossing;
+  if (e && !view.profile) {
+    const n = e.locations[eventSample()];
+    const anchor = e.metric === "anchor";
+    const [x,y,z] = anchor ? frame.lines[n].nodes[0] : frame.boom[n];
+    const point = view.project(x,y,z + (anchor ? 0 : run.assumptions.freeboard_m));
+    if (e.metric === "axial") {
+      const [u,v,b] = frame.boom[n+1];
+      path(c,[point,view.project(u,v,b+run.assumptions.freeboard_m)],"#ffca6c",5);
+    }
+    dot(c,point,10,"#ffca6c18","#001a30",4);
+    dot(c,point,10,"#ffca6c18","#ffca6c",2);
+  }
 }
 
-function setView(view) {
-  Object.assign(camera, {view, yaw: .34, pitch: .57, zoom: 1, dx: 0, dy: 0});
+function setView(view, repaint = true) {
+  const close = view === "rig";
+  const change = camera.view !== view;
+  Object.assign(camera, {view, yaw: close ? 1.05 : .34, pitch: close ? .14 : .57, zoom: 1, dx: 0, dy: 0});
   buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
-  $("view-help").textContent = view === "3d" ? "Drag to rotate" : "Drag to pan";
-  if (frames) drawScene();
+  $("view-help").textContent = view === "3d" || close ? "Drag to rotate" : "Drag to pan";
+  $("workspace").classList.toggle("rig", close);
+  $("legend").hidden = close;
+  $("rig-key").hidden = !close;
+  if (frames && repaint) {
+    if (change && rigged) setTraces(close);
+    paint();
+  }
 }
 
-function zoom(factor, x = 0, y = 0) {
+function zoom(factor, x, y) {
+  const focus = x === undefined && camera.view === "rig";
+  if (x === undefined) [x,y] = focus ? camera.focus : [0,0];
   const previous = camera.zoom;
   camera.zoom = clamp(previous * factor, .65, 5);
   camera.dx = x + (camera.dx - x) * camera.zoom / previous;
   camera.dy = y + (camera.dy - y) * camera.zoom / previous;
+  if (focus && camera.zoom <= 1) camera.dx = camera.dy = 0;
   drawScene();
 }
 
 function move(dx,dy,pan) {
-  if (pan || camera.view !== "3d") {
+  if (!pan && camera.view === "rig") {
+    camera.yaw = clamp(camera.yaw + dx * .009, .87, 2.27);
+    camera.pitch = clamp(camera.pitch + dy * .009, 0, .57);
+  } else if (pan || camera.view !== "3d") {
     camera.dx += dx;
     camera.dy += dy;
   } else {
@@ -930,6 +1552,14 @@ function move(dx,dy,pan) {
 function pick(e) {
   const bounds = scene.getBoundingClientRect();
   const x = e.clientX - bounds.left, y = e.clientY - bounds.top;
+  const hit = pickTargets.filter(t => t.buoy).map(t =>
+    ({...t, distance: Math.hypot(t.buoy[0]-x,t.buoy[1]-y)}))
+    .filter(t => t.distance <= t.radius).sort((a,b) => a.distance-b.distance)[0];
+  if (hit) {
+    select(hit.index);
+    if (camera.view !== "rig") setView("rig");
+    return;
+  }
   let best = Infinity, choice = -1;
   for (const {index, points, tag} of pickTargets) {
     if (tag && Math.abs(x - tag[0]) < 17 && Math.abs(y - tag[1]) < 13) return select(index);
@@ -998,24 +1628,82 @@ $("zoom-out").onclick = () => zoom(.8);
 $("reset").onclick = () => setView(camera.view);
 buttons.forEach(b => b.onclick = () => setView(b.dataset.view));
 
-async function load() {
-  const data = Uint8Array.from(atob($("samples").textContent), c => c.charCodeAt(0));
-  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate"));
-  cases = await new Response(stream).json();
-  cases.forEach((item, i) => $("case").add(new Option(item.title, i)));
-  $("viewer").hidden = false;
-  setView("3d");
-  setCase(0);
-  const observer = new ResizeObserver(paint);
-  observer.observe(scene);
-  observer.observe(chart);
+function unpack(block, signal) {
+  const raw = atob(block.textContent);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"), {signal});
+  return new Response(stream).json();
 }
 
-load().catch(error => {
+function unavailable(error) {
   $("error").textContent = "Replay unavailable. Open this file in a current desktop or mobile browser. " + error.message;
   $("error").hidden = false;
   console.error(error);
-});
+}
+
+const excerpts = new Map([...document.querySelectorAll("script[data-peak]")]
+  .map(block => [block.dataset.peak, block]));
+let pending;
+
+async function openLink() {
+  pending?.abort();
+  pending = new AbortController();
+  const {signal} = pending;
+  const key = location.hash.slice(1);
+  const block = excerpts.get(key);
+  const menu = $("case");
+  const index = [...menu.options].findIndex(o => o.value === key);
+  pause();
+  $("error").hidden = true;
+  $("viewer").inert = true;
+  $("viewer").setAttribute("aria-busy","true");
+  menu.selectedIndex = Math.max(0, index);
+  try {
+    // Only the active peak is retained. Other long runs stay compressed in the document.
+    if (!block && !cases) cases = await unpack($("samples"), signal);
+    const item = block ? await unpack(block, signal) : cases[Math.max(0, index)];
+    if (signal.aborted) return;
+    if (key && index < 0) {
+      $("error").textContent = "This replay does not include that scenario. Showing " + item.title + ".";
+      $("error").hidden = false;
+    }
+    $("viewer").hidden = false;
+    setCase(item, Boolean(block));
+  } catch (error) {
+    if (!signal.aborted) {
+      $("viewer").hidden = true;
+      unavailable(error);
+    }
+  } finally {
+    if (!signal.aborted) {
+      $("viewer").inert = false;
+      $("viewer").removeAttribute("aria-busy");
+    }
+  }
+}
+
+async function load() {
+  const menu = $("case");
+  setView("3d");
+  if (menu.options.length) {
+    menu.onchange = () => { location.hash = menu.value; };
+    window.addEventListener("hashchange", openLink);
+    await openLink();
+  } else {
+    cases = await unpack($("samples"));
+    cases.forEach((item, i) => menu.add(new Option(item.title, i)));
+    menu.onchange = () => setCase(cases[menu.selectedIndex]);
+    $("viewer").hidden = false;
+    setCase(cases[0]);
+  }
+  const observer = new ResizeObserver(() => { if (!$("viewer").hidden) paint(); });
+  observer.observe(scene);
+  observer.observe(chart);
+  if (run?.crossing) observer.observe(eventChart);
+}
+
+load().catch(unavailable);
 </script>
 </body>
 </html>

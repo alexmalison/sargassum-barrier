@@ -20,6 +20,21 @@
     "anchor_type": "wedge",
     "reported_breaking_strength_verbatim": "16 tons"
   },
+  "owner_sketch": {
+    "topology": "The net covers each post from its upper edge to its foot. A separate double-float mooring buoy on each moored side carries the bridle. The post also has its own flotation.",
+    "freeboard_m": 0.5,
+    "draft_m": 1.0,
+    "outer_buoy_spacing_m": 25,
+    "inner_buoy_spacing_m": 100,
+    "rope_m": 30,
+    "chain_m": 10,
+    "notes": "The written owner account (approximately 25 m rope and 75 m inner spacing) takes precedence over these conflicting sketch labels. Bridle lengths and buoy dimensions were not marked."
+  },
+  "owner_clarification": {
+    "post_and_net": "Each post is attached to the net continuously from top to bottom with no gaps.",
+    "bridle": "The upper bridle joins the post top to the top of its mooring buoy. The lower bridle joins the post foot to the bottom of that buoy.",
+    "interpretation": "The diagram shows the long mooring rope leaving the bottom of the buoy. The separation of the two attachments and both branch lengths remain estimates."
+  },
   "user_entered_case": {
     "id": 1,
     "name": "Case 1",
@@ -60,7 +75,9 @@
       "approximate_mass_per_length_kg_per_m": 3
     },
     "mooring_buoy_volume_L": 50,
-    "seabed": "limestone"
+    "barrier_post_volume_L_per_m": 22.5,
+    "seabed": "limestone",
+    "anchor_description": "10 inches long, 3/4 inch diameter stainless wedge anchor. Estimated 6 tons, no stated load direction, test record, allowable, or unit convention."
   },
   "data_checks": [
     "Locate the barrier endpoints, mooring attachments and anchors on the bathymetry. Check units, horizontal coordinate reference system, depth sign and vertical datum.",

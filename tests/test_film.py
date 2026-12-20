@@ -24,6 +24,8 @@ def test_film_matches_the_240_rendered_frames(tmp_path):
             line["anchor_horizontal_N"],
             line["anchor_vertical_N"],
             frame["max_surge_m"],
+            line["bridle_upper_N"],
+            line["bridle_lower_N"],
         ]
     case["frames"][10]["t_s"] = case["frames"][9]["t_s"]
     with pytest.raises(ValueError, match="Movie time"):
@@ -35,7 +37,7 @@ def test_irregular_film_matches_the_peak_and_last_rendered_sample(tmp_path):
     page = render(IRREGULAR, tmp_path / "irregular.html").read_text()
     assert page == REPORT.with_name("irregular.html").read_text()
     assert 'src="irregular.mp4"' in page and "waterline.mp4" not in page
-    assert "115.21 s" in page and "seed 17" in page
+    assert f"{case['excerpt_start_s']:.2f} s" in page and "seed 17" in page
     data = timeline(case)
     samples = data["samples"]
     assert len(samples) == 20 * data["fps"]
@@ -48,4 +50,6 @@ def test_irregular_film_matches_the_peak_and_last_rendered_sample(tmp_path):
             line["anchor_horizontal_N"],
             line["anchor_vertical_N"],
             frame["max_surge_m"],
+            line["bridle_upper_N"],
+            line["bridle_lower_N"],
         ]

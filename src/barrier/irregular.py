@@ -17,6 +17,7 @@ OUTPUT = Path("data/derived/irregular")
 SEEDS = (17, 29, 43)
 DURATION = 180
 CLIP = 20
+DETAIL = 6
 
 
 def excerpt(result: dict) -> dict:
@@ -27,7 +28,16 @@ def excerpt(result: dict) -> dict:
     start = min(max(0, peak - size // 2), len(frames) - size - 1)
     if start < 0:
         raise ValueError("The time series is shorter than the requested excerpt")
+    return rebase(result, start, frames[-1]["t_s"])
+
+
+def rebase(result: dict, start: int, duration: float, length: int = CLIP) -> dict:
+    size = length * FPS
     offset = start / FPS
+    first = start - round(result["frames"][0]["t_s"] * FPS)
+    frames = result["frames"][first : first + size + 1]
+    if len(frames) != size + 1 or abs(frames[0]["t_s"] - offset) > 1e-6:
+        raise ValueError("Incomplete replay interval")
     wave = result["wave"]
     rebased = [
         [a, kx, ky, omega, (phase - omega * offset) % math.tau]
@@ -36,16 +46,28 @@ def excerpt(result: dict) -> dict:
     return {
         **result,
         "excerpt_start_s": offset,
-        "full_duration_s": frames[-1]["t_s"],
+        "full_duration_s": duration,
         "wave": {**wave, "components": rebased},
-        "frames": [
-            {**f, "t_s": round(i / FPS, 6)} for i, f in enumerate(frames[start : start + size + 1])
-        ],
+        "frames": [{**f, "t_s": round(i / FPS, 6)} for i, f in enumerate(frames)],
     }
+
+
+def save_detail(result: dict, clip: dict):
+    """Six seconds ending exactly at the start of the waterline shot."""
+    start = round((clip["excerpt_start_s"] - DETAIL) * FPS)
+    if start < 0:
+        raise ValueError("The waterline event needs six preceding seconds for the detail shot")
+    detail = rebase(result, start, clip["full_duration_s"], DETAIL)
+    if {**detail["frames"][-1], "t_s": 0} != clip["frames"][0]:
+        raise ValueError("Discontinuous solver frames at the cut to waterline")
+    (OUTPUT / "rig.json").write_text(
+        json.dumps(detail, separators=(",", ":"), allow_nan=False) + "\n"
+    )
 
 
 def save_clip(result: dict):
     clip = excerpt(result)
+    save_detail(result, clip)
     (OUTPUT / "replay.json").write_text(
         json.dumps(clip, separators=(",", ":"), allow_nan=False) + "\n"
     )
@@ -123,6 +145,9 @@ def run(task: tuple[dict, int]) -> dict:
                 "max_surge_m": f["max_surge_m"],
                 **{leg["id"] + "_top_N": leg["tension_N"] for leg in f["lines"]},
                 **{leg["id"] + "_anchor_N": leg["anchor_N"] for leg in f["lines"]},
+                **{leg["id"] + "_upper_N": leg["bridle_upper_N"] for leg in f["lines"]},
+                **{leg["id"] + "_lower_N": leg["bridle_lower_N"] for leg in f["lines"]},
+                **{leg["id"] + "_contact_N": leg["contact_N"] for leg in f["lines"]},
             }
         )
     write_table(OUTPUT / "loads" / f"{state}-{seed}.csv", rows)

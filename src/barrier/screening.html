@@ -1,0 +1,1837 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Limiting scenarios | Half Moon Bay</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --sea: #041a28;
+      --panel: #0a2a3d;
+      --ink: #f4fafc;
+      --soft: #aec9d7;
+      --line: #254957;
+      --mint: #68ecd0;
+      --amber: #ffb479;
+      --blue: #8cc8f6;
+      --pad: 22px;
+      --edge: 14px;
+      color: var(--ink);
+      background: var(--sea);
+      font:
+        15px/1.5 Inter,
+        system-ui,
+        -apple-system,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      max-width: 1180px;
+      margin: auto;
+      padding: 24px 4% 44px;
+    }
+    nav,
+    header,
+    footer,
+    .titlebar,
+    .field,
+    .key,
+    .summary {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    nav,
+    footer {
+      font-size: 14px;
+    }
+    a,
+    .action {
+      color: var(--mint);
+      text-decoration: none;
+    }
+    a:hover,
+    .action:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    :focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 3px;
+    }
+    nav div {
+      display: flex;
+      gap: 18px;
+    }
+    nav .name,
+    .number {
+      color: var(--mint);
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 670;
+    }
+    header {
+      margin-top: 2.1rem;
+    }
+    h1,
+    h2,
+    h3,
+    p,
+    dl,
+    dd,
+    figure {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(33px, 5vw, 57px);
+      line-height: 1.05;
+      letter-spacing: -0.048em;
+    }
+    h2 {
+      font-size: clamp(23px, 3vw, 32px);
+      letter-spacing: -0.035em;
+      line-height: 1.14;
+      margin: 0.35rem 0;
+    }
+    h3 {
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    p {
+      color: var(--soft);
+      max-width: 86ch;
+      margin-top: 0.65rem;
+    }
+    b,
+    strong {
+      color: var(--ink);
+      font-weight: 625;
+    }
+    .warm,
+    .above,
+    .above strong,
+    .above b {
+      color: var(--amber);
+    }
+    .mint {
+      color: var(--mint);
+    }
+    .note,
+    small {
+      color: var(--soft);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    #stale {
+      color: var(--amber);
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin-top: 1.55rem;
+    }
+    .tiles a {
+      border: 1px solid var(--line);
+      border-radius: var(--edge);
+      padding: 14px 18px 17px;
+      background: linear-gradient(135deg, #0d3546, #0a2638);
+      text-decoration: none;
+      color: var(--soft);
+    }
+    .tiles a:hover {
+      border-color: var(--mint);
+    }
+    .tiles b {
+      display: block;
+      font-size: clamp(22px, 3vw, 35px);
+      letter-spacing: -0.045em;
+      line-height: 1.3;
+      margin: 7px 0 3px;
+    }
+    .tiles span {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--mint);
+      font-weight: 620;
+    }
+    .tiles small {
+      display: block;
+    }
+    section {
+      margin-top: 2.3rem;
+      padding-top: 1.55rem;
+      border-top: 1px solid var(--line);
+      scroll-margin-top: 12px;
+    }
+    #regular {
+      border: 0;
+      margin-top: 1.1rem;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(215px, 1.55fr) minmax(148px, 1fr) auto;
+      align-items: end;
+      gap: 14px;
+      margin: 18px 0 0;
+      max-width: 755px;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      font-weight: 570;
+      color: var(--ink);
+      border-radius: 8px;
+      border: 1px solid #396170;
+      background: #103548;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0.65em 0.72em;
+      min-height: 42px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    select,
+    input {
+      display: block;
+      width: 100%;
+      margin-top: 5px;
+    }
+    input[type="number"] {
+      cursor: text;
+    }
+    select:hover,
+    input:hover,
+    button:hover {
+      border-color: var(--mint);
+    }
+    label {
+      font-size: 13px;
+      color: var(--soft);
+    }
+    button.reset {
+      background: transparent;
+      color: var(--mint);
+    }
+    #basis {
+      margin: 0.65rem 0 1rem;
+      max-width: 100ch;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+    }
+    th,
+    td {
+      text-align: right;
+      vertical-align: middle;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      font-size: 12px;
+      font-weight: 520;
+      color: var(--soft);
+      line-height: 1.3;
+      vertical-align: bottom;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+    th:last-child,
+    td:last-child {
+      padding-right: 0;
+    }
+    td small,
+    td b {
+      display: block;
+    }
+    td small {
+      font-size: 12px;
+    }
+    td b {
+      font-size: 14.5px;
+    }
+    td .one {
+      display: inline-block;
+      white-space: nowrap;
+    }
+    td a {
+      font-weight: 580;
+      white-space: nowrap;
+    }
+    tbody tr:hover {
+      background-color: #10324680;
+    }
+    td .action {
+      padding: 0;
+      min-height: 0;
+      background: transparent;
+      border: none;
+      line-height: 1.3;
+      text-align: left;
+    }
+    td .action[aria-pressed="true"] {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+      text-decoration-color: var(--mint);
+    }
+    td .action::after {
+      content: " ↗";
+      font-size: 0.9em;
+    }
+    #list tr.selected {
+      background: #0c3347;
+    }
+    #list td:first-child {
+      width: 25%;
+    }
+    #list td:nth-child(2) {
+      text-align: left;
+      width: 30%;
+    }
+    #list th:nth-child(2) {
+      text-align: left;
+    }
+    #list td:nth-child(3) {
+      white-space: nowrap;
+    }
+    #list th:last-child {
+      width: 8%;
+    }
+    #list th:first-child,
+    #list td:first-child {
+      padding-left: 8px;
+    }
+    #list th:last-child,
+    #list td:last-child {
+      padding-right: 8px;
+    }
+    .explore {
+      margin-top: 1.5rem;
+      border-radius: var(--edge);
+      background: var(--panel);
+      padding: var(--pad);
+      scroll-margin-top: 14px;
+    }
+    .explore .field {
+      align-items: center;
+    }
+    .explore select {
+      width: auto;
+      max-width: 60%;
+      margin: 0;
+    }
+    .plotgrid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 0.55fr);
+      gap: 25px;
+      margin-top: 18px;
+    }
+    .plotgrid aside {
+      border-left: 1px solid #2c5260;
+      padding-left: 22px;
+      min-width: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 246px;
+      touch-action: pan-y;
+      cursor: crosshair;
+    }
+    .key {
+      font-size: 13px;
+      color: var(--soft);
+      gap: 7px;
+    }
+    .key i {
+      display: inline-block;
+      width: 23px;
+      border-top: 2px dashed var(--amber);
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+    #inspect {
+      width: 100%;
+      margin-top: 4px;
+      min-height: 20px;
+      padding: 0;
+      accent-color: var(--mint);
+    }
+    #chosen {
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+    #force {
+      font-size: clamp(29px, 3.4vw, 42px);
+      font-weight: 620;
+      letter-spacing: -0.05em;
+      line-height: 1.2;
+    }
+    #where {
+      margin: 0 0 0.6rem;
+      color: var(--ink);
+      font-size: 14px;
+    }
+    #conditions,
+    #detail {
+      font-size: 14px;
+      margin: 0.65rem 0;
+    }
+    #detail {
+      color: var(--blue);
+    }
+    #finding {
+      margin-top: 18px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+    }
+    #runs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .sea {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .sea h3 {
+      margin-bottom: 2px;
+    }
+    .real {
+      display: block;
+      font-size: 14px;
+      margin-top: 1rem;
+    }
+    .real span {
+      display: flex;
+      gap: 4px;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .real em {
+      font-size: 12px;
+      display: block;
+      color: var(--soft);
+      font-style: normal;
+      line-height: 1.35;
+    }
+    .track {
+      margin: 6px 0;
+      height: 5px;
+      background: #183c4c;
+      position: relative;
+      border-radius: 3px;
+    }
+    .track i {
+      background: var(--mint);
+      height: 100%;
+      display: block;
+      border-radius: 3px;
+    }
+    .above .track i {
+      background: var(--amber);
+    }
+    .track s {
+      position: absolute;
+      top: -3px;
+      height: 11px;
+      border-left: 1.5px solid white;
+    }
+    .scroll {
+      overflow-x: auto;
+    }
+    .scrolltip {
+      display: none;
+    }
+    @media (max-width: 1050px) {
+      .scrolltip {
+        display: block;
+        color: var(--mint);
+        margin: 8px 0;
+      }
+    }
+    #scan h3 {
+      margin: 1.3rem 0 0.6rem;
+    }
+    #scan td {
+      padding: 4px;
+    }
+    #scan td:first-child {
+      padding-left: 0;
+      min-width: 125px;
+    }
+    #scan td button {
+      min-height: 35px;
+      background: transparent;
+      color: var(--mint);
+      border-color: transparent;
+      font-size: 13px;
+      white-space: nowrap;
+      padding: 4px 6px;
+    }
+    #scan td button.miss {
+      color: var(--soft);
+    }
+    #scan td button.warm {
+      color: var(--amber);
+    }
+    #scan td button:hover,
+    #scan td button:focus-visible {
+      background: var(--panel);
+      border-color: var(--mint);
+    }
+    #scan tr > :first-child {
+      position: sticky;
+      left: 0;
+      background: var(--sea);
+    }
+    #scan th {
+      white-space: nowrap;
+    }
+    #scan td small {
+      display: inline;
+    }
+    #minimal td:first-child {
+      min-width: 130px;
+    }
+    #minimal td:last-child,
+    #every td:last-child {
+      white-space: nowrap;
+    }
+    #minimal td:nth-child(7) {
+      white-space: nowrap;
+    }
+    #regular .note a {
+      white-space: nowrap;
+    }
+    #regime {
+      margin: 0 0 0.7rem;
+      color: var(--amber);
+    }
+    #regime:empty {
+      display: none;
+    }
+    #selection-link {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    #selection {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #selection h3 {
+      margin: 0;
+    }
+    #explore {
+      scroll-margin-top: 16px;
+    }
+    details {
+      border-top: 1px solid var(--line);
+      padding: 1rem 0;
+    }
+    summary {
+      color: var(--mint);
+      cursor: pointer;
+      font-weight: 575;
+    }
+    summary:hover {
+      text-decoration: underline;
+    }
+    #explain {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      margin-top: 28px;
+      padding-top: 16px;
+    }
+    @media (max-width: 900px) {
+      #runs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tiles a {
+        padding: 12px;
+      }
+      .tiles {
+        gap: 8px;
+      }
+      .plotgrid {
+        gap: 16px;
+      }
+      .plotgrid aside {
+        padding-left: 16px;
+      }
+      #dips .wide {
+        display: none;
+      }
+      td,
+      th {
+        padding: 10px 6px;
+      }
+      #list td:first-child {
+        width: 22%;
+      }
+    }
+    @media (max-width: 720px) {
+      :root {
+        --pad: 14px;
+      }
+      body {
+        padding: 16px 13px 36px;
+      }
+      header {
+        margin-top: 1.35rem;
+        gap: 5px;
+      }
+      nav {
+        gap: 6px;
+        font-size: 13px;
+      }
+      nav div {
+        gap: 12px;
+      }
+      .tiles {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        margin-top: 18px;
+      }
+      .tiles a {
+        display: grid;
+        align-items: center;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        padding: 9px 13px;
+        border-radius: 10px;
+      }
+      .tiles a b {
+        grid-column: 2;
+        grid-row: 1/3;
+        margin: 0;
+        font-size: 25px;
+      }
+      .tiles a span {
+        justify-content: flex-start;
+        gap: 6px;
+      }
+      .tiles small {
+        font-size: 12px;
+      }
+      .tiles a span {
+        font-size: 13px;
+      }
+      .controls {
+        grid-template-columns: 1fr 0.77fr;
+        gap: 9px;
+      }
+      .controls label:first-child {
+        grid-column: 1/-1;
+      }
+      .controls button {
+        align-self: end;
+      }
+      input,
+      select {
+        font-size: 16px;
+      }
+      #regular {
+        margin-top: 0;
+      }
+      section {
+        margin-top: 1.55rem;
+        padding-top: 1.25rem;
+      }
+      .plotgrid,
+      #explain {
+        grid-template-columns: 1fr;
+      }
+      .plotgrid aside {
+        padding: 12px 0 0;
+        border-left: none;
+        border-top: 1px solid var(--line);
+      }
+      .explore .field {
+        gap: 8px;
+      }
+      .explore select {
+        max-width: 100%;
+        width: 100%;
+        font-size: 14px;
+      }
+      .stack thead {
+        display: none;
+      }
+      .stack,
+      .stack tbody {
+        display: block;
+      }
+      .stack tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 5px 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .stack td,
+      .stack .wide,
+      #list td:first-child,
+      #list td:nth-child(2),
+      #list td:last-child {
+        border: 0;
+        display: block;
+        text-align: left;
+        width: auto;
+        padding: 0;
+        white-space: normal;
+      }
+      .stack td:first-child,
+      .stack td:nth-child(2),
+      .stack td:last-child {
+        grid-column: 1/-1;
+      }
+      .stack .wide {
+        display: none;
+      }
+      .stack td:first-child .action {
+        font-size: 16px;
+      }
+      .stack td[data-label]::before {
+        content: attr(data-label);
+        font-size: 12px;
+        color: var(--soft);
+        display: block;
+      }
+      .stack td small {
+        display: inline-block;
+        margin-right: 0.45em;
+      }
+      .stack tr.selected {
+        margin: 0 -8px;
+        padding: 13px 8px;
+      }
+      #list td:first-child small {
+        margin-left: 0.7em;
+      }
+      #list td.maximum {
+        display: block;
+      }
+      .stack td:empty {
+        display: none;
+      }
+      #runs {
+        gap: 8px;
+      }
+      .sea {
+        padding: 11px;
+      }
+      #explain {
+        gap: 15px;
+      }
+      .real span {
+        flex-wrap: wrap;
+      }
+      .real em {
+        font-size: 11px;
+      }
+      .real {
+        font-size: 13px;
+      }
+      .note {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <nav>
+    <a class="name" href="../index.html">← Half Moon Bay</a>
+    <div>
+      <a href="freeboard.html">Freeboard</a><a href="loads.html">Loads</a
+      ><a href="three.html">Three.js</a><a href="replay.html">All traces</a>
+    </div>
+  </nav>
+  <header>
+    <h1>Limiting scenarios</h1>
+    <span class="warm">Illustrative 100 m section · Akumal</span>
+  </header>
+  <p>
+    Which conditions pull hardest on the anchors, and when does the top of the
+    net dip below the water? These tests use estimated rigging. A crossing flags
+    a case to investigate. It cannot establish when the installed barrier will
+    fail.
+  </p>
+  <p class="note" id="stale" hidden>
+    The load archive predates the latest solver changes. Treat the results as
+    provisional.
+  </p>
+  <div class="tiles">
+    <a href="#regular"
+      ><span>Load crossings ↘</span><b id="nreg"></b
+      ><small id="reglabel"></small
+    ></a>
+    <a href="#wet"
+      ><span>Loss of freeboard ↘</span><b id="nwet"></b
+      ><small>Current sweeps with a first dip</small></a
+    >
+    <a href="#directional"
+      ><span>Irregular waves ↘</span><b id="nlong"></b
+      ><small id="longlabel"></small
+    ></a>
+  </div>
+  <section id="regular">
+    <div class="number">01 &nbsp; / &nbsp; Regular waves and current</div>
+    <h2>First crossing in each test</h2>
+    <p>
+      Each row varies one condition or a group of conditions. Select a row to
+      inspect every simulated point. The two endpoints are adjacent tested
+      values. Other combinations can cross earlier.
+    </p>
+    <div class="controls">
+      <label>Component<select id="metric"></select></label>
+      <label
+        >Comparison load, kN<input
+          type="number"
+          min="0.001"
+          step="any"
+          id="level"
+          inputmode="decimal"
+          placeholder="Enter a value"
+      /></label>
+      <button id="reset" class="reset">Reset reference</button>
+    </div>
+    <p class="note" id="basis"></p>
+    <p class="note" id="regime"></p>
+    <table class="stack" id="list">
+      <thead>
+        <tr>
+          <th>Test / inspect</th>
+          <th>First crossing interval</th>
+          <th>Last below</th>
+          <th>First at or above</th>
+          <th>Highest in test</th>
+          <th class="clipcol">Replay</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="note">
+      A negative current runs seaward. In the combined tests, scale multiplies
+      the 2 m wave, 1.5 m/s current and 15 m/s wind. The 5 s period changes with
+      the square root of scale. The two tests use 20% and 60% blockage.
+      <a href="#scan" id="scan-link">Compare other loads ↓</a>
+    </p>
+    <div class="explore" id="explore">
+      <div class="field">
+        <div id="selection">
+          <h3 id="plotname">Inspect a test</h3>
+          <a id="selection-link" href="#explore">Link to this point</a>
+        </div>
+        <select aria-label="Test" id="test"></select>
+      </div>
+      <div class="plotgrid">
+        <figure>
+          <div class="key">
+            <span id="y-label"></span><span id="ref-label"></span>
+          </div>
+          <canvas
+            id="chart"
+            role="img"
+            aria-label="Peak component load by selected weather variable"
+          ></canvas>
+          <input
+            type="range"
+            id="inspect"
+            min="0"
+            step="1"
+            aria-label="Select simulated point"
+          />
+        </figure>
+        <aside>
+          <small id="position"></small>
+          <h3 id="chosen"></h3>
+          <div id="force"></div>
+          <p id="where"></p>
+          <p id="conditions"></p>
+          <p id="detail"></p>
+          <div id="pair"></div>
+        </aside>
+      </div>
+      <div id="finding"></div>
+    </div>
+  </section>
+  <section id="wet">
+    <div class="number">02 &nbsp; / &nbsp; Vertical motion</div>
+    <div class="titlebar">
+      <h2>First dip below the surface</h2>
+      <a href="freeboard.html">Play the freeboard study ↗</a>
+    </div>
+    <p>
+      The posts can rise and fall in this separate calculation. Each row shows
+      the last tested current with the full top edge above water and the first
+      where part of it submerges. Waves use a 5 s period. Negative currents run
+      seaward.
+    </p>
+    <table class="stack" id="dips">
+      <thead>
+        <tr>
+          <th>Local regular wave</th>
+          <th>Wind and blockage</th>
+          <th>Clear</th>
+          <th>Submerged</th>
+          <th class="wide">Peak at anchor<br />submerged run</th>
+          <th class="clipcol">Replay</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p class="note">
+      The length refers to rope between the lower buoy eye and the chain. Each
+      leg also has 10 m of chain. The model assumes 22.5 L of net flotation per
+      metre. A submerged top is a possible gap in containment. The calculation
+      does not track actual seaweed passage.
+    </p>
+  </section>
+  <section id="directional">
+    <div class="number">03 &nbsp; / &nbsp; Directional waves</div>
+    <div class="titlebar">
+      <h2>Every half-hour run</h2>
+      <a href="loads.html">Inspect the full traces ↗</a>
+    </div>
+    <p id="exposure"></p>
+    <div id="runs"></div>
+    <p class="note">
+      Hs is significant wave height at the barrier. Each run uses a different
+      set of phases and frequencies. Open a seed to view the 20 s around its
+      strongest mooring-rope pull. Other components can peak at a different time
+      or location.
+    </p>
+  </section>
+  <section id="archive">
+    <div class="number">04 &nbsp; / &nbsp; Audit the cases</div>
+    <h2>All inputs and results</h2>
+    <p>
+      Reference crossings are conditional on the chosen direction, period and
+      rigging. The comparisons below retain the original reference levels even
+      when you adjust the plot.
+    </p>
+    <br />
+    <details open>
+      <summary id="minsummary">Least severe tested combinations</summary>
+      <small class="scrolltip"
+        >Scroll sideways for peaks and 3D replays →</small
+      >
+      <p>
+        Among crossing cases with the same flow direction, no other tested
+        crossing is lower in at least one of wave height, period, absolute
+        current, wind or blockage and no higher in the others. This numerical
+        ranking treats a longer period as more severe. It cannot order all real
+        sea states.
+      </p>
+      <div class="scroll">
+        <table id="minimal">
+          <thead>
+            <tr>
+              <th>Test / component</th>
+              <th>Height, m</th>
+              <th>Period, s</th>
+              <th>Current, m/s</th>
+              <th>Wind, m/s</th>
+              <th>Blocked</th>
+              <th>Peak, kN</th>
+              <th>Replay</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+    <details id="scan">
+      <summary id="scan-summary">Other comparison loads</summary>
+      <p>
+        Each column uses the same simulations at a different load. Select any
+        interval to see its curve. “First” means the first point already reaches
+        the load. A dash means the test stayed below it. An asterisk marks a
+        crossing above the estimated breaking height. No extra points were
+        simulated to narrow these intervals.
+      </p>
+      <small class="scrolltip"
+        >Scroll sideways for more comparison loads →</small
+      >
+      <div id="matrices"></div>
+      <p class="note">
+        The 78.45 kN column compares the combined force with the catalogue
+        breaking strength of a single longitudinal rope. This represents an
+        extreme case where one rope takes all the load. The real division
+        between ropes is unknown.
+      </p>
+    </details>
+    <details>
+      <summary id="everysummary">All simulated points</summary>
+      <small class="scrolltip"
+        >Scroll sideways for the loads and wave checks →</small
+      >
+      <p>
+        One row per input combination. Loads are independent peaks in kN.
+        Negative current is seaward.
+      </p>
+      <div class="scroll">
+        <table id="every">
+          <thead>
+            <tr>
+              <th>Wave, m</th>
+              <th>Period, s</th>
+              <th>Current, m/s</th>
+              <th>Wind, m/s</th>
+              <th>Blocked</th>
+              <th>Anchor</th>
+              <th>Axial</th>
+              <th>Upper</th>
+              <th>Lower</th>
+              <th>Rope</th>
+              <th>Horizontal</th>
+              <th>Uplift</th>
+              <th>Post ↓</th>
+              <th>Contact</th>
+              <th>Wave check</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+    <details id="stability">
+      <summary>Time step and settling checks</summary>
+      <p id="check-message"></p>
+      <p class="note">
+        Each repeat changes one setting. Half steps halve the solver time steps.
+        Longer settling allows 120 seconds instead of 80. A negative difference
+        from the reference means the simulated peak fell below it. These
+        differences cannot establish a safe working margin.
+        <a href="../data/derived/limits/numerics.csv" download
+          >Get all repeats ↓</a
+        >
+      </p>
+      <div class="scroll">
+        <table id="checks">
+          <thead>
+            <tr>
+              <th>Test</th>
+              <th>Settings</th>
+              <th>Endpoint</th>
+              <th>Value</th>
+              <th>Load, kN</th>
+              <th>Change, N</th>
+              <th>Peak − reference, N</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </details>
+    <details open>
+      <summary>How to read a crossing</summary>
+      <div id="explain">
+        <div>
+          <p>
+            <b>Load path.</b> The net touches each post from top to foot. One
+            bridle runs from the post top to the upper buoy eye. The other
+            connects the foot to the lower eye, where the rope to the anchor
+            chain also attaches. Adding separate bridle peaks cannot recover the
+            rope or anchor load.
+            <a href="rigging.html#cutaway">See the connections ↗</a>
+          </p>
+        </div>
+        <div>
+          <p>
+            <b>Scope.</b> The load study holds posts at the wave surface.
+            Submergence uses a separate vertical model. Only one opposing anchor
+            serves this 100 m reach. Reverse flow, breaking waves and long steep
+            waves are particularly uncertain. No force in this study certifies a
+            working load.
+          </p>
+        </div>
+      </div>
+    </details>
+  </section>
+  <footer>
+    <a href="../index.html">All reports</a
+    ><a href="../data/derived/limits/evaluations.csv" download>Load cases ↓</a
+    ><a href="../data/derived/limits/levels.csv" download>Other levels ↓</a
+    ><a href="../data/derived/freeboard/sweep.csv" download>Freeboard cases ↓</a
+    ><a href="../data/derived/longrun/summary.csv" download>30-minute runs ↓</a
+    ><a href="../docs/limits.md">Methods ↗</a>
+  </footer>
+  <script id="data" type="application/json">
+    __SCREENING__
+  </script>
+  <script>
+    const el = (id) => document.getElementById(id);
+    const data = JSON.parse(el("data").textContent);
+    const kn = (n, p = 2) => (n / 1000).toFixed(p);
+    const fmt = (n, p = 5) => String(+Number(n).toFixed(p)).replace("-", "−");
+    const pct = (f) => fmt(f * 100, 2) + "%";
+    const titles = {
+      height_T5: "Wave height · 5 s",
+      height_T8: "Wave height · 8 s",
+      period: "Wave period · 2 m",
+      current: "Shoreward current",
+      reverse_current: "Seaward current alone",
+      opposing_current: "Seaward under waves",
+      wind: "Shoreward wind",
+      blockage: "Blocked area",
+      combined: "Combined · 20% blocked",
+      combined_blocked: "Combined · 60% blocked",
+    };
+    const title = (k) => titles[k] || data.paths[k].title;
+    const unit = {
+      scale: "×",
+      height_m: "m",
+      period_s: "s",
+      current_mps: "m/s",
+      wind_mps: "m/s",
+      blocked_fraction: "%",
+    };
+    const axis = {
+      scale: "Weather scale",
+      height_m: "Wave height",
+      period_s: "Wave period",
+      current_mps: "Signed current",
+      wind_mps: "Wind speed",
+      blocked_fraction: "Blocked draft",
+    };
+    const variable = (path, v) => {
+      let k = data.paths[path].vary;
+      return k === "blocked_fraction"
+        ? pct(v)
+        : fmt(v) + (k === "scale" ? "" : " ") + unit[k];
+    };
+    const entries = Object.entries(data.paths);
+    const metric = el("metric"),
+      level = el("level"),
+      test = el("test"),
+      slider = el("inspect"),
+      canvas = el("chart");
+    const clip = (name) =>
+      data.clips.includes(name)
+        ? '<a href="three.html?case=' +
+          name +
+          '-above&amp;event=1">3D ↗</a><small><a href="crossings/' +
+          name +
+          '.html#above">Pair ↗</a></small>'
+        : "";
+    const table = (id, rows) => {
+      el(id).tBodies[0].innerHTML = rows.join("");
+    };
+    const tr = (cols) =>
+      "<tr>" + cols.map((c) => "<td>" + c + "</td>").join("") + "</tr>";
+    const pointText = (a) =>
+      a == null
+        ? "—"
+        : a[0] === 0
+          ? "<b>0 kN</b><small>No load</small>"
+          : "<b>" +
+            kn(a[0]) +
+            " kN</b><small>" +
+            a[1] +
+            " · " +
+            fmt(a[2], 2) +
+            " s</small>";
+    let key = "anchor",
+      target = 0,
+      active = "combined_blocked",
+      selected = 0,
+      px = [];
+    for (const [k, v] of Object.entries(data.metrics))
+      metric.add(new Option(v, k));
+    for (const [k, v] of entries) test.add(new Option(title(k), k));
+    const sameLevel = () =>
+      target > 0 && Math.abs(data.levels[key] - target) < 1e-7;
+    function crossing(k) {
+      const p = data.paths[k].points,
+        vals = p.map((r) => r.loads[key][0]),
+        j = target ? vals.findIndex((v) => v >= target) : -1;
+      const before = j > 0 ? p[j - 1] : null,
+        after = j >= 0 ? p[j] : null;
+      const maxIndex = vals.indexOf(Math.max(...vals));
+      const text = !target
+        ? "No reference set"
+        : j < 0
+          ? "Below throughout"
+          : j === 0
+            ? "At first test · " + variable(k, after.x)
+            : variable(k, before.x) + " to " + variable(k, after.x);
+      return { j, before, after, text, maxIndex, highest: vals[maxIndex] };
+    }
+    function buildList() {
+      const has = !!target;
+      let count = 0,
+        outside = 0;
+      table(
+        "list",
+        entries.map(([k, r]) => {
+          const { j, before, after, text, highest } = crossing(k);
+          if (after?.breaking) outside++;
+          else if (after) count++;
+          const caution = after?.breaking
+            ? "Above the " +
+              fmt(after.breaking_height_m, 2) +
+              " m breaking estimate"
+            : after?.ursell > 25
+              ? "Strongly nonlinear waves"
+              : after?.current_mps < 0 && after.max_surge_12hz_m > 20
+                ? "Offset exceeds 20 m"
+                : "";
+          const first = r.points[0],
+            last = r.points.at(-1);
+          const view = sameLevel() && j > 0 ? clip(key + "-" + k) : "";
+          return (
+            '<tr data-test="' +
+            k +
+            '"><td><button class="action" type="button">' +
+            title(k) +
+            "</button><small>" +
+            r.points.length +
+            ' tests</small></td><td><b class="' +
+            (after ? "warm" : "") +
+            '">' +
+            text +
+            "</b><small>Tested " +
+            variable(k, first.x) +
+            " to " +
+            variable(k, last.x) +
+            "</small>" +
+            (caution ? '<small class="warm">' + caution + "</small>" : "") +
+            '</td><td data-label="Last below">' +
+            (has ? pointText(before?.loads[key]) : "—") +
+            '</td><td data-label="First at or above">' +
+            (after ? pointText(after.loads[key]) : "—") +
+            '</td><td data-label="Highest in test" class="' +
+            (after ? "wide" : "maximum") +
+            '">' +
+            kn(highest) +
+            " kN" +
+            "</td><td>" +
+            view +
+            "</td></tr>"
+          );
+        }),
+      );
+      for (const row of el("list").tBodies[0].rows) {
+        row.querySelector("button").onclick = () => {
+          choose(row.dataset.test);
+          el("explore").scrollIntoView({ block: "start" });
+          test.focus({ preventScroll: true });
+        };
+      }
+      el("nreg").textContent = has
+        ? count + " / " + entries.length
+        : entries.length + " tests";
+      el("reglabel").textContent = has
+        ? "Reach " +
+          fmt(target / 1000, target < 10 ? 5 : 2) +
+          " kN" +
+          (outside ? " · " + outside + " more past breaking" : "")
+        : "No comparison entered";
+      el("regime").textContent = outside
+        ? count +
+          outside +
+          " tests reach this load numerically. The count above excludes " +
+          outside +
+          (outside === 1 ? " crossing" : " crossings") +
+          " beyond the estimated wave-breaking height. Linear waves cannot represent breaking."
+        : "";
+    }
+    const initial = {
+      anchor:
+        "6 metric tons-force is an unverified estimate. The installation record gives no tested direction or working load. Each anchor value is the magnitude of simultaneous horizontal and vertical forces.",
+      axial:
+        "The catalogue gives 16 metric tons-force at break for the two longitudinal ropes together. Their load split is unknown. One rope could reach its individual limit earlier.",
+    };
+    function change(force = false) {
+      key = metric.value;
+      if (force) level.value = data.levels[key] ? data.levels[key] / 1000 : "";
+      target = Number(level.value) * 1000;
+      if (!Number.isFinite(target) || target <= 0) target = 0;
+      el("basis").textContent =
+        (target && sameLevel()
+          ? initial[key]
+          : target
+            ? "Your comparison applies to the selected component only. The model does not establish its capacity."
+            : "Enter a hypothetical load to find the first crossing among the existing samples. No installed capacity is assumed.") +
+        " The solver samples loads at 240 Hz." +
+        (key === "contact"
+          ? " Contact depends strongly on assumed clearance and settling time. Its magnitude is unresolved."
+          : "") +
+        (key === "post_down"
+          ? " This is the downward bridle reaction at one of five attachment posts. The central post combines O3 and I1."
+          : "");
+      buildList();
+      choose(active);
+      longRuns();
+    }
+    function choose(k) {
+      active = k;
+      test.value = k;
+      const c = crossing(k);
+      slider.max = data.paths[k].points.length - 1;
+      for (const row of el("list").tBodies[0].rows) {
+        row.classList.toggle("selected", row.dataset.test === k);
+        row
+          .querySelector("button")
+          .setAttribute("aria-pressed", String(row.dataset.test === k));
+      }
+      selectPoint(c.j < 0 ? c.maxIndex : c.j);
+    }
+    function selectPoint(j) {
+      const path = data.paths[active],
+        points = path.points,
+        r = points[j],
+        v = r.loads[key],
+        c = crossing(active);
+      selected = +j;
+      slider.value = j;
+      el("y-label").textContent = data.metrics[key] + " · kN";
+      el("ref-label").innerHTML = target
+        ? "<i></i>" + fmt(target / 1000, target < 10 ? 5 : 2) + " kN"
+        : "";
+      el("position").textContent =
+        "Simulated point " + (+j + 1) + " of " + points.length;
+      el("chosen").textContent =
+        axis[path.vary] + " · " + variable(active, r.x);
+      slider.setAttribute("aria-valuetext", el("chosen").textContent);
+      el("force").textContent = kn(v[0]) + " kN";
+      el("force").className = target && v[0] >= target ? "warm" : "";
+      el("where").textContent = v[0]
+        ? v[1] + " at " + fmt(v[2], 3) + " s"
+        : "No load in this record";
+      el("conditions").textContent =
+        (r.height_m
+          ? fmt(r.height_m) + " m regular wave · " + fmt(r.period_s, 3) + " s"
+          : "No waves") +
+        " · " +
+        fmt(Math.abs(r.current_mps), 5) +
+        " m/s " +
+        (r.current_mps < 0 ? "seaward" : "shoreward") +
+        " current · " +
+        fmt(r.wind_mps, 4) +
+        " m/s wind · " +
+        pct(r.blocked_fraction) +
+        " blocked";
+      el("detail").textContent =
+        key === "anchor"
+          ? kn(v[3]) +
+            " kN horizontal and " +
+            kn(v[4]) +
+            " kN vertical at that instant."
+          : key === "axial"
+            ? "Combined axial force over both longitudinal ropes."
+            : "Peak for one component. Other components peak independently.";
+      const slug = key + "-" + active;
+      el("pair").innerHTML =
+        data.clips.includes(slug) && sameLevel()
+          ? '<a href="three.html?case=' +
+            slug +
+            '-below&amp;event=1">Last below in 3D</a> &nbsp;·&nbsp; <a href="three.html?case=' +
+            slug +
+            '-above&amp;event=1">Crossing in 3D</a>'
+          : "";
+      const declines = points.some(
+        (p, i) => i > 0 && p.loads[key][0] < 0.99 * points[i - 1].loads[key][0],
+      );
+      const share = new URL(location.href);
+      share.search = new URLSearchParams({
+        test: active,
+        metric: key,
+        kn: target ? level.value : "",
+        x: r.x,
+      });
+      share.hash = "explore";
+      el("selection-link").href = share.href;
+      const caution = r.breaking
+        ? ' <strong class="warm">Above the ' +
+          fmt(r.breaking_height_m, 2) +
+          " m breaking estimate.</strong> The linear wave model cannot predict this event."
+        : r.ursell > 25
+          ? " Strongly nonlinear waves are possible (Ursell number " +
+            fmt(r.ursell, 1) +
+            "). Linear estimates are uncertain."
+          : r.height_m > 3
+            ? " Large waves in 7.1 m water strain the linear approximation."
+            : "";
+      const warn =
+        caution +
+        (r.current_mps < 0 ? " Only one inshore leg resists this flow." : "") +
+        (r.max_surge_12hz_m > 20
+          ? " The simulated offset reaches " +
+            fmt(r.max_surge_12hz_m, 1) +
+            " m."
+          : "") +
+        (r.max_immersion_12hz >= 1 ? " A mooring buoy fully submerges." : "");
+      el("finding").innerHTML =
+        "<strong>" +
+        c.text +
+        "</strong> · " +
+        r.duration_s +
+        " s simulated at this point after settling." +
+        (declines
+          ? " Load falls on at least one step. A single crossing does not describe the whole curve."
+          : "") +
+        warn;
+      paint();
+    }
+    function paint() {
+      const points = data.paths[active].points,
+        w = canvas.clientWidth,
+        h = canvas.clientHeight,
+        k = devicePixelRatio || 1;
+      canvas.width = Math.round(w * k);
+      canvas.height = Math.round(h * k);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(k, k);
+      const L = 42,
+        R = w - 22,
+        T = 19,
+        B = h - 45,
+        start = points[0].x,
+        end = points.at(-1).x;
+      const val = (p) => p.loads[key][0] / 1000,
+        max = Math.max(target / 1000, ...points.map(val));
+      const step = Math.pow(10, Math.floor(Math.log10(max / 4 || 1)));
+      const tick =
+        [1, 2, 2.5, 5, 10].map((x) => x * step).find((t) => 4 * t >= max) ||
+        step * 10;
+      const high = Math.ceil((max || 1) / tick) * tick;
+      const X = (x) => L + ((R - L) * (x - start)) / (end - start),
+        Y = (y) => B - ((B - T) * y) / high;
+      const line = (x, y, x2, y2, c, size = 1) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = c;
+        ctx.lineWidth = size;
+        ctx.stroke();
+      };
+      ctx.font = "12px system-ui";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#b2cdd9";
+      for (let i = 0; i <= Math.round(high / tick); i++) {
+        let y = Y(i * tick);
+        line(L, y, R, y, "#294b5c");
+        ctx.fillText(fmt(i * tick, 2), L - 9, y);
+      }
+      ctx.textAlign = "center";
+      const n = w < 400 ? 3 : 4;
+      for (let i = 0; i <= n; i++) {
+        let v = start + ((end - start) * i) / n,
+          lab =
+            data.paths[active].vary === "blocked_fraction" ? pct(v) : fmt(v, 3);
+        ctx.fillText(lab, X(v), B + 15);
+      }
+      ctx.fillText(
+        axis[data.paths[active].vary] +
+          " (" +
+          unit[data.paths[active].vary] +
+          ")",
+        (L + R) / 2,
+        h - 7,
+      );
+      if (target) {
+        ctx.setLineDash([6, 4]);
+        line(L, Y(target / 1000), R, Y(target / 1000), "#ffb479", 1.7);
+        ctx.setLineDash([]);
+      }
+      px = points.map((p) => X(p.x));
+      for (let i = 1; i < points.length; i++)
+        line(
+          px[i - 1],
+          Y(val(points[i - 1])),
+          px[i],
+          Y(val(points[i])),
+          "#94bbc9",
+          1.85,
+        );
+      line(px[selected], T - 7, px[selected], B, "#f4f9fd88", 1);
+      for (const i of [...points.keys()]
+        .filter((x) => x !== selected)
+        .concat(selected)) {
+        const r = points[i],
+          is = i === selected;
+        ctx.fillStyle =
+          target && r.loads[key][0] >= target ? "#ffb479" : "#68ecd0";
+        ctx.strokeStyle = is ? "#ffffff" : "#061d30";
+        ctx.lineWidth = is ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.arc(px[i], Y(val(r)), is ? 6.4 : 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    function pick(e) {
+      const x = e.clientX - canvas.getBoundingClientRect().left;
+      selectPoint(
+        px.reduce(
+          (best, p, i) => (Math.abs(p - x) < Math.abs(px[best] - x) ? i : best),
+          0,
+        ),
+      );
+    }
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      pick(e);
+    };
+    canvas.onpointermove = (e) => {
+      if (canvas.hasPointerCapture(e.pointerId)) pick(e);
+    };
+    slider.oninput = () => selectPoint(+slider.value);
+    test.onchange = () => choose(test.value);
+    metric.onchange = () => change(true);
+    level.oninput = () => change();
+    el("reset").onclick = () => change(true);
+    function longRuns() {
+      const max =
+        Math.max(target, ...data.runs.map((r) => r.loads[key][0]), 1) * 1.04;
+      const hit = data.runs.filter((r) => r.loads[key][0] >= target).length;
+      el("nlong").textContent = target
+        ? hit + " / " + data.runs.length
+        : data.runs.length + " runs";
+      el("longlabel").textContent = target
+        ? "Runs reaching " + fmt(target / 1000, target < 10 ? 5 : 2) + " kN"
+        : "No comparison entered";
+      el("exposure").textContent =
+        data.metrics[key] +
+        ", in kN. " +
+        (target
+          ? "White ticks mark " +
+            fmt(target / 1000, target < 10 ? 5 : 2) +
+            " kN. "
+          : "") +
+        "All twelve runs use 1.5 m/s shoreward current, 15 m/s wind and 20% blockage.";
+      const sets = {};
+      for (const r of data.runs) (sets[r.name.split("-")[0]] ??= []).push(r);
+      el("runs").innerHTML = Object.entries(sets)
+        .map(
+          ([s, runs]) =>
+            '<div class="sea"><h3>Sea ' +
+            s.toUpperCase() +
+            "</h3><small>Hs " +
+            fmt(runs[0].hs, 3) +
+            " m</small>" +
+            runs
+              .map((r) => {
+                const [value, id, t] = r.loads[key],
+                  has = data.longclips.includes(r.name),
+                  tag = has ? "a" : "div";
+                return (
+                  "<" +
+                  tag +
+                  (has ? ' href="replay.html#' + r.name + '"' : "") +
+                  ' class="real ' +
+                  (target && value >= target ? "above" : "") +
+                  '"><span>Seed ' +
+                  r.name.split("-")[1] +
+                  (has ? " ↗" : "") +
+                  "<b>" +
+                  kn(value) +
+                  '</b></span><div class="track"><i style="width:' +
+                  (value * 100) / max +
+                  '%"></i>' +
+                  (target
+                    ? '<s style="left:' + (target * 100) / max + '%"></s>'
+                    : "") +
+                  "</div><em>" +
+                  (value
+                    ? id +
+                      " · " +
+                      Math.floor(t / 60) +
+                      "m " +
+                      (t % 60).toFixed(2) +
+                      "s"
+                    : "No load") +
+                  "</em></" +
+                  tag +
+                  ">"
+                );
+              })
+              .join("") +
+            "</div>",
+        )
+        .join("");
+    }
+    function scanTables() {
+      el("scan-summary").textContent =
+        "Other comparison loads · " + data.scan.length + " results";
+      for (const m of Object.keys(data.levels)) {
+        const records = data.scan.filter((r) => r.reference === m);
+        const levels = [...new Set(records.map((r) => +r.level_N))];
+        const heading = document.createElement("h3");
+        heading.textContent = data.metrics[m];
+        const wrap = document.createElement("div");
+        wrap.className = "scroll";
+        const matrix = document.createElement("table");
+        matrix.setAttribute(
+          "aria-label",
+          heading.textContent + " comparison loads",
+        );
+        const head = matrix.createTHead().insertRow();
+        for (const label of [
+          "Test",
+          ...levels.map((l) => fmt(l / 1000, 2) + " kN"),
+        ]) {
+          const th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = label;
+          head.append(th);
+        }
+        const body = matrix.createTBody();
+        for (const [name, path] of entries) {
+          const row = body.insertRow();
+          const scale = path.vary === "blocked_fraction" ? 100 : 1;
+          row.insertCell().innerHTML =
+            title(name) + " <small>(" + unit[path.vary] + ")</small>";
+          for (const value of levels) {
+            const item = records.find(
+              (r) => r.path === name && +r.level_N === value,
+            );
+            const button = document.createElement("button");
+            const past =
+              item.upper &&
+              path.points.find((p) => p.x === +item.upper).breaking;
+            const interval = !item.upper
+              ? "—"
+              : (!item.lower ? "First · " : fmt(+item.lower * scale) + " → ") +
+                fmt(+item.upper * scale);
+            button.type = "button";
+            button.textContent = interval + (past ? " *" : "");
+            button.className = past ? "warm" : !item.upper ? "miss" : "";
+            button.setAttribute(
+              "aria-label",
+              title(name) +
+                ", " +
+                fmt(value / 1000, 4) +
+                " kN, " +
+                (!item.upper
+                  ? "below throughout"
+                  : button.textContent + " " + unit[path.vary]),
+            );
+            button.onclick = () => {
+              metric.value = m;
+              level.value = value / 1000;
+              active = name;
+              change();
+              el("explore").scrollIntoView({ block: "start" });
+              test.focus({ preventScroll: true });
+            };
+            row.insertCell().append(button);
+          }
+        }
+        wrap.append(matrix);
+        el("matrices").append(heading, wrap);
+      }
+    }
+    function archives() {
+      el("stale").hidden = data.current;
+      if (!data.clips.length)
+        document
+          .querySelectorAll(".clipcol")
+          .forEach((c) => (c.textContent = ""));
+      const cases = new Map();
+      for (const [k, path] of entries)
+        for (const p of path.points)
+          cases.set(
+            [
+              p.height_m,
+              p.period_s,
+              p.current_mps,
+              p.wind_mps,
+              p.blocked_fraction,
+            ].join("/"),
+            p,
+          );
+      const cols = (r) => [
+        fmt(r.height_m),
+        +r.height_m ? fmt(r.period_s, 4) : "—",
+        fmt(r.current_mps),
+        fmt(r.wind_mps),
+        pct(+r.blocked_fraction),
+      ];
+      el("minsummary").textContent =
+        "Least severe combinations in the original search · " +
+        data.minimal.length;
+      table(
+        "minimal",
+        data.minimal.map((r) =>
+          tr([
+            title(r.paths.split("=")[0]) +
+              "<small>" +
+              data.metrics[r.reference] +
+              "</small>" +
+              (r.beyond_breaking === "True"
+                ? '<small class="warm">Past breaking estimate</small>'
+                : +r.ursell > 25
+                  ? '<small class="warm">Strongly nonlinear</small>'
+                  : ""),
+            ...cols(r),
+            kn(r.peak_N) + "<small>" + (r.line || "Both ropes") + "</small>",
+            clip(r.reference + "-" + r.paths.split("=")[0]),
+          ]),
+        ),
+      );
+      el("everysummary").textContent =
+        "All " + cases.size + " distinct regular test settings";
+      table(
+        "every",
+        [...cases.values()]
+          .sort(
+            (a, b) => a.height_m - b.height_m || a.current_mps - b.current_mps,
+          )
+          .map((r) =>
+            tr([
+              ...cols(r),
+              ...Object.keys(data.metrics).map((k) => kn(r.loads[k][0])),
+              r.breaking
+                ? '<span class="warm">Past breaking</span>'
+                : r.ursell > 25
+                  ? '<span class="warm">Nonlinear</span>'
+                  : "—",
+            ]),
+          ),
+      );
+      const repeats = data.checks.filter((r) => r.variant !== "default");
+      el("stability").hidden = !repeats.length;
+      if (repeats.length) {
+        const changed = repeats.filter((r) => r.changed_side).length;
+        const closest = repeats.reduce((a, b) =>
+          Math.abs(a.margin_N) < Math.abs(b.margin_N) ? a : b,
+        );
+        el("check-message").textContent =
+          (changed
+            ? changed +
+              " of " +
+              repeats.length +
+              " repeats changed sides of the reference."
+            : "All " +
+              repeats.length +
+              " repeats stayed on the same side of the reference as the original run.") +
+          " The closest was " +
+          title(closest.path) +
+          " at " +
+          variable(closest.path, +closest.value) +
+          ", only " +
+          fmt(Math.abs(closest.margin_N), 2) +
+          " N from the reference.";
+      }
+      table(
+        "checks",
+        data.checks.map((r) =>
+          tr([
+            title(r.path),
+            r.variant.replaceAll("_", " "),
+            r.endpoint,
+            variable(r.path, +r.value),
+            kn(r.peak_N, 3),
+            r.variant === "default" ? "—" : fmt(r.delta_N, 2),
+            fmt(r.margin_N, 2),
+            r.changed_side
+              ? '<span class="warm">Changed side</span>'
+              : r.margin_N >= 0
+                ? "Reached"
+                : "Below",
+          ]),
+        ),
+      );
+      el("nwet").textContent = data.wet.length + " sweeps";
+      table(
+        "dips",
+        data.wet.map(
+          (r) =>
+            '<tr><td><a href="freeboard.html#' +
+            r.name +
+            '">' +
+            (r.height_m
+              ? fmt(r.height_m) + " m wave"
+              : r.wet < 0
+                ? "Seaward only"
+                : "Shoreward only") +
+            " ↗</a><small>" +
+            fmt(r.rope_m) +
+            " m rope</small></td><td>" +
+            fmt(r.wind_mps) +
+            " m/s · " +
+            pct(r.blocked_fraction) +
+            ' blocked</td><td data-label="Clear"><b>' +
+            fmt(r.clear) +
+            " m/s</b><small>+" +
+            fmt(r.first * 100, 2) +
+            ' cm</small></td><td data-label="First dip"><b class="warm">' +
+            fmt(r.wet) +
+            " m/s</b><small>" +
+            fmt(r.last * 100, 2) +
+            ' cm</small></td><td class="wide">' +
+            kn(r.anchor_N) +
+            " kN</td><td>" +
+            clip("freeboard-" + r.name) +
+            "</td></tr>",
+        ),
+      );
+    }
+    archives();
+    scanTables();
+    const params = new URLSearchParams(location.search);
+    if (Object.hasOwn(data.paths, params.get("test")))
+      active = params.get("test");
+    if (Object.hasOwn(data.metrics, params.get("metric")))
+      metric.value = params.get("metric");
+    if (params.has("kn")) level.value = params.get("kn");
+    change(!params.has("kn"));
+    if (params.has("x")) {
+      const index = data.paths[active].points.findIndex(
+        (r) => r.x === Number(params.get("x")),
+      );
+      if (index >= 0) selectPoint(index);
+    }
+    new ResizeObserver(() => paint()).observe(canvas);
+    el("scan-link").onclick = () => {
+      el("scan").open = true;
+    };
+    function scrollToSection() {
+      if (location.hash === "#scan") el("scan").open = true;
+      if (
+        [
+          "#wet",
+          "#directional",
+          "#archive",
+          "#explore",
+          "#scan",
+          "#regular",
+        ].includes(location.hash)
+      )
+        requestAnimationFrame(() =>
+          el(location.hash.slice(1))?.scrollIntoView(),
+        );
+    }
+    window.addEventListener("hashchange", scrollToSection);
+    scrollToSection();
+  </script>
+</html>

@@ -1,4 +1,5 @@
 import base64
+import csv
 import io
 import json
 import math
@@ -12,14 +13,17 @@ from PIL import Image
 from shapely.geometry import LineString, Point
 
 from barrier.bed import Bed
-from barrier.map import build, depth_raster
-from barrier.scene import SATELLITE
+from barrier.map import OFFSETS, build, depth_raster, offset_checks
+from barrier.register import TEMPLATE
+from barrier.scene import SATELLITE, SPEC
 
 
 @pytest.fixture(scope="module")
 def bundle(tmp_path_factory: pytest.TempPathFactory) -> dict:
     path = tmp_path_factory.mktemp("charts") / "site.html"
-    build(path)
+    table = path.with_suffix(".csv")
+    build(path, offset_table=table)
+    assert table.read_bytes() == OFFSETS.read_bytes()
     html = path.read_text()
     assert not re.search(r"<(?:script|img|iframe)\b[^>]+\bsrc\s*=", html)
     match = re.search(r'<script type="application/json" id="survey">\s*([^<]+)</script>', html)
@@ -103,3 +107,49 @@ def test_auxiliary_paths_and_archive_are_not_new_alignment_fixes(bundle):
             assert p["confidence"] >= 0.8
         if p["kind"] != "history":
             assert p["z"] < 0
+
+
+def test_offset_comparisons_are_horizontal_and_preserve_the_original_register(bundle):
+    checks = bundle["checks"]
+    assert [c["id"] for c in checks] == ["original", "written", "sketch"]
+    assert [c["rope"] for c in checks] == [25, 25, 30]
+    assert [c["chain"] for c in checks] == [10, 10, 10]
+    assert bundle["eye_span"] == pytest.approx(0.62)
+    reach = math.sqrt(1.25**2 - ((1.5 - 0.62) / 2) ** 2)
+    assert [c["eye"] for c in checks] == pytest.approx([0, reach, reach])
+    assert [c["distance"] for c in checks] == pytest.approx([35, 35 + reach, 40 + reach])
+    candidates = [p for p in bundle["points"] if p["kind"] == "candidate"]
+    assert all(("over" in p) == (p["kind"] == "candidate") for p in bundle["points"])
+    assert [sum(p["over"][i] for p in candidates) for i in range(3)] == [31, 26, 14]
+    with TEMPLATE.open(newline="") as stream:
+        legacy = {r["mark_key"]: r for r in csv.DictReader(stream) if r["candidate_over_length"]}
+    with OFFSETS.open(newline="") as stream:
+        table = list(csv.DictReader(stream))
+    by_id = {r["mark_key"]: r for r in table}
+    assert len(by_id) == len(table) == len(legacy) == 58
+    for p in candidates:
+        key = f"HMB202604-{p['line']}-{p['name']}"
+        row = by_id[key]
+        assert row["over_original"] == legacy[key]["candidate_over_length"]
+        assert (
+            float(row["horizontal_offset_m"])
+            == float(legacy[key]["horizontal_offset_m"])
+            == p["offset"]
+        )
+        assert float(row["assumed_neutral_eye_reach_m"]) == pytest.approx(reach)
+        for c, flag in zip(checks, p["over"], strict=True):
+            assert flag == (p["offset"] > c["rope"] + c["chain"] + c["eye"])
+            assert float(row[c["id"] + "_comparison_m"]) == c["distance"]
+            assert row["over_" + c["id"]] == ("yes" if flag else "no")
+    borderline = next(p for p in candidates if p["name"] == "84F")
+    assert borderline["offset"] == 35.997
+    assert borderline["over"] == [True, False, False]
+
+
+def test_equal_branches_add_the_neutral_projection_only_once():
+    source = json.loads(SPEC.read_text())
+    rig = {"length_m": math.hypot(0.44, 1.4), "eye_above_center_m": 0.22, "eye_below_center_m": 0.4}
+    checks = offset_checks(source, rig)
+    assert [c["distance"] for c in checks] == pytest.approx([35, 36.4, 41.4])
+    with pytest.raises(ValueError, match="must reach"):
+        offset_checks(source, {**rig, "length_m": 0.40})

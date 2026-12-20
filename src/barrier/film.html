@@ -14,6 +14,22 @@
     body {
       background: #061b25;
     }
+    nav {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    a {
+      color: #68ebcc;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
     main {
       max-width: 990px;
       margin: auto;
@@ -145,7 +161,7 @@
     dl {
       margin: 13px 0 6px;
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
     dt {
@@ -211,6 +227,13 @@
     }
   </style>
   <main>
+    <nav>
+      <a href="../index.html">← All reports</a
+      ><a href="three.html?case=__CASE__" id="inspect"
+        >This frame in Three.js ↗</a
+      ><a href="barrier.html">Combined film</a
+      ><a href="limits.html">Limiting scenarios</a>
+    </nav>
     <header>
       <h1>Half Moon Bay · Waterline</h1>
       <span>Akumal, Mexico &nbsp; / &nbsp; Case 1</span>
@@ -232,7 +255,7 @@
       force history is still available below.
     </div>
     <footer>
-      <strong>O3 · Top tension</strong><output id="time"></output>
+      <strong>O3 · Rope at lower eye</strong><output id="time"></output>
       <button id="peak" type="button">Jump to peak</button>
     </footer>
     <div id="chart">
@@ -272,8 +295,16 @@
     </div>
     <dl>
       <div>
-        <dt>O3 · Top tension</dt>
+        <dt>O3 · Rope at lower eye</dt>
         <dd id="topLoad"></dd>
+      </div>
+      <div>
+        <dt>O3 · Upper bridle</dt>
+        <dd id="upper"></dd>
+      </div>
+      <div>
+        <dt>O3 · Lower bridle</dt>
+        <dd id="lower"></dd>
       </div>
       <div>
         <dt>Anchor · Horizontal</dt>
@@ -289,14 +320,16 @@
       </div>
     </dl>
     <p>
-      Drag the chart to seek. O3 is the middle offshore leg. Vertical force is
-      positive upward. The offset is the largest sideways motion anywhere along
-      the screen.
+      Drag the chart to seek. The upper O3 bridle joins the top of the offshore
+      buoy. The lower bridle and mooring rope share its bottom eye. Anchor
+      vertical force is positive upward. The offset is the largest sideways
+      motion anywhere along the screen.
     </p>
     <p>
       Illustrative rigging, a single regular wave and uncalibrated loads. The
-      seaweed and short ripples are visual details. These values cannot
-      establish working limits.
+      posts follow the waves by assumption, which can lift a buoy out of the
+      water. The seaweed and short ripples are visual details. These values
+      cannot establish working limits.
     </p>
   </main>
   <script id="data" type="application/json">
@@ -328,7 +361,10 @@
       i = Math.max(0, Math.min(last, i));
       if (shown === i) return;
       shown = i;
-      const [t, h, v, s] = samples[i];
+      get("inspect").href = "three.html?case=__CASE__&view=surface&frame=" + i;
+      const [t, h, v, s, upper, lower] = samples[i];
+      get("upper").textContent = kN(upper);
+      get("lower").textContent = kN(lower);
       slider.value = i;
       get("topLoad").textContent = kN(t);
       get("horizontal").textContent = kN(h);
@@ -344,6 +380,7 @@
         (i / fps).toFixed(2) + " seconds, " + kN(t),
       );
     }
+    get("inspect").onclick = () => video.pause();
     function seek(i) {
       video.pause();
       if (!video.error) video.currentTime = (i + 0.05) / fps;

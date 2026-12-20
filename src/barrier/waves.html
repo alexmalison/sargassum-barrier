@@ -35,10 +35,30 @@
       figure {
         margin: 0;
       }
+      .report-nav {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--rule);
+        font-size: 13px;
+        font-weight: 560;
+      }
+      .report-nav a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 44px;
+        text-decoration: none;
+      }
+      .report-nav a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
       main {
         width: min(1210px, 94%);
         margin: auto;
-        padding: 27px 0 36px;
+        padding-bottom: 36px;
       }
       p {
         color: var(--mist);
@@ -72,6 +92,7 @@
         background: none;
         padding: 0;
       }
+      a:focus-visible,
       button:focus-visible,
       summary:focus-visible,
       input:focus-visible,
@@ -378,7 +399,6 @@
         }
         main {
           width: 96%;
-          padding-top: 18px;
         }
         h1 {
           font-size: 23px;
@@ -519,6 +539,16 @@
   </head>
   <body>
     <main>
+      <nav class="report-nav" aria-label="Report navigation">
+        <a href="../index.html#reports">
+          <span aria-hidden="true">←</span>
+          All reports
+        </a>
+        <a href="limits.html">
+          Load thresholds
+          <span aria-hidden="true">→</span>
+        </a>
+      </nav>
       <header>
         <div class="brand">
           <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">

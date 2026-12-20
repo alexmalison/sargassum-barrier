@@ -57,7 +57,16 @@ def test_saved_peak_can_fall_between_replay_frames(tmp_path: Path, monkeypatch):
             "numerics": {"warmup_s": 80},
             "frames": [
                 {
-                    "lines": [{"id": "O3", "tension_N": 125, "anchor_N": 120}],
+                    "lines": [
+                        {
+                            "id": "O3",
+                            "tension_N": 125,
+                            "anchor_N": 120,
+                            "bridle_upper_N": 98,
+                            "bridle_lower_N": 66,
+                            "contact_N": 0,
+                        }
+                    ],
                     "t_s": 0.041667,
                     "max_net_axial_N": 150,
                     "max_surge_m": 1,

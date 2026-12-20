@@ -53,6 +53,7 @@
       select:hover {
         background-color: #1d475d;
       }
+      a:focus-visible,
       button:focus-visible,
       select:focus-visible,
       input:focus-visible,
@@ -99,17 +100,37 @@
       [hidden] {
         display: none !important;
       }
+      .report-nav {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        grid-column: 1 / -1;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--rule);
+        font-size: 13px;
+        font-weight: 560;
+      }
+      .report-nav a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 44px;
+        text-decoration: none;
+        color: var(--sea);
+      }
+      .report-nav a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
       header {
         grid-column: 2;
-        display: flex;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
-        gap: 12px;
-        padding: 23px 20px;
+        column-gap: 12px;
+        padding: 0 20px 14px;
         background: var(--shelf);
         border-bottom: 1px solid var(--rule);
-      }
-      header svg {
-        flex: none;
       }
       header p {
         margin-top: 5px;
@@ -275,6 +296,40 @@
       #switches label:has(input:disabled) {
         opacity: 0.6;
       }
+      #checks {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin: 4px 0 7px;
+      }
+      #checks button {
+        min-height: 46px;
+        border: 1px solid var(--rule);
+        border-radius: 6px;
+        font-weight: 600;
+      }
+      #checks button small {
+        display: block;
+        color: var(--soft);
+        font-size: 11.5px;
+        font-weight: 450;
+      }
+      #checks button[aria-pressed="true"] {
+        border-color: var(--sea);
+        background: #123e4b;
+        color: var(--sea);
+      }
+      #method {
+        color: var(--sea);
+        font-weight: 500;
+        font-size: 12px;
+        margin-top: 2px;
+        padding: 3px 0;
+      }
+      #method:hover {
+        text-decoration: underline;
+        background: none;
+      }
       #notes {
         padding: 13px 21px 16px;
       }
@@ -286,7 +341,8 @@
         margin: -4px -6px -4px 0;
       }
 
-      #notes p {
+      #notes p,
+      #basis {
         font-size: 12px;
         margin-top: 4px;
       }
@@ -473,6 +529,14 @@
       dialog::backdrop {
         background: #021425aa;
       }
+      dialog .heading {
+        position: sticky;
+        top: -22px;
+        background: var(--navy);
+        margin-top: -18px;
+        padding: 18px 0 8px;
+        border-bottom: 1px solid var(--rule);
+      }
       dialog h2 {
         font-size: 23px;
       }
@@ -500,7 +564,7 @@
           padding-inline: 15px;
         }
         header {
-          gap: 9px;
+          column-gap: 9px;
         }
         #scale {
           right: 72px;
@@ -543,8 +607,8 @@
           height: auto;
         }
         header {
-          padding-block: 14px;
-          gap: 12px;
+          padding-bottom: 11px;
+          column-gap: 12px;
         }
         h1 {
           font-size: 22px;
@@ -625,7 +689,9 @@
         #pick {
           font-size: 16px;
         }
-        #notes p {
+        #notes p,
+        #basis,
+        #method {
           font-size: 13px;
         }
       }
@@ -642,6 +708,16 @@
   </head>
   <body>
     <header>
+      <nav class="report-nav" aria-label="Report navigation">
+        <a href="../index.html#reports">
+          <span aria-hidden="true">←</span>
+          All reports
+        </a>
+        <a href="limits.html">
+          Load thresholds
+          <span aria-hidden="true">→</span>
+        </a>
+      </nav>
       <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
         <g stroke="#66e4d6" stroke-width="2.3" stroke-linecap="round">
           <path
@@ -777,7 +853,10 @@
         <div id="switches"></div>
       </section>
       <div id="notes">
-        <p id="caveat"></p>
+        <p>
+          The comparisons assume the bottom point lies under the mark and the post at the nearest point on its
+          drawn route. No candidate is a confirmed anchor.
+        </p>
       </div>
     </aside>
     <dialog id="sources" aria-labelledby="sourceTitle">
@@ -796,13 +875,21 @@
         E stations and other markers. 86.0 and 86F are separate records. No vertical coordinate comes from KML
         altitude.
       </p>
-      <p>
+      <p id="distances">
         <strong>Plan distances.</strong>
         Chainage starts at the south end of each drawn alignment. The offset is the shortest horizontal
         distance to the polyline in the waypoint’s own layer, including its endpoints. A dashed selection
-        guide shows that distance. It does not identify a mooring.
+        guide shows that distance. Three decimal places distinguish close comparisons. GPS accuracy is
+        unknown.
       </p>
       <p id="scenario"></p>
+      <p>
+        Each comparison places the assumed bottom point directly under the surface fix and the net post at the
+        nearest point on the same layer’s drawn line. The two bridle cases give horizontal upper bounds at
+        zero depth difference between the eye and seabed point. They assume a straight, fully extended rope
+        and chain with the eye toward the mark. All comparisons ignore movement, stretch and slack. These
+        counts guide field checks. No result confirms a connection or diagnoses a fault.
+      </p>
       <p>
         <strong>Archive.</strong>
         The July 2023 positions come from EcoProtección Akumal’s
@@ -869,23 +956,24 @@
         ctx = map.getContext("2d");
       const profile = $("plot"),
         plot = profile.getContext("2d");
-      const nominal = data.chain + data.rope;
+      const [original, written, sketch] = data.checks;
+      let checkIndex = 0;
       const layers = {
         main: ["Main line", "#ff6937"],
         extension: ["Extension", "#ffd140"],
         candidate: ["Candidate IDs", "#f8feff"],
         station: ["E stations", "#ffd140"],
         unclassified: ["Other waypoints", "#ea94ff"],
-        flags: [`Plan offsets over ${nominal} m`, "#ff8860"],
+        flags: ["Highlight offsets", "#ff8860"],
         aux: ["Other map lines", "#ff9ada"],
         history: ["July 2023 archive", "#c7adff"],
         echo: ["2013 soundings", "#6dffc6"],
         laser: ["ICESat-2 returns", "#ffad84"],
       };
       const enabled = new Set(["main", "extension", "candidate", "station", "unclassified"]);
-      const over = (p) => p.kind === "candidate" && p.offset > nominal;
+      const over = (p) => p.kind === "candidate" && p.over[checkIndex];
       const count = (kind) => data.points.filter((p) => p.kind === kind).length;
-      const flagged = data.points.filter(over).length;
+      const counts = data.checks.map((_, i) => data.points.filter((p) => p.over?.[i]).length);
       const groupTitle = {
         candidate: "Candidate ID",
         station: "E station",
@@ -914,9 +1002,7 @@
       ];
       $("ramp").style.background = `linear-gradient(to right,${rasterColours.join(",")})`;
       $("scenario").textContent =
-        `The reported ${data.scenario} m scenario uses approximately ${data.rope} m of rope and ${data.chain} m of chain. The ${nominal} m check ignores depth, slack and attachment geometry. A flagged waypoint calls for verification. The drawn lines and installed layout may differ.`;
-      $("caveat").textContent =
-        `${flagged} of ${count("candidate")} candidate offsets exceed the reported ${nominal} m. This check uses horizontal distance only.`;
+        `The written ${data.scenario} m layout uses about ${original.rope} m of rope plus ${original.chain} m of chain to the buoy eye. The original ${original.distance} m comparison omits the bridle. The two ${fmt(data.branch, 2)} ties run from the top and foot of the post to separate buoy eyes ${fmt(data.eye_span,2)} apart. This assumed geometry adds ${fmt(written.eye,2)} of horizontal reach once, giving ${fmt(written.distance,2)} for the written length and ${fmt(sketch.distance,2)} for the sketch’s ${sketch.rope} m rope.`;
 
       let width = 0,
         height = 0,
@@ -1376,6 +1462,54 @@
         if (fitted && bed && (key === "laser" || key === "echo")) fit();
         else render();
       }
+      function comparisonControls(caption, countLabel) {
+        const checks = document.createElement("div");
+        checks.id = "checks";
+        checks.setAttribute("role", "group");
+        checks.setAttribute("aria-label", "Horizontal comparison by assumed equipment");
+        countLabel.setAttribute("aria-live", "polite");
+        const basis = document.createElement("p");
+        basis.id = "basis";
+        basis.setAttribute("aria-live", "polite");
+        const method = document.createElement("button");
+        method.id = "method";
+        method.textContent = "How to read these offsets";
+        method.onclick = () => {
+          const dialog = $("sources");
+          dialog.showModal();
+          const header = dialog.querySelector(".heading");
+          dialog.scrollTop +=
+            $("distances").getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12;
+        };
+        const names = { original: "Original", written: "Written + eye", sketch: "Sketch + eye" };
+        function update(i) {
+          checkIndex = i;
+          const c = data.checks[i];
+          for (const [j, button] of [...checks.children].entries())
+            button.setAttribute("aria-pressed", String(j === i));
+          caption.textContent = `Highlight offsets over ${fmt(c.distance, c.eye ? 2 : 0)}`;
+          countLabel.textContent = `${counts[i]} / ${count("candidate")}`;
+          const extra = c.eye
+            ? ` + ${fmt(c.eye,2)} horizontal reach of the neutral bridle at zero depth difference`
+            : " to the eye. This check omits the bridle";
+          basis.textContent = `${c.rope} m rope + ${c.chain} m chain${extra}.`;
+        }
+        data.checks.forEach((c, i) => {
+          const button = document.createElement("button");
+          const subtitle = document.createElement("small");
+          subtitle.textContent = names[c.id];
+          button.append(`${fmt(c.distance, c.eye ? 2 : 0)}`, subtitle);
+          button.title = `${counts[i]} of ${count("candidate")} candidate offsets exceed ${fmt(c.distance, c.eye ? 2 : 0)}`;
+          button.onclick = () => {
+            update(i);
+            toggle("flags", true);
+            if (selection?.kind === "candidate") inspect(selection);
+          };
+          checks.append(button);
+        });
+        $("switches").append(checks, basis, method);
+        update(checkIndex);
+      }
       function initLayers() {
         for (const [key, [text, color]] of Object.entries(layers)) {
           const row = document.createElement("label");
@@ -1394,22 +1528,18 @@
           } else marker(g, key, 10, 10, key === "laser" ? 3.5 : 5);
           const info = document.createElement("small");
           info.textContent =
-            key in data.lines
-              ? fmt(data.lines[key].length)
-              : key === "aux"
-                ? data.aux.length
-                : key === "flags"
-                  ? `${flagged} / ${count("candidate")}`
-                  : count(key);
+            key in data.lines ? fmt(data.lines[key].length) : key === "aux" ? data.aux.length : count(key);
           const checkbox = document.createElement("input");
           checkbox.type = "checkbox";
           checkbox.id = "show-" + key;
           checkbox.checked = enabled.has(key);
           checkbox.onchange = () => toggle(key, checkbox.checked);
-          row.append(icon, document.createTextNode(text), info, checkbox);
+          const caption = document.createTextNode(text);
+          row.append(icon, caption, info, checkbox);
           if (key === "aux") row.className = "group";
           if (key === "flags") row.className = "alert";
           $("switches").append(row);
+          if (key === "flags") comparisonControls(caption, info);
         }
       }
       function inspect(p, centre = false) {
@@ -1476,17 +1606,20 @@
           if (p.line) {
             row("Reference", lineName(p.line) + " line");
             row("Chainage from south", fmt(p.chain));
-            row("Horizontal offset", fmt(p.offset));
+            row("Horizontal offset", fmt(p.offset, 3));
           }
           if (p.z != null) row(p.kind === "echo" ? "Below regional MSL" : "Below pass surface", fmt(-p.z, 2));
           if (p.kind === "laser") row("Confidence", p.confidence.toFixed(2));
           row("Satellite depth", fmt(p.depth));
           details.append(dl);
-          if (over(p))
+          if (p.kind === "candidate") {
+            const c = data.checks[checkIndex];
+            const verdict = over(p) ? "exceeds" : "does not exceed";
             note(
-              `Horizontal offset exceeds ${nominal} m. Verify the layout and installed lengths.`,
-              "warning",
+              `This offset ${verdict} the ${fmt(c.distance, c.eye ? 2 : 0)} horizontal comparison. No anchor is confirmed.`,
+              over(p) ? "warning" : "",
             );
+          }
           if (p.line)
             note(
               "The satellite cell at this surface waypoint cannot establish the anchor depth or connection.",
@@ -1527,7 +1660,10 @@
       }
       options.onchange = () => inspect(options.value === "" ? null : records[Number(options.value)], true);
       $("clear").onclick = () => inspect(null);
-      $("info").onclick = () => $("sources").showModal();
+      $("info").onclick = () => {
+        $("sources").showModal();
+        $("sources").scrollTop = 0;
+      };
       $("close").onclick = () => $("sources").close();
       function background(key) {
         mode = key;

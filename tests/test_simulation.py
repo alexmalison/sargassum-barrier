@@ -38,7 +38,20 @@ def check_connections(frame, depth):
     assert len(frame["lines"]) == 6
     for line, i in zip(frame["lines"], [0, 25, 50, 75, 100, 50], strict=True):
         assert line["nodes"][0] == [i, 20 if line["id"] == "I1" else -20, -depth]
-        assert line["nodes"][-1] == pytest.approx(frame["boom"][i], abs=0.001)
+        x, y, z = frame["boom"][i]
+        eye = line["nodes"][-1]
+        assert eye[0] == x
+        assert (eye[1] - y) * (1 if line["id"] == "I1" else -1) > 0
+        assert line["buoy_center"] == pytest.approx([*eye[:2], eye[2] + 0.4])
+        assert 0 <= line["immersed_fraction"] <= 1
+        for part, height in [("bridle_upper", 0.5), ("bridle_lower", -1)]:
+            assert line[part][0] == pytest.approx([x, y, z + height])
+            fitting = [*eye[:2], eye[2] + (0.62 if part == "bridle_upper" else 0)]
+            assert line[part][1] == pytest.approx(fitting)
+            assert 0 <= line[part + "_N"] < math.inf
+            if math.dist(*line[part]) < 1.248:
+                assert line[part + "_N"] == 0
+        assert line["contact_N"] >= 0
         assert 0 <= line["tension_N"] < math.inf and 0 <= line["anchor_N"] < math.inf
         assert np.isfinite(line["nodes"]).all()
 

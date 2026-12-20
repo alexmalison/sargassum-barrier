@@ -1,0 +1,7 @@
+{
+  "description": "Sensitivity model only. Estimated post volume from an unverified spreadsheet summary, hypothetical restoring range, effective inertia and damping. Total dry mass from catalogue.",
+  "float_volume_m3_m": 0.0225,
+  "float_height_m": 0.26,
+  "inertia_kg_m": 30.0,
+  "damping_Ns_m2": 120.0
+}

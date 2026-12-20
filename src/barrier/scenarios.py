@@ -117,6 +117,8 @@ def _run_one(case: dict, target: Path, duration: int = DURATION) -> dict:
         "peak_top_24hz_line": sampled["line"],
         "peak_top_24hz_time_s": sampled["time_s"],
         "peak_anchor_24hz_N": sampled["sampled_peak_anchor_N"],
+        "peak_upper_bridle_24hz_N": sampled["sampled_peak_upper_N"],
+        "peak_lower_bridle_24hz_N": sampled["sampled_peak_lower_N"],
         "peak_net_axial_24hz_N": sampled["sampled_peak_net_axial_N"],
         "max_surge_24hz_m": sampled["max_surge_m"],
     }

@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mooring loads over time · Half Moon Bay</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bay: #061e33;
+        --deep: #04192a;
+        --shelf: #0c2b41;
+        --ink: #f0f9fc;
+        --mist: #afccdc;
+        --grid: #294c61;
+        --sea: #5ee5cd;
+        --aqua: #7dc7ee;
+        --amber: #ffb66c;
+        --line: #47728b;
+        --f:
+          system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font: 14px/1.5 var(--f);
+        color: var(--ink);
+        background: var(--bay);
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      dl,
+      dd,
+      figure {
+        margin: 0;
+      }
+      main {
+        width: min(1300px, 94%);
+        margin: auto;
+        padding: 27px 0 44px;
+      }
+      a {
+        color: var(--sea);
+        text-underline-offset: 3px;
+      }
+      h1,
+      h2 {
+        font-weight: 630;
+        letter-spacing: -0.026em;
+        line-height: 1.23;
+      }
+      h1 {
+        font-size: clamp(24px, 2vw, 30px);
+      }
+      h2 {
+        font-size: 19px;
+      }
+      header,
+      .group,
+      .switch,
+      .cap,
+      .readout,
+      footer,
+      .plot-key {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      header {
+        border-bottom: 1px solid var(--grid);
+        padding-bottom: 20px;
+        margin-bottom: 22px;
+      }
+      .group {
+        justify-content: flex-start;
+      }
+      header svg {
+        width: 43px;
+        height: 43px;
+      }
+      header p {
+        margin-top: 4px;
+      }
+      p,
+      .small,
+      dt,
+      footer,
+      .cap {
+        font-size: 13px;
+        color: var(--mist);
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        accent-color: var(--sea);
+        font-variant-numeric: tabular-nums;
+      }
+      button {
+        border: 0;
+        background: none;
+        padding: 0;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--amber);
+        outline-offset: 2px;
+      }
+      .switch {
+        background: var(--deep);
+        border: 1px solid var(--grid);
+        border-radius: 8px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .switch button {
+        border-radius: 5px;
+        color: var(--mist);
+        font-weight: 580;
+        font-size: 13px;
+        padding: 7px 12px;
+        white-space: nowrap;
+      }
+      .switch button[aria-pressed="true"] {
+        background: var(--sea);
+        color: var(--deep);
+      }
+      #dashboard {
+        display: grid;
+        grid-template-columns: minmax(338px, 0.96fr) minmax(0, 2fr);
+        gap: clamp(20px, 3vw, 52px);
+      }
+      .head {
+        margin-bottom: 10px;
+      }
+      #selection {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #motion {
+        font-size: 13px;
+        font-weight: 580;
+      }
+      .head p {
+        margin-top: 5px;
+      }
+      #pick {
+        display: grid;
+        gap: 4px;
+      }
+      .condition {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        padding: 10px 0 4px;
+        font-size: 13px;
+      }
+      .condition strong {
+        font-size: 15px;
+        color: var(--ink);
+      }
+      .condition small {
+        font-size: 12px;
+        color: var(--mist);
+      }
+      .condition small:last-child {
+        margin-left: auto;
+      }
+      .run {
+        display: grid;
+        grid-template-columns: 54px 1fr 46px 46px;
+        gap: 9px;
+        align-items: center;
+        text-align: right;
+        font-size: 13px;
+        width: 100%;
+        min-height: 34px;
+        padding: 4px 9px 4px 7px;
+        border-radius: 5px;
+        color: var(--mist);
+      }
+      .run span:first-child {
+        text-align: left;
+      }
+      .run b {
+        color: var(--sea);
+        font-weight: 630;
+      }
+      .run:hover {
+        background: var(--shelf);
+      }
+      .run[aria-pressed="true"] {
+        background: #15445a;
+        box-shadow: inset 3px 0 var(--sea);
+        color: var(--ink);
+      }
+      .track {
+        height: 1px;
+        position: relative;
+        background: var(--grid);
+      }
+      .track i {
+        position: absolute;
+        top: -0.5px;
+        left: 0;
+        height: 2px;
+        background: var(--line);
+      }
+      .track i:before,
+      .track i:after {
+        position: absolute;
+        top: -3px;
+        left: var(--first);
+        content: "";
+        width: 6px;
+        height: 6px;
+        transform: translateX(-50%);
+        background: var(--bay);
+        border: 1.5px solid var(--aqua);
+        border-radius: 50%;
+      }
+      .track i:after {
+        left: 100%;
+        background: var(--sea);
+        border-color: var(--sea);
+        width: 5px;
+        height: 5px;
+      }
+      .keys {
+        font-size: 12px;
+        color: var(--mist);
+        display: flex;
+        gap: 16px;
+        margin: 13px 0 3px;
+        align-items: center;
+      }
+      .keys span {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .keys i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        border: 1.5px solid var(--aqua);
+      }
+      .keys span + span i {
+        background: var(--sea);
+        border-color: var(--sea);
+      }
+      aside > p {
+        border-top: 1px solid var(--grid);
+        margin-top: 16px;
+        padding-top: 13px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+        border-top: 1px solid var(--grid);
+        border-bottom: 1px solid var(--grid);
+        padding: 13px 0;
+        margin: 17px 0;
+      }
+      dd {
+        font-size: clamp(20px, 2.1vw, 27px);
+        font-weight: 610;
+        letter-spacing: -0.035em;
+      }
+      .stats > div:first-child dd {
+        color: var(--sea);
+      }
+      .stats small {
+        display: block;
+        font-size: 12px;
+        letter-spacing: 0;
+        color: var(--mist);
+        font-weight: 420;
+      }
+      select,
+      .action {
+        background: var(--shelf);
+        color: var(--ink);
+        border: 1px solid var(--grid);
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .cap {
+        margin: 4px 0 9px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .cap .group {
+        gap: 8px;
+      }
+      .action {
+        color: var(--sea);
+      }
+      .action:hover,
+      select:hover {
+        border-color: var(--sea);
+      }
+      figure {
+        background: var(--deep);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      canvas {
+        width: 100%;
+        height: 308px;
+        display: block;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .readout {
+        display: grid;
+        grid-template-columns: 1fr 1.5fr 1.5fr;
+        background: var(--shelf);
+        padding: 10px 15px;
+        gap: 8px;
+        min-height: 67px;
+      }
+      .readout dd {
+        font-weight: 580;
+        font-size: 15px;
+        letter-spacing: -0.015em;
+      }
+      .readout > div:nth-child(2) dd {
+        color: var(--sea);
+      }
+      .readout > div:nth-child(3) dd {
+        color: var(--aqua);
+      }
+      #cursor {
+        display: block;
+        width: 100%;
+        margin: 7px 0 3px;
+        padding: 0;
+      }
+      #notes {
+        margin-top: 12px;
+      }
+      #notes p {
+        margin-bottom: 5px;
+      }
+      footer {
+        border-top: 1px solid var(--grid);
+        margin-top: 21px;
+        padding-top: 16px;
+        align-items: flex-start;
+      }
+      footer p {
+        max-width: 83ch;
+      }
+      footer nav {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      #scope {
+        color: var(--amber);
+      }
+      @media (max-width: 1010px) {
+        #dashboard {
+          display: flex;
+          flex-direction: column-reverse;
+        }
+        #pick {
+          grid-template-columns: 1fr 1fr;
+          column-gap: 24px;
+        }
+        .run {
+          gap: 6px;
+          grid-template-columns: 51px 1fr 42px 42px;
+        }
+        footer {
+          flex-direction: column;
+        }
+      }
+      @media (max-width: 670px) {
+        header {
+          flex-wrap: wrap;
+          gap: 14px;
+        }
+        header svg {
+          width: 33px;
+        }
+        .group {
+          gap: 9px;
+        }
+        header .switch {
+          width: 100%;
+        }
+        .switch button {
+          flex: 1;
+        }
+        .stats {
+          gap: 8px;
+        }
+        .stats dt {
+          font-size: 12px;
+          line-height: 1.35;
+        }
+        .stats small {
+          font-size: 11px;
+          line-height: 1.4;
+        }
+        .stats dd {
+          font-size: 18px;
+        }
+        #pick {
+          grid-template-columns: 1fr;
+        }
+        .readout {
+          padding: 10px 8px;
+          grid-template-columns: 0.8fr 1fr 1fr;
+        }
+        .readout dt {
+          font-size: 11px;
+        }
+        .readout dd {
+          font-size: 13px;
+        }
+        main {
+          padding-top: 16px;
+        }
+        .cap {
+          gap: 7px;
+        }
+        .cap .group {
+          gap: 5px;
+        }
+        .cap select,
+        .action {
+          padding: 7px 6px;
+          font-size: 12px;
+        }
+        .cap label > span {
+          display: none;
+        }
+        canvas {
+          height: 294px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="group">
+          <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path stroke="var(--line)" d="M3 6v36h42M4 18h41M4 30h41" />
+            <path
+              stroke="var(--sea)"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+              d="M3 32l6 -8 5 5 5 -16 6 22 7 -28 5 20 7 -7"
+            />
+            <circle cx="32" cy="7" r="3.5" fill="var(--amber)" />
+          </svg>
+          <div>
+            <h1>Mooring loads over time</h1>
+            <p>Half Moon Bay, Akumal · 100 m test reach</p>
+          </div>
+        </div>
+        <div
+          class="switch"
+          aria-label="Choose a wave state"
+          role="group"
+          id="chooser"
+        ></div>
+      </header>
+      <div id="dashboard">
+        <aside>
+          <div class="head">
+            <h2>Three minutes and thirty minutes</h2>
+            <p>
+              Peak rope tension at any buoy eye, in kN. Select a row to inspect
+              the wave sequence.
+            </p>
+          </div>
+          <div class="keys">
+            <span><i></i>First 3 minutes</span
+            ><span><i></i>Full 30 minutes</span>
+          </div>
+          <div id="pick"></div>
+          <p id="overall"></p>
+        </aside>
+        <section>
+          <div class="head">
+            <div class="group" id="selection">
+              <h2 id="name"></h2>
+              <a id="motion" href="replay.html">30 min peak in 3D ↗</a>
+            </div>
+            <p id="conditions"></p>
+          </div>
+          <dl class="stats">
+            <div>
+              <dt>30 min peak</dt>
+              <dd id="peak"></dd>
+              <small id="when"></small>
+            </div>
+            <div>
+              <dt>First 3 min</dt>
+              <dd id="early"></dd>
+              <small id="change"></small>
+            </div>
+            <div>
+              <dt>24 Hz peak</dt>
+              <dd id="sampled"></dd>
+              <small id="missed"></small>
+            </div>
+          </dl>
+          <div class="cap">
+            <div class="group">
+              <label
+                ><span>Tension </span
+                ><select id="line" aria-label="Mooring line">
+                  <option value="0">Highest of six</option>
+                </select></label
+              >
+              <select id="span" aria-label="Time window"></select>
+            </div>
+            <button class="action" id="jump">View peak</button>
+          </div>
+          <figure>
+            <canvas
+              id="plot"
+              role="img"
+              aria-label="One-second ranges of rope tension at the eye and water surface elevation"
+            ></canvas>
+            <dl class="readout" aria-live="off">
+              <div>
+                <dt>Elapsed</dt>
+                <dd id="time"></dd>
+              </div>
+              <div>
+                <dt>Eye tension, kN</dt>
+                <dd id="load"></dd>
+              </div>
+              <div>
+                <dt>Elevation, m</dt>
+                <dd id="water"></dd>
+              </div>
+            </dl>
+          </figure>
+          <input
+            type="range"
+            id="cursor"
+            step="1"
+            aria-label="Inspect one-second intervals"
+          />
+          <p class="small">
+            Move along the plot or use the arrow keys. Each band shows the range
+            of 24 Hz samples in one second.
+          </p>
+          <div id="notes">
+            <p id="limit"></p>
+            <p id="note"></p>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <p>
+          <span id="scope">Uncalibrated simulations.</span> Local boundary
+          spectra, 1.5 m/s shoreward current, 15 m/s wind and 20% blockage. Each
+          seed changes phases and frequencies within bins. These are short
+          records with assumed rigging, prescribed heave and linear waves. They
+          give no return period or safe load. Treat long, high waves in shallow
+          water with particular caution.
+        </p>
+        <nav>
+          <a href="../index.html">All reports</a
+          ><a href="limits.html">Component peaks</a
+          ><a href="waves.html">Wave transect</a
+          ><a href="replay.html">3D replay</a
+          ><a href="../data/derived/longrun/summary.csv">CSV</a>
+        </nav>
+      </footer>
+    </main>
+    <script type="application/json" id="records">
+      __LOAD_DATA__
+    </script>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const { states, lines, runs } = JSON.parse(el("records").textContent);
+      const kn = (n) => (n / 1000).toFixed(2);
+      const clock = (t) =>
+        String(Math.floor(t / 60)).padStart(2, "0") +
+        ":" +
+        String(Math.floor(t % 60)).padStart(2, "0");
+      const peakTime = (t) =>
+        clock(Math.round(t * 100) / 100) +
+        "." +
+        String(Math.round(t * 100) % 100).padStart(2, "0");
+      const labels = Object.keys(states),
+        totalLines = lines.length + 2;
+      const big =
+        Math.ceil(Math.max(...runs.map((r) => r.spans[0].top)) / 10000) * 10000;
+      let run,
+        bands,
+        picked = 0,
+        span,
+        left,
+        width;
+      const stateButtons = [],
+        rows = [];
+      function button(name, node, fn) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = name;
+        b.addEventListener("click", fn);
+        node.append(b);
+        return b;
+      }
+      lines.forEach((id, i) => el("line").add(new Option(id, i + 1)));
+      for (const state of labels) {
+        const info = states[state],
+          list = runs.filter((r) => r.state === state);
+        const b = button("Sea " + state.toUpperCase(), el("chooser"), () =>
+          select(
+            runs.find((r) => r.state === state && r.seed === run.seed) ||
+              list[0],
+          ),
+        );
+        stateButtons.push(b);
+        const block = document.createElement("div");
+        el("pick").append(block);
+        const title = document.createElement("div");
+        title.className = "condition";
+        block.append(title);
+        title.innerHTML =
+          "<strong>" +
+          state.toUpperCase() +
+          "</strong><small>Boundary " +
+          info.hs_m +
+          " m / " +
+          info.tp_s +
+          " s</small><small>Local Hₛ " +
+          list[0].spectral.toFixed(2) +
+          " m</small>";
+        for (const r of list) {
+          const p = r.spans[0].top,
+            early = r.spans[1].top;
+          const row = button("", block, () => {
+            select(r);
+            if (matchMedia("(max-width:1010px)").matches)
+              el("selection").scrollIntoView({ block: "start" });
+          });
+          row.className = "run";
+          row.innerHTML =
+            "<span>Seed " +
+            r.seed +
+            "</span><span class='track'><i></i></span><span>" +
+            kn(early) +
+            "</span><b>" +
+            kn(p) +
+            "</b>";
+          row.querySelector("i").style.width = (100 * p) / big + "%";
+          row
+            .querySelector("i")
+            .style.setProperty("--first", (100 * early) / p + "%");
+          row.setAttribute(
+            "aria-label",
+            "Sea " +
+              state.toUpperCase() +
+              ", seed " +
+              r.seed +
+              ", " +
+              kn(early) +
+              " kN at 3 minutes and " +
+              kn(p) +
+              " kN at 30 minutes",
+          );
+          rows.push([r, row]);
+        }
+      }
+      const gains = runs.map(
+        (r) => 100 * (r.spans[0].top / r.spans[1].top - 1),
+      );
+      const deficit = Math.max(
+        ...runs.map((r) => r.spans[0].top - r.spans[0].sampled),
+      );
+      el("overall").textContent =
+        "A longer record captured a higher peak in " +
+        gains.filter((x) => x > 0).length +
+        " of " +
+        runs.length +
+        " runs. The largest increase was " +
+        Math.max(...gains).toFixed(1) +
+        "%. At 24 Hz the largest difference from a full-run peak at 240 Hz was " +
+        deficit.toFixed(1) +
+        " N.";
+      function select(r) {
+        run = r;
+        el("motion").href = "replay.html#" + r.state + "-" + r.seed;
+        const bytes = Uint8Array.from(atob(run.bands), (c) => c.charCodeAt(0));
+        bands = new Float32Array(bytes.buffer);
+        const peak = r.spans[0],
+          early = r.spans[1],
+          key = r.state.toUpperCase(),
+          sea = states[r.state];
+        rows.forEach(([a, b]) =>
+          b.setAttribute("aria-pressed", String(a === r)),
+        );
+        stateButtons.forEach((b, i) =>
+          b.setAttribute("aria-pressed", String(labels[i] === r.state)),
+        );
+        el("name").textContent = "Sea " + key + " · Seed " + r.seed;
+        el("conditions").textContent =
+          "Boundary Hₛ " +
+          sea.hs_m +
+          " m and Tₚ " +
+          sea.tp_s +
+          " s. Local spectral Hₛ " +
+          r.spectral.toFixed(2) +
+          " m, realized 4σ " +
+          peak.hs.toFixed(2) +
+          " m.";
+        el("peak").textContent = kn(peak.top) + " kN";
+        el("when").textContent = peak.line + " at " + peakTime(peak.t);
+        el("early").textContent = kn(early.top) + " kN";
+        el("change").textContent =
+          peak.top === early.top
+            ? "Same peak"
+            : "+" +
+              (100 * (peak.top / early.top - 1)).toFixed(1) +
+              "% over 30 min";
+        el("sampled").textContent = kn(peak.sampled) + " kN";
+        el("missed").textContent =
+          (peak.top - peak.sampled).toFixed(2) + " N below 240 Hz";
+        el("span").replaceChildren();
+        r.spans.forEach((s, i) =>
+          el("span").add(
+            new Option(
+              i ? clock(s.start) + "–" + clock(s.end) : "Full 30 min",
+              i,
+            ),
+          ),
+        );
+        el("line").value = 0;
+        updateSpan(0);
+      }
+      function updateSpan(i) {
+        span = run.spans[i];
+        el("span").value = i;
+        el("cursor").min = span.start;
+        el("cursor").max = span.end - 1;
+        el("limit").textContent =
+          "Across all six lines in this window, the highest tension at 240 Hz is " +
+          kn(span.top) +
+          " kN on " +
+          span.line +
+          " at " +
+          peakTime(span.t) +
+          ". The marker shows this instant when the selected trace includes that peak.";
+        el("note").textContent =
+          "The wave probe stays at the original midpoint. Its highest complete wave between upward zero crossings is " +
+          span.maxWave.toFixed(2) +
+          " m in this window. The boom moves with the water.";
+        setTime(Math.floor(span.t));
+      }
+      function setTime(t) {
+        picked = Math.min(span.end - 1, Math.max(span.start, t));
+        el("cursor").value = picked;
+        const line = Number(el("line").value);
+        const range = (i, f) =>
+          f(value(picked, i, 0)) + " – " + f(value(picked, i, 1));
+        el("time").textContent = clock(picked) + "–" + clock(picked + 1);
+        el("load").textContent = range(line, kn);
+        el("water").textContent = range(totalLines - 1, (n) => n.toFixed(2));
+        el("cursor").setAttribute(
+          "aria-valuetext",
+          el("time").textContent + ", " + el("load").textContent + " kN",
+        );
+        draw();
+      }
+      const value = (t, i, m) => bands[(t * totalLines + i) * 2 + m];
+      function draw() {
+        const canvas = el("plot"),
+          ratio = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight;
+        if (!w || !h) return;
+        if (
+          canvas.width !== Math.round(w * ratio) ||
+          canvas.height !== Math.round(h * ratio)
+        ) {
+          canvas.width = Math.round(w * ratio);
+          canvas.height = Math.round(h * ratio);
+        }
+        const c = canvas.getContext("2d");
+        c.setTransform(ratio, 0, 0, ratio, 0, 0);
+        c.clearRect(0, 0, w, h);
+        c.font = "12px system-ui,sans-serif";
+        const line = Number(el("line").value);
+        const count = span.end - span.start;
+        left = 41;
+        width = w - left - 17;
+        const x = (t) => left + ((t - span.start) * width) / count;
+        const include = line === 0 || lines[line - 1] === span.line;
+        let limit = include ? span.top : 0,
+          maxEta = 0;
+        for (let t = span.start; t < span.end; t++) {
+          limit = Math.max(limit, value(t, line, 1));
+          maxEta = Math.max(
+            maxEta,
+            Math.abs(value(t, totalLines - 1, 0)),
+            Math.abs(value(t, totalLines - 1, 1)),
+          );
+        }
+        const interval =
+          limit > 30000
+            ? 10000
+            : limit > 4000
+              ? 5000
+              : limit > 1000
+                ? 1000
+                : 100;
+        limit = Math.max(interval, Math.ceil(limit / interval) * interval);
+        maxEta = Math.max(0.5, Math.ceil(maxEta * 2) / 2);
+        function stroke(x1, y1, x2, y2, color, lw = 1) {
+          c.beginPath();
+          c.moveTo(x1, y1);
+          c.lineTo(x2, y2);
+          c.strokeStyle = color;
+          c.lineWidth = lw;
+          c.stroke();
+        }
+        const gap = w < 485 ? 3 : 6;
+        for (let j = 0; j <= gap; j++) {
+          const time = span.start + (count * j) / gap,
+            px = x(time);
+          stroke(px, 33, px, h - 32, "#224357");
+          c.fillStyle = "#b0cddd";
+          c.textAlign = j === gap ? "right" : j ? "center" : "left";
+          c.fillText(clock(time), px, h - 10);
+        }
+        function panel(i, name, units, top, bottom, min, max, color, format) {
+          c.fillStyle = color;
+          c.textAlign = "left";
+          c.font = "600 13px system-ui,sans-serif";
+          c.fillText(name + " · " + units, left, top - 12);
+          c.font = "12px system-ui,sans-serif";
+          const y = (v) => bottom - ((v - min) * (bottom - top)) / (max - min);
+          for (const v of [min, (min + max) / 2, max]) {
+            stroke(left, y(v), left + width, y(v), "#254558");
+            c.textAlign = "right";
+            c.fillStyle = "#afccdc";
+            c.fillText(format(v), left - 7, y(v) + 4);
+          }
+          c.beginPath();
+          for (let t = span.start; t < span.end; t++) {
+            const px = x(t + 0.5);
+            c.moveTo(px, y(value(t, i, 0)));
+            c.lineTo(px, y(value(t, i, 1)));
+          }
+          c.strokeStyle = color;
+          c.lineWidth = Math.max(0.8, width / count);
+          c.globalAlpha = 0.87;
+          c.stroke();
+          c.globalAlpha = 1;
+          stroke(
+            x(picked + 0.5),
+            top - 1,
+            x(picked + 0.5),
+            bottom + 1,
+            "#fff",
+            1.35,
+          );
+          if (i === line && include) {
+            const cx = x(span.t),
+              cy = y(span.top);
+            c.beginPath();
+            c.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            c.fillStyle = "#ffb66c";
+            c.fill();
+            c.lineWidth = 1.6;
+            c.strokeStyle = "#031829";
+            c.stroke();
+          }
+        }
+        panel(
+          line,
+          line
+            ? lines[line - 1] + " rope tension at the eye"
+            : "Highest rope tension at the eye",
+          "kN",
+          35,
+          h * 0.555,
+          0,
+          limit,
+          "#5ee5cd",
+          (v) => String(+kn(v)),
+        );
+        panel(
+          totalLines - 1,
+          "Surface elevation",
+          "m",
+          h * 0.7,
+          h - 32,
+          -maxEta,
+          maxEta,
+          "#7dc7ee",
+          (v) => String(+v.toFixed(2)),
+        );
+      }
+      el("line").onchange = () => setTime(picked);
+      el("span").onchange = (e) => updateSpan(Number(e.target.value));
+      el("jump").onclick = () => {
+        el("line").value = 0;
+        setTime(Math.floor(span.t));
+      };
+      el("cursor").oninput = (e) => setTime(Number(e.target.value));
+      function probe(e) {
+        const dx = e.clientX - el("plot").getBoundingClientRect().left - left;
+        setTime(
+          Math.floor(span.start + (dx * (span.end - span.start)) / width),
+        );
+      }
+      el("plot").onpointerdown = probe;
+      el("plot").onpointermove = (e) => {
+        if (e.pointerType === "mouse" || e.buttons) probe(e);
+      };
+      select(runs.find((r) => r.state === "d") || runs[0]);
+      new ResizeObserver(draw).observe(el("plot"));
+    </script>
+  </body>
+</html>

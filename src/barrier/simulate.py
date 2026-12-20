@@ -11,7 +11,10 @@ from tempfile import TemporaryDirectory
 import numpy as np
 from scipy.optimize import brentq
 
+from . import heave
 from .bed import Bed
+from .bridle import Bridles
+from .history import ForceHistory
 from .mooring import Moorings
 from .scene import SPEC
 from .spectrum import kinematics
@@ -103,7 +106,7 @@ def internal_forces(
 
 
 def screen_drag(
-    relative: np.ndarray, width: np.ndarray, area_cd_per_m: float, density: float
+    relative: np.ndarray, width: np.ndarray, area_cd_per_m: float | np.ndarray, density: float
 ) -> np.ndarray:
     return 0.5 * density * area_cd_per_m * width * relative * np.abs(relative)
 
@@ -118,7 +121,10 @@ def simulate(
     intervals: int = INTERVALS,
     directional_wave: dict | None = None,
     top_trace: np.ndarray | None = None,
+    history: ForceHistory | None = None,
+    freeboard_trace: np.ndarray | None = None,
     save_frames: bool = True,
+    capture_frames: range | None = None,
 ) -> dict:
     if (
         warmup < 0
@@ -134,6 +140,8 @@ def simulate(
         top_trace.shape != (duration * hz + 1, 6) or top_trace.dtype != np.float64
     ):
         raise ValueError("Expected a float64 row for each integration step and six moorings")
+    if history is not None and (history.hz != hz or len(history.rope) != duration * hz + 1):
+        raise ValueError("Force history time base differs from the simulation")
     dt = 1 / hz
     line_steps = math.ceil(dt / max_line_step)
     max_line_step = dt / line_steps
@@ -146,7 +154,12 @@ def simulate(
     x = np.linspace(0.0, cfg["spacing_m"] * 4, intervals + 1)
     if directional_wave is not None:
         directional_wave = {**directional_wave, "origin_x_m": float(x[-1] / 2)}
-    field = kinematics(directional_wave, x, depth, draft) if directional_wave is not None else None
+    step = intervals // 4
+    rig = Bridles(cfg, step)
+    wave_x = np.r_[x, rig.eye[:, 0]]
+    field = (
+        kinematics(directional_wave, wave_x, depth, draft) if directional_wave is not None else None
+    )
     dx = float(x[1])
     width = np.full_like(x, dx)
     width[[0, -1]] = dx / 2
@@ -156,34 +169,58 @@ def simulate(
     wet_area_cd = draft * ((1 - fraction) * net["clean_cd"] + fraction * net["blocked_cd"])
     dry_area_cd = cfg["freeboard_m"] * net["air_cd"]
     y, v, z, vz = (np.zeros_like(x) for _ in range(4))
-    step = intervals // 4
-    reactions = np.zeros((5, 3))
-    speed = np.zeros_like(x)
+    free_heave = "heave" in cfg
+    if free_heave:
+        heave.validate(cfg)
+    if freeboard_trace is not None and (
+        not free_heave
+        or freeboard_trace.shape != (duration * hz + 1, len(x))
+        or freeboard_trace.dtype != np.float64
+    ):
+        raise ValueError("Freeboard trace needs free heave and one float64 row per time step")
+    incident = np.zeros_like(x)
+    incident_v = np.zeros_like(x)
+    mooring_loads = np.zeros_like(rig.eye)
+    buoy_surface = np.zeros(len(rig.eye))
+    buoy_vertical = np.zeros_like(buoy_surface)
+    speed = np.zeros_like(wave_x)
     frames = []
     ramp_time = max(1, min(20, warmup))
     with (
         TemporaryDirectory(prefix="barrier-") as directory,
         closing(Moorings(Path(directory), cfg, depth, max_line_step)) as moorings,
     ):
-        pos = np.column_stack((x[::step], y[::step], z[::step]))
         for n in range(-warmup * hz, duration * hz + 1):
             time = n / hz
             elapsed = time + warmup
             ramp = 0.5 - 0.5 * math.cos(math.pi * min(1.0, elapsed / ramp_time))
-            if field is None:
-                speed = orbital * np.cos(k * y - omega * time)
-            water_u = ramp * (cfg["current_mps"] + speed)
+            reactions = rig.react(y, z, v, vz)
+            water_u = ramp * (cfg["current_mps"] + speed[: len(x)])
+            if free_heave:
+                wet_area_cd, dry_area_cd = heave.area_coefficients(incident - z, cfg)
             drag = screen_drag(water_u - v, width, wet_area_cd, cfg["seawater_kg_m3"])
             drag += screen_drag(ramp * cfg["wind_mps"] - v, width, dry_area_cd, cfg["air_kg_m3"])
             coupling, axial = internal_forces(y, z, v, vz, dx, net)
+            if n >= 0 and freeboard_trace is not None:
+                freeboard_trace[n] = z + cfg["freeboard_m"] - incident
+            if n >= 0 and history is not None:
+                history.record(n, moorings, rig, axial, reactions)
             if n >= 0 and top_trace is not None:
                 top_trace[n] = moorings.top_tensions()
-            if save_frames and n >= 0 and n % substeps == 0:
+            if (
+                save_frames
+                and n >= 0
+                and n % substeps == 0
+                and (capture_frames is None or n // substeps in capture_frames)
+            ):
+                boom = np.column_stack((x, y, z)).round(3)
+                lines = moorings.snapshot()
+                rig.annotate(lines, boom, buoy_surface)
                 frames.append(
                     {
                         "t_s": round(time, 6),
-                        "boom": np.column_stack((x, y, z)).round(3).tolist(),
-                        "lines": moorings.snapshot(),
+                        "boom": boom.tolist(),
+                        "lines": lines,
                         "screen_force_N": round(float(drag.sum()), 1),
                         "max_net_axial_N": round(float(axial.max()), 1),
                         "top_reaction_y_N": round(float(reactions[:, 1].sum()), 1),
@@ -191,25 +228,61 @@ def simulate(
                         "max_surge_m": round(float(np.abs(y).max()), 3),
                     }
                 )
+                if free_heave:
+                    freeboard = z + cfg["freeboard_m"] - incident
+                    frames[-1].update(
+                        incident_z_m=incident.round(4).tolist(),
+                        min_freeboard_m=round(float(freeboard.min()), 5),
+                        submerged_length_m=round(float(heave.submerged_length(freeboard, dx)), 4),
+                    )
             if n == duration * hz:
                 break
+            if free_heave:
+                lift = width * heave.support(incident - z, incident_v - vz, cfg)
+                lift += heave.vertical_coupling(axial, dx, y, z)
+                lift[::step] += reactions[:, 2]
+                vz += dt * lift / (width * cfg["heave"]["inertia_kg_m"])
+                z += dt * vz
+                if not np.isfinite(z).all() or z.min() - draft < -depth or np.max(np.abs(vz)) > 50:
+                    raise ArithmeticError(
+                        f"Vertical response exceeded model domain at t = {time} s"
+                    )
             force = drag + coupling
             force[::step] += reactions[:, 1]
             v += dt * force / inertia
             y += dt * v
             ramp_next = 0.5 - 0.5 * math.cos(math.pi * min(1.0, (elapsed + dt) / ramp_time))
+            next_eye = rig.advance(
+                mooring_loads,
+                buoy_surface,
+                ramp * (cfg["current_mps"] + speed[len(x) :]),
+                buoy_vertical,
+                dt,
+            )
+            locations = np.concatenate((y, next_eye[:, 1]))
             if field is None:
-                next_z = amplitude * ramp_next * np.cos(k * y - omega * (time + dt))
+                phase = np.cos(k * locations - omega * (time + dt))
+                elevation, speed = amplitude * phase, orbital * phase
             else:
-                elevation, speed = field(y, time + dt)
-                next_z = ramp_next * elevation
-            vz = (next_z - z) / dt
-            z = next_z
-            next_pos = np.column_stack((x[::step], y[::step], z[::step]))
-            if not np.isfinite(next_pos).all() or np.max(np.abs(v)) > 50:
+                elevation, speed = field(locations, time + dt)
+            surface = ramp_next * elevation
+            next_z, next_buoy_surface = surface[: len(x)], surface[len(x) :]
+            if free_heave:
+                incident_v = (next_z - incident) / dt
+                incident = next_z
+            else:
+                vz = (next_z - z) / dt
+                z = next_z
+            buoy_vertical = (next_buoy_surface - buoy_surface) / dt
+            buoy_surface = next_buoy_surface
+            if (
+                not np.isfinite(next_eye).all()
+                or np.max(np.abs(v)) > 50
+                or np.max(np.abs(rig.velocity)) > 50
+            ):
                 raise ArithmeticError(f"Integration unstable at t = {time} s")
-            reactions = moorings.step(pos, (next_pos - pos) / dt, elapsed, dt)
-            pos = next_pos
+            mooring_loads = moorings.step(rig.eye, rig.velocity, elapsed, dt)
+            rig.eye = next_eye
     return {
         "case": cfg["case"],
         "title": cfg["title"],
@@ -242,6 +315,9 @@ def summary(result: dict) -> dict:
         "time_s": top[2],
         "sampled_peak_anchor_N": max(line["anchor_N"] for f in frames for line in f["lines"]),
         "sampled_peak_net_axial_N": max(f["max_net_axial_N"] for f in frames),
+        "sampled_peak_upper_N": max(line["bridle_upper_N"] for f in frames for line in f["lines"]),
+        "sampled_peak_lower_N": max(line["bridle_lower_N"] for f in frames for line in f["lines"]),
+        "sampled_peak_contact_N": max(line["contact_N"] for f in frames for line in f["lines"]),
         "max_surge_m": max(f["max_surge_m"] for f in frames),
     }
 

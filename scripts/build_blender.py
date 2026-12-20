@@ -2,7 +2,8 @@
 
 import itertools
 import json
-from math import ceil, cos, radians, sin, tau
+import sys
+from math import atan2, ceil, cos, degrees, radians, sin, sqrt, tau
 from pathlib import Path
 
 import bpy
@@ -291,40 +292,41 @@ def floats(c, name, centres, m):
     attach(c, name + " • stacked floats", data, m=m)
 
 
-def screen(c, line, net, edge, post):
+def screen_edges(bottom, top):
+    rope = SITE["sketch"]["tension_rope_diameter_mm"] / 2000
+    return (
+        ("top", top - rope, rope),
+        ("foot", bottom + 0.04, rope),
+        ("leadline", bottom + 0.016, 0.016),
+    )
+
+
+def screen(c, line, net, edge, post, *, first_batten=True):
     name = line["name"]
     spec = SITE["sketch"]
     top, bottom = spec["freeboard_m"], -spec["draft_m"]
-    path = [Vector((*xy, 0)) for xy in line["xy"]]
-    pts = []
-    posts = []
-    centres = []
-    collars = []
-    dist = [0]
+    path = [Vector(xy) for xy in line["xy"]]
+    centres = [path[0]]
+    dist = [0.0]
     for a, b in itertools.pairwise(path):
         length = (a - b).length
-        dist.append(dist[-1] + length)
         count = ceil(length / spec["support_spacing_m"])
-        out = Vector((b.y - a.y, a.x - b.x, 0)).normalized()
-        for j in range(count):
-            centre = a.lerp(b, j / count) + out * 0.125
-            x, y = centre.xy
-            centres.append((x, y))
-            posts.append(
-                [
-                    (x - out.x * 0.125, y - out.y * 0.125, bottom + 0.045),
-                    (x, y, bottom + 0.09),
-                    (x, y, top - 0.045),
-                    (x - out.x * 0.125, y - out.y * 0.125, top - 0.02),
-                ]
-            )
-            for z in (top - 0.08, 0.27, -0.12, -0.45, -0.8):
-                collars.append([(x, y, z - 0.006), (x, y, z + 0.006)])
+        for j in range(1, count + 1):
+            centres.append(a.lerp(b, j / count))
+            dist.append(dist[-1] + length / count)
+
+    # The mesh, cable centrelines and battens share each XY station, including corners.
+    stations = centres if first_batten else centres[1:]
+    posts = [[(*xy, bottom), (*xy, top)] for xy in stations]
+    collars = [
+        [(*xy, z - 0.006), (*xy, z + 0.006)]
+        for xy in stations
+        for z in (top - 0.08, 0.27, -0.12, -0.45, -0.8)
+    ]
     curve(c, name + " • battens", posts, edge, 0.022, 3)
     curve(c, name + " • collars", collars, post, 0.024, 2)
-    floats(c, name, centres, edge)
-    for p in path:
-        pts.extend([(p.x, p.y, bottom), (p.x, p.y, top)])
+    floats(c, name, stations, edge)
+    pts = [(*xy, z) for xy in centres for z in (bottom, top)]
     data = mesh(
         name + " • skirt",
         pts,
@@ -337,23 +339,102 @@ def screen(c, line, net, edge, post):
     o = attach(c, name + " • screen", data, m=net)
     for k, v in spec.items():
         o[k] = v
-    rope = spec["tension_rope_diameter_mm"] / 2000
-    for label, z, r, mat in [
-        ("top", top - rope, rope, edge),
-        ("foot", bottom + 0.045, rope, edge),
-        ("leadline", bottom + 0.017, 0.017, post),
-    ]:
-        curve(c, name + " • " + label, [[(*xy, z) for xy in line["xy"]]], mat, r, 3)
+    for label, z, radius in screen_edges(bottom, top):
+        mat = post if label == "leadline" else edge
+        curve(c, name + " • " + label, [[(*xy, z) for xy in centres]], mat, radius, 3)
 
 
-def water(detail):
-    c = collection(detail, "Cutaway • illustrative waterline")
-    p = Vector((50, -64, 0))
-    along = Vector((0.607, 0.795, 0))
+def buoy_parts(spec):
+    # Load the waterline builder only after the common modelling functions are ready.
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from build_waterline import buoy_parts as parts
+
+    return parts(spec)
+
+
+def buoy(c, prefix, parts, azimuth):
+    eye = attach(c, prefix + " • eye", parts["eye"])
+    eye.rotation_euler.z = azimuth
+    for part, data in parts.items():
+        if part != "eye":
+            attach(c, prefix + " • " + part, data).parent = eye
+    return eye
+
+
+def neutral_eyes(bridle):
+    """Symmetric, unstretched branches with the eye midpoint at mid-post."""
+    top, foot = SITE["sketch"]["freeboard_m"], -SITE["sketch"]["draft_m"]
+    separation = bridle["eye_above_center_m"] + bridle["eye_below_center_m"]
+    rise = (top - foot - separation) / 2
+    reach = sqrt(bridle["length_m"] ** 2 - rise**2)
+    return reach, foot + rise, top - rise
+
+
+def connection(detail, net, edge, post):
+    spec = json.loads((ROOT / "data/illustrative-reach.json").read_text())
+    bridle = spec["bridle"]
+    parts = buoy_parts(bridle)
+    top, foot = SITE["sketch"]["freeboard_m"], -SITE["sketch"]["draft_m"]
+    reach, lower, upper = neutral_eyes(bridle)
+    c = collection(detail, "Section • net and post")
+    screen(c, {"xy": [(0, 0), (5, 0)], "name": "Section"}, net, edge, post, first_batten=False)
+    curve(c, "Section • net post", [[(0, 0, foot), (0, 0, top)]], edge, 0.025, 5)
+    floats(c, "Post", [(0, 0)], edge)
+    curve(
+        c,
+        "Section • collars",
+        [[(0, 0, z - 0.009), (0, 0, z + 0.009)] for z in (-0.89, -0.59, -0.29, 0.26, 0.41)],
+        post,
+        0.028,
+        4,
+    )
+    steel = parts["eye"].materials[0]
+    for z in (top, foot):
+        curve(
+            c, "Section • post ferrule", [[(0, 0, z - 0.024), (0, 0, z + 0.024)]], steel, 0.037, 5
+        )
+    rope = material("Mooring • braided polyester", "f1e2b9")
+    gold = material("Bridle • marigold", "ffb034")
+    for name, side in (("I1", 1), ("O3", -1)):
+        c = collection(detail, f"Section • {name} separate buoy")
+        prefix = f"Section • {name}"
+        eye = buoy(c, prefix, parts, radians(90))
+        eye.location = (0, side * reach, lower)
+        eye["assumed_combined_volume_L"] = 1000 * bridle["float_volume_m3"]
+        eye["centre_above_eye_m"] = bridle["eye_below_center_m"]
+        for branch, start_z, end_z in (("bridle_upper", top, upper), ("bridle_lower", foot, lower)):
+            curve(
+                c,
+                prefix + " • " + branch,
+                [[(0, 0, start_z), (0, side * reach, end_z)]],
+                gold,
+                bridle["diameter_m"] / 2,
+                4,
+            )
+        curve(
+            c,
+            prefix + " • mooring rope",
+            [[(0, side * 5, -2.25), eye.location]],
+            rope,
+            spec["rope"]["diameter_m"] / 2,
+            4,
+        )
+    detail["interpretation"] = (
+        "Neutral, symmetric layout in metres. The top branch joins each upper buoy eye. "
+        "The bottom branch and long rope share each lower eye. The full post lies in the net. "
+        "Assumed dimensions. No GPS or surveyed mooring assignments."
+    )
+    return bridle
+
+
+def water(c):
+    p = Vector((0, 0, 0))
+    along = Vector((0, -1, 0))
     out = Vector((along.y, -along.x, 0))
+    cut = -0.34  # Leave the whole pair of buoys in front of the cut face.
     data = mesh(
         "Water surface",
-        [p + x * along + y * out for x, y in [(-35, 0.48), (35, 0.48), (35, -40), (-35, -40)]],
+        [p + x * along + y * out for x, y in [(-35, cut), (35, cut), (35, -40), (-35, -40)]],
         [(0, 1, 2, 3)],
     )
     m = material("Sea • ripples", "064158")
@@ -381,7 +462,7 @@ def water(detail):
         "Water column",
         [
             p + x * along + y * out + Vector((0, 0, -2))
-            for x, y in [(-35, 2), (35, 2), (35, -40), (-35, -40)]
+            for x, y in [(-35, 6), (35, 6), (35, -40), (-35, -40)]
         ],
         [(0, 1, 2, 3)],
     )
@@ -408,7 +489,7 @@ def water(detail):
     data = mesh(
         "Cut face",
         [
-            p + x * along + 0.48 * out + Vector((0, 0, z))
+            p + x * along + cut * out + Vector((0, 0, z))
             for x, z in [(-35, -2.6), (35, -2.6), (35, 0), (-35, 0)]
         ],
         [(0, 1, 2, 3)],
@@ -481,7 +562,7 @@ def labels(scene, overview):
         place(o, x, y)
 
     label(85, 93, "A K U M A L    /    M É X I C O", 24, sea)
-    label(81, 177, "Half Moon Bay" if overview else "Floating screen", 78)
+    label(81, 177, "Half Moon Bay" if overview else "Paired moorings", 78)
     if overview:
         label(85, 225, "Sargassum barrier   /   April 2026 GPS", 30)
         for y, line, col in zip((292, 337), SITE["alignments"], (ORANGE, GOLD), strict=True):
@@ -529,13 +610,122 @@ def labels(scene, overview):
         )
         label(1164, 128, "100 m", 27)
     else:
-        label(85, 222, "Okean-Net 18/150   /   Main alignment", 30)
+        label(85, 222, "Okean-Net 18/150   /   Mesh attached along each post", 30)
         label(
-            835,
+            85,
             1127,
             "0.5 m freeboard    /    1.0 m draft    /    18 mm mesh    /    Schematic cutaway",
             27,
         )
+
+
+def cross_section(scene, cam, bridle):
+    """An end-on plate at 400 pixels per metre, with local +Y toward shore."""
+    c = collection(scene, "Section • cross-section notes")
+    ink = material("Section • ink", WHITE, flat=True)
+    mint = material("Section • aqua", MINT, flat=True)
+    muted = material("Section • pale blue", "b3d5df", flat=True)
+    gold = material("Section • gold", "ffcf7c", flat=True)
+
+    def place(obj, x, y, depth=2):
+        obj.parent = cam
+        obj.location = ((x - 1000) / 400, (600 - y) / 400, -depth)
+        obj.scale = (1 / 400,) * 3
+        obj.visible_glossy = obj.visible_diffuse = obj.visible_shadow = False
+        return obj
+
+    def label(x, y, txt, size=30, m=ink, align="LEFT", angle=0):
+        data = bpy.data.curves.new(txt, "FONT")
+        data.body, data.size, data.align_x = txt, size, align
+        obj = place(attach(c, txt, data, m=m), x, y)
+        obj.rotation_euler.z = radians(angle)
+
+    def leader(*points, m=muted, width=1.4, depth=2):
+        place(curve(c, "Section • guide", [[(x, -y, 0) for x, y in points]], m, width), 0, 0, depth)
+
+    def panel(y1, y2, top, bottom):
+        m = material("Section • background", top, flat=True)
+        z = node(m, "SeparateXYZ", Vector=node(m, "TexCoord").outputs["Generated"]).outputs["Y"]
+        mix = node(m, "MixRGB", Fac=z, Color1=rgb(bottom), Color2=rgb(top))
+        connect(m, mix.outputs[0], m.node_tree.nodes["Emission"].inputs["Color"])
+        pts = [(-10, -y1, 0), (-10, -y2, 0), (2010, -y2, 0), (2010, -y1, 0)]
+        obj = attach(c, "Section • backdrop", mesh("Panel", pts, [(0, 1, 2, 3)]), m=m)
+        place(obj, 0, 0, 15.55)
+
+    panel(-10, 500, NAVY, "123951")
+    panel(500, 1050, "07536a", NAVY)
+    panel(1050, 1210, NAVY, NAVY)
+    leader((65, 198), (1935, 198), m=material("Rule", "47677a", flat=True), width=0.8)
+    leader((0, 500), (2000, 500), m=mint, width=1.2, depth=15.45)
+    label(65, 65, "H A L F   M O O N   B A Y     /     A K U M A L", 24, mint)
+    label(61, 148, "Two buoys, one net post", 72)
+    label(1935, 87, "Okean-Net   18/150", 36, ink, "RIGHT")
+    label(
+        1935, 139, "Illustrative cross-section   /   Looking along the barrier", 28, muted, "RIGHT"
+    )
+    reach, lower, upper = neutral_eyes(bridle)
+    left, right = 1000 - 400 * reach, 1000 + 400 * reach
+    top, foot = SITE["sketch"]["freeboard_m"], -SITE["sketch"]["draft_m"]
+    upper_y, lower_y = 500 - 400 * upper, 500 - 400 * lower
+    angle = degrees(atan2(top - upper, reach))
+    label(65, 273, "I1    /    SHOREWARD", 25, mint)
+    label(65, 327, "Inner buoy", 46)
+    label(1935, 273, "O3    /    SEAWARD", 25, mint, "RIGHT")
+    label(1935, 327, "Outer buoy", 46, ink, "RIGHT")
+    label(1000, 258, f"Net post top   +{top:.2f} m", 28, ink, "CENTER")
+    label(1000, 954, f"Post foot   −{abs(foot):.2f} m", 28, ink, "CENTER")
+    label(788, 481, "Waterline   0 m", 27, muted, "CENTER")
+    for text, y, z in (("Upper eye", upper_y, upper), ("Lower eye", lower_y, lower)):
+        label(65, y - 56, text, 36)
+        label(65, y - 14, f"{z:+.2f} m".replace("-", "−"), 30, muted)
+        leader((267, y - 65), (left - 155, y - 65), (left - 90, y), (left - 24, y))
+    label(1935, 441, "Two ring floats", 36, ink, "RIGHT")
+    leader((1665, 430), (right + 146, 430), (right + 87, 489), (right + 87, 513))
+    label(1935, 732, "Mooring rope", 36, ink, "RIGHT")
+    leader((1688, 721), (right + 162, 721), (right + 137, lower_y + 49))
+    mid = (left + 1000) / 2
+    label(mid - 7, (upper_y + 300) / 2 - 19, "Upper bridle", 31, gold, "CENTER", angle)
+    label(mid - 12, (lower_y + 900) / 2 + 37, "Lower bridle", 31, gold, "CENTER", -angle)
+    label(1112, 589, "Post floats", 30)
+    leader((1098, 579), (1083, 579), (1083, 477), (1057, 477))
+    for a, b in ((left, 1000), (1000, right)):
+        leader((a, 985), (a, 1005), (b, 1005), (b, 985), m=mint)
+        label((a + b) / 2, 986, f"{reach:.2f} m", 28, mint, "CENTER")
+    label(65, 1104, "Each lower eye joins the bottom bridle and mooring rope.", 35)
+    height = bridle["float_height_m"]
+    diameter = bridle["float_diameter_m"]
+    litres = 1000 * bridle["float_volume_m3"]
+    label(
+        65,
+        1158,
+        f"Neutral layout   /   {bridle['length_m']:.2f} m per branch   /   Eyes {upper - lower:.2f} m apart   /   Each ring {diameter:.2f} m across × {height:.2f} m high",
+        28,
+        muted,
+    )
+    label(1935, 1104, f"{litres:.0f} L per buoy", 36, mint, "RIGHT")
+    label(1935, 1158, "Assumed combined volume", 28, muted, "RIGHT")
+    return c
+
+
+def detail_cameras(scene, rig, bridle):
+    oblique = camera(rig, "Detail • oblique", (0.4, 0, -0.16), 15, -57, 15, 4.9)
+    section = camera(rig, "Detail • end-on", (0, 0, -0.25), 15, -90, 0, 5)
+    scene.camera = oblique
+    scene.frame_end = 2
+    scene.timeline_markers.new("Oblique", frame=1).camera = oblique
+    scene.timeline_markers.new("End-on", frame=2).camera = section
+    sea = collection(scene, "Detail • illustrative water")
+    water(sea)
+    labels(scene, False)
+    notes = cross_section(scene, section, bridle)
+    # The two orthographic shots share the physical assembly and have distinct backdrops.
+    for items, visible in [(sea, 1), (notes, 2)]:
+        for obj in items.objects:
+            for frame in (1, 2):
+                obj.hide_render = obj.hide_viewport = frame != visible
+                obj.keyframe_insert(data_path="hide_render", frame=frame)
+                obj.keyframe_insert(data_path="hide_viewport", frame=frame)
+    scene.frame_set(1)
 
 
 def build():
@@ -547,23 +737,23 @@ def build():
     for scene in [metric, overview, detail]:
         rig = setup(scene)
         if scene == detail:
-            scene.camera = camera(rig, "Close-up", (50, -64, 0), 15, 21, 16, 5.8)
+            detail_rig = rig
+            del scene["origin_m"], scene["crs"]
         else:
             scene.camera = camera(rig, "Bay", (10, 80, 0), 1900, 32, 35, WIDTH)
     bed = terrain(collection(metric, "01  /  Bathymetry"))
-    detail.collection.objects.link(bed)
     display = attach(collection(overview, "Chart • exaggerated relief"), "Seabed • 8× Z", bed.data)
     display.scale.z = EXAGGERATION
     paths = collection(metric, "02  /  Mapped alignments")
     glyphs = collection(overview, "Chart • enlarged symbols")
     gps(collection(metric, "03  /  GPS surface fixes"), glyphs)
     screens = collection(metric, "04  /  Provisional screen")
-    detail.collection.children.link(screens)
     net = netting()
     post = material("Bindings", "272a39")
     edge = material("HDPE • vermilion", "ff4617")
     edge.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = 0.23
-    water(detail)
+    bridle = connection(detail, net, edge, post)
+    previous_end = None
     for line, color in zip(SITE["alignments"], (ORANGE, GOLD), strict=True):
         name = line["name"]
         m = material(name, color)
@@ -572,10 +762,11 @@ def build():
         o["length_m"] = line["length_m"]
         o["layer"] = line["layer"]
         curve(glyphs, name + " • symbol", path, m, 4.6)
-        screen(screens, line, net, edge, post)
+        screen(screens, line, net, edge, post, first_batten=line["xy"][0] != previous_end)
+        previous_end = line["xy"][-1]
     survey(metric)
     labels(overview, True)
-    labels(detail, False)
+    detail_cameras(detail, detail_rig, bridle)
     return metric, overview, detail
 
 
@@ -610,11 +801,24 @@ in this scene alone. Lines and GPS symbols have enlarged widths. The scale bar
 applies horizontally on screen. The arrow points toward projected grid north.
 
 03   SCREEN DETAIL
-F12 renders an illustrative cutaway of the main alignment. The Okean-Net
-18/150 sheet gives 0.5 m freeboard, 1 m draft, 18 mm mesh, 20 mm tension ropes
-and 2 kg/m ballast. Bars spaced at approximately 1 m fit each mapped span.
-Mesh weave, strand widths, float and fitting shapes, colours, water surface
-and cutaway tint are illustrative. This is a static, unloaded concept view.
+Frame 1 is oblique. Frame 2 is the annotated end-on section. F12 renders
+the selected view. The section uses local coordinates. +X runs along the
+barrier and +Y points shoreward. These are assumed connections, independent
+of the GPS fixes. Outer O3 and inner I1 use separate two-ring buoys, each
+with upper and lower eyes. Upper branches run from the post top to the
+upper eyes. Bottom branches run from the foot to the lower eyes, where
+the long ropes also terminate. The long ropes are truncated here. The
+net, edge cables and post axes share the same support locations.
+The symmetric pose assumes unstretched ties and upright buoys. No
+equilibrium, hardware clearances, fitting dimensions or capacities have
+been verified. Small post floats are separate from the mooring buoys.
+Okean-Net 18/150 catalogue dimensions are 0.5 m freeboard, 1 m draft, 18 mm
+mesh, 20 mm tension ropes and 2 kg/m ballast. Colours and weave are schematic.
+
+04   CASE 1 REACH
+Six two-eye buoys, twelve bridle branches, the net and its attached posts
+follow the saved Case 1 samples. Select a bridle or long line to inspect tension_N. The chart
+enlarges symbols for readability. GPS positions indicate surface fixes only.
 
 SOURCES
 GPS and alignments • Google My Maps, April 2026
@@ -672,8 +876,18 @@ def main():
         compress=True,
         relative_remap=False,
     )
-    for scene in (overview, detail):
-        bpy.ops.render.render(scene=scene.name, write_still=True)
+    for scene, frame, name, shot in (
+        (detail, 2, "cutaway", "Detail • end-on"),
+        (detail, 1, "detail", "Detail • oblique"),
+        (overview, 1, "overview", overview.camera.name),
+    ):
+        # Timeline camera bindings only update on the active scene in background mode.
+        bpy.context.window.scene = scene
+        scene.frame_set(frame)
+        if scene.camera.name != shot:
+            raise RuntimeError(f"{scene.name} frame {frame} did not activate {shot}")
+        scene.render.filepath = f"//../reports/{name}.png"
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":

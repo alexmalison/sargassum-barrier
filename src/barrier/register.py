@@ -13,7 +13,7 @@ from .scene import SPEC
 from .survey import EXTENSION, MAIN, read_marks, surface_fixes
 
 TEMPLATE = Path("data/templates/field-verification.csv")
-FIELDS = (
+BASE_FIELDS = (
     "field_date",
     "field_observed_role",
     "field_status",
@@ -36,7 +36,20 @@ FIELDS = (
     "field_rigging",
     "field_notes",
 )
+RIG_MEASUREMENTS = (
+    "field_bridle_upper_m",
+    "field_bridle_lower_m",
+    "field_eye_to_stack_midpoint_m",
+    "field_upper_eye_to_stack_midpoint_m",
+    "field_buoy_displacement_L",
+    "field_post_flotation_L_per_m",
+)
+FIELDS = (*BASE_FIELDS, *RIG_MEASUREMENTS, "field_rigging_evidence_ref")
 Row = dict[str, str | float | None]
+
+
+def mark_key(line: str, label: str) -> str:
+    return f"HMB202604-{line}-{label}"
 
 
 def reference_rows() -> dict[str, Row]:
@@ -46,7 +59,7 @@ def reference_rows() -> dict[str, Row]:
     rows: dict[str, Row] = {}
     for p in surface_fixes(read_marks(), Bed()):
         line = lines[p.layer]
-        key = f"HMB202604-{line}-{p.label}"
+        key = mark_key(line, p.label)
         if not p.label or key in rows:
             raise ValueError(f"Empty or repeated waypoint label in {p.layer}: {p.label!r}")
         flag = ""
@@ -111,9 +124,21 @@ def _field_errors(row: dict[str, str]) -> list[str]:
         lat = row[f"field_{item}_lat_deg"]
         if (lon or lat) and not (-87.4 < _number(lon) < -87.2 and 20.3 < _number(lat) < 20.5):
             errors.append(f"expected paired {item} longitude and latitude near Akumal")
-    for name in ("field_depth_m", "field_uncertainty_m", "field_rope_m", "field_chain_m"):
+    for name in (
+        "field_depth_m",
+        "field_uncertainty_m",
+        "field_rope_m",
+        "field_chain_m",
+        *RIG_MEASUREMENTS,
+    ):
         if row[name] and not 0 <= _number(row[name]) < math.inf:
             errors.append(f"{name} must be finite and nonnegative")
+    if any(row[name] for name in RIG_MEASUREMENTS) and not (
+        row["field_rigging_evidence_ref"] or row["field_evidence_ref"]
+    ):
+        errors.append(
+            "cite bridle or flotation measurements in field_rigging_evidence_ref or field_evidence_ref"
+        )
     if row["field_depth_m"] and not row["field_depth_datum"]:
         errors.append("record field_depth_datum for the measured depth")
     if value := row["field_attachment_chainage_m"]:
@@ -128,7 +153,7 @@ def _field_errors(row: dict[str, str]) -> list[str]:
 def check(path: Path) -> int:
     """Validate the reference data and entered observations. Return the number of edited rows."""
     expected = reference_rows()
-    required = {*next(iter(expected.values())), *FIELDS}
+    required = {*next(iter(expected.values())), *BASE_FIELDS}
     seen: set[str] = set()
     errors = []
     edited = 0
@@ -156,7 +181,7 @@ def check(path: Path) -> int:
                 )
                 if not same:
                     errors.append(f"{where}: {key} has changed {name}")
-            fields = {name: row[name].strip() for name in FIELDS}
+            fields = {name: row.get(name, "").strip() for name in FIELDS}
             if any(fields.values()):
                 edited += 1
                 errors.extend(f"{where}: {key} {msg}" for msg in _field_errors(fields))

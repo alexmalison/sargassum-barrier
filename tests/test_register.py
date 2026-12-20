@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from barrier.register import FIELDS, TEMPLATE, check, generate
+from barrier.register import FIELDS, RIG_MEASUREMENTS, TEMPLATE, check, generate
 
 
 def read_template() -> list[dict[str, str]]:
@@ -89,3 +89,62 @@ def test_check_reports_lost_keys_numeric_label_coercion_and_invalid_observations
         "field_chainage_basis",
     ):
         assert problem in str(raised.value)
+
+
+def test_previous_register_still_validates_without_changing_the_working_copy(tmp_path):
+    rows = read_template()
+    for row in rows:
+        for name in (*RIG_MEASUREMENTS, "field_rigging_evidence_ref"):
+            del row[name]
+    rows[0].update(field_line_id="B-02", field_evidence_ref="dive.pdf", field_chain_m="13")
+    path = tmp_path / "old.csv"
+    save(path, rows)
+    before = path.read_bytes()
+    assert check(path) == 1
+    with pytest.raises(FileExistsError):
+        generate(path)
+    assert path.read_bytes() == before
+    rows[0]["horizontal_offset_m"] = "11.4"
+    save(path, rows)
+    with pytest.raises(ValueError, match="changed horizontal_offset_m"):
+        check(path)
+
+
+def test_rig_measurements_are_distinct_and_require_evidence(tmp_path):
+    path = tmp_path / "copy.csv"
+    rows = read_template()
+    rows[0].update(
+        field_bridle_upper_m="1.09",
+        field_bridle_lower_m="1.17",
+        field_eye_to_stack_midpoint_m="0.39",
+        field_upper_eye_to_stack_midpoint_m="0.21",
+        field_buoy_displacement_L="45",
+        field_post_flotation_L_per_m="17",
+        field_rigging_evidence_ref="rigging.pdf p. 3",
+    )
+    rows[1].update(field_evidence_ref="post.jpg", field_post_flotation_L_per_m="0")
+    save(path, rows)
+    assert check(path) == 2
+    rows[0]["field_rigging_evidence_ref"] = " "
+    save(path, rows)
+    with pytest.raises(ValueError, match="field_rigging_evidence_ref"):
+        check(path)
+
+
+def test_partial_rig_columns_still_check_each_number(tmp_path):
+    path = tmp_path / "copy.csv"
+    rows = read_template()
+    for row in rows:
+        del row["field_rigging_evidence_ref"]
+    rows[0].update(field_evidence_ref="obs.pdf", field_bridle_upper_m="1.20")
+    save(path, rows)
+    assert check(path) == 1
+    for name, value in zip(
+        RIG_MEASUREMENTS, ("-1", "nan", "0.4 m", "-0.1", "inf", "-3"), strict=True
+    ):
+        rows[0][name] = value
+    save(path, rows)
+    with pytest.raises(ValueError) as exc:
+        check(path)
+    for key in RIG_MEASUREMENTS:
+        assert key in str(exc.value)

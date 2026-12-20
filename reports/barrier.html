@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The barrier under load | Half Moon Bay</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      color: #edf7f9;
+      background: #041a28;
+      font:
+        16px/1.5 Inter,
+        system-ui,
+        -apple-system,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      --teal: #68ebcc;
+      --line: #254453;
+      --faint: #b1c9d7;
+      --warm: #ffb47a;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      max-width: 1210px;
+      padding: 1.5rem 3.7% 3rem;
+      margin: auto;
+    }
+    a {
+      color: var(--teal);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.22em;
+    }
+    a:focus-visible,
+    button:focus-visible,
+    video:focus-visible {
+      outline: 2px solid var(--warm);
+      outline-offset: 3px;
+    }
+    nav,
+    header,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    nav,
+    footer {
+      font-size: 0.88rem;
+    }
+    nav .site {
+      letter-spacing: 0.12em;
+      font-size: 0.78rem;
+      font-weight: 670;
+      text-transform: uppercase;
+    }
+    h1,
+    h2,
+    p,
+    figure {
+      margin: 0;
+    }
+    header {
+      margin: 1.75rem 0 1.2rem;
+    }
+    header span {
+      font-size: 0.89rem;
+      color: var(--faint);
+    }
+    h1 {
+      letter-spacing: -0.045em;
+      font-size: clamp(30px, 4.65vw, 53px);
+      line-height: 1.1;
+    }
+    video {
+      background: #03121f;
+      border-radius: 0.75rem;
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: contain;
+    }
+    .chapters {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin: 0.9rem 0;
+      gap: 0.5rem;
+    }
+    button {
+      border: 0;
+      border-top: 2px solid var(--line);
+      padding: 0.5rem 0.3rem 0.5rem 0;
+      background: none;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      line-height: 1.4;
+      font-size: 0.92rem;
+      font-weight: 550;
+    }
+    button span {
+      display: block;
+      font-size: 0.81rem;
+      font-weight: 500;
+      color: var(--faint);
+      margin-bottom: 0.18rem;
+    }
+    button[aria-current="true"] {
+      border-color: var(--teal);
+    }
+    button[aria-current="true"] span,
+    button:hover {
+      color: var(--teal);
+    }
+    button:hover {
+      border-color: var(--teal);
+    }
+    figcaption {
+      padding: 0.95rem 1.15rem;
+      border-radius: 0.6rem;
+      background: #0c2d40;
+      color: #d4e4ec;
+      min-height: 4.9rem;
+      display: flex;
+      align-items: center;
+    }
+    aside {
+      margin: 1.65rem 0 1.8rem;
+      display: grid;
+      grid-template-columns: 1.14fr 1fr;
+      gap: 2.7rem;
+    }
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 625;
+      letter-spacing: -0.025em;
+    }
+    p {
+      color: var(--faint);
+      margin-top: 0.55rem;
+      font-size: 0.95rem;
+    }
+    aside a {
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding-top: 1.2rem;
+    }
+    footer span {
+      color: var(--warm);
+    }
+    @media (max-width: 720px) {
+      .chapters {
+        display: flex;
+        gap: 0.36rem;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+      button {
+        flex: 1 0 max-content;
+        padding-right: 0.6rem;
+        font-size: 0.82rem;
+      }
+      aside {
+        display: block;
+      }
+      aside div + div {
+        margin-top: 1.1rem;
+      }
+      body {
+        padding: 0.9rem 0.85rem 2rem;
+      }
+      header {
+        gap: 0.3rem;
+        margin: 1.15rem 0 0.85rem;
+      }
+      header span,
+      figcaption {
+        font-size: 0.88rem;
+      }
+      nav .site {
+        font-size: 0.72rem;
+      }
+      figcaption {
+        min-height: 7.5rem;
+        padding: 0.8rem 0.9rem;
+      }
+    }
+    @media (max-width: 480px) {
+      .chapters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 0.2rem;
+      }
+      button {
+        padding-right: 0;
+      }
+      figcaption {
+        min-height: 8.9rem;
+      }
+      video {
+        border-radius: 0.4rem;
+      }
+    }
+  </style>
+  <nav>
+    <a class="site" href="../index.html">← Half Moon Bay</a
+    ><a href="barrier.mp4" download>Download MP4 ↓</a>
+  </nav>
+  <header>
+    <h1>The barrier under load</h1>
+    <span
+      >Akumal, Mexico &nbsp; / &nbsp; 36 seconds &nbsp; · &nbsp; 24 fps</span
+    >
+  </header>
+  <figure>
+    <video
+      id="player"
+      src="barrier.mp4"
+      controls
+      playsinline
+      preload="metadata"
+      aria-label="Survey map, bridle close-up, surface view with computed forces and chart of the thirty-minute simulation"
+    >
+      Open the <a href="barrier.mp4">MP4</a> directly.
+    </video>
+    <div class="chapters" aria-label="Jump to a chapter">
+      <button data-time="0" aria-current="true">
+        <span>00:00</span>The bay
+      </button>
+      <button data-time="6"><span>00:06</span>Buoy and bridle</button>
+      <button data-time="12"><span>00:12</span>At the surface</button>
+      <button data-time="22"><span>00:22</span>First peak</button>
+      <button data-time="32"><span>00:32</span>Longer record</button>
+    </div>
+    <figcaption id="note">
+      The highlighted 100 m section follows the mapped main route. The seabed
+      relief is exaggerated fourfold. The white GPS marks identify surface
+      positions, and their seabed connections are unknown.
+    </figcaption>
+  </figure>
+  <aside>
+    <div>
+      <h2>Follow a load from the net to the bed</h2>
+      <p>
+        The mesh meets each post from its top edge to the foot. Upper and lower
+        ties connect the post to separate fittings at the top and bottom of the
+        mooring buoy. The rope runs from the bottom fitting to a chain and then
+        to the anchor. Each force has its own direction and timing.
+      </p>
+      <p>
+        <a href="rigging.html#motion">See the moving cutaway</a> &nbsp;·&nbsp;
+        <a href="irregular.html">Scrub the 20 s waterline shot</a>
+      </p>
+    </div>
+    <div>
+      <h2>What the film assumes</h2>
+      <p>
+        SWAN supplies a synthetic wave field at the barrier. The model uses six
+        illustrative moorings, 25 m ropes and a flat 7.1 m bed. In this run the
+        posts follow the surface. The separate vertical-motion study tests
+        whether that assumption holds.
+      </p>
+      <p>
+        <a href="freeboard.html">Check submergence</a> &nbsp;·&nbsp;
+        <a href="three.html?case=d-17&amp;leg=O3&amp;frame=241"
+          >Orbit the later peak in 3D</a
+        >
+      </p>
+    </div>
+  </aside>
+  <footer>
+    <a id="inspect" href="site.html">Explore the survey ↗</a>
+    <span>Uncalibrated simulation · No verified operating limit</span
+    ><a href="loads.html">All 30-minute records</a
+    ><a href="limits.html">Load comparisons</a>
+  </footer>
+  <script>
+    const film = document.getElementById("player"),
+      note = document.getElementById("note"),
+      chapters = Array.from(document.querySelectorAll("button[data-time]"));
+    const captions = [
+      note.textContent,
+      "The centre post carries two separate buoys. The upper and lower branches have assumed lengths of 1.25 m each. The upper tie ends at the top fitting. The lower tie and white mooring rope share the bottom eye.",
+      "The cross-section and numbers use the same simulation times as the waterline. O3 is the centre offshore mooring. Watch the anchor pull and the two bridle loads change independently.",
+      "The first three minutes of this wave sequence reach their highest sampled rope tension at O3. The video shows 24 frames per second. The solver also checks the nine intermediate steps.",
+      "The thirty-minute run uses the same waves and phases as the short run. Dots show the peaks at 240 Hz. The curve shows the largest 24 Hz sample in each second across the six mooring ropes.",
+    ];
+    let current = 0;
+    function matchFrame() {
+      const link = document.getElementById("inspect");
+      const i = Math.floor(film.currentTime * 24 + 1e-5);
+      if (i < 144) {
+        link.href = "site.html";
+        link.textContent = "Explore the survey ↗";
+      } else if (i < 768) {
+        const rig = i < 288;
+        link.href =
+          "three.html?case=" +
+          (rig ? "swan-d-rig&view=rig" : "swan-d&view=surface") +
+          "&leg=O3&frame=" +
+          (i - (rig ? 144 : 288));
+        link.textContent = "This frame in Three.js ↗";
+      } else {
+        link.href = "three.html?case=d-17&leg=O3&frame=241";
+        link.textContent = "See the later peak in Three.js ↗";
+      }
+    }
+    document.getElementById("inspect").onclick = () => {
+      film.pause();
+      matchFrame();
+    };
+    function show() {
+      matchFrame();
+      const k = chapters.reduce(
+        (n, c, j) =>
+          film.currentTime + 1e-5 >= Number(c.dataset.time) ? j : n,
+        0,
+      );
+      if (k === current) return;
+      current = k;
+      chapters.forEach((c, i) =>
+        c.setAttribute("aria-current", String(k === i)),
+      );
+      note.textContent = captions[k];
+    }
+    for (const button of chapters)
+      button.addEventListener("click", () => {
+        film.currentTime = Number(button.dataset.time);
+        show();
+        film.play().catch(() => {});
+      });
+    for (const name of ["seeked", "timeupdate", "loadedmetadata", "play"])
+      film.addEventListener(name, show);
+    film.addEventListener("error", () => {
+      note.textContent =
+        "The video could not load. Keep barrier.mp4 beside this page and use a browser that supports H.264, or open the MP4 directly.";
+    });
+  </script>
+</html>

@@ -1,0 +1,8 @@
+reference,level_N,height_m,period_s,current_mps,wind_mps,blocked_fraction,peak_N,line,beyond_breaking,ursell,paths
+anchor,58839.9,0.0,5.0,-1.6875,0.0,0.2,62727.59,I1,False,0.0,reverse_current=-1.6875:refine
+anchor,58839.9,2.0,5.0,-1.4375,15.0,0.2,60748.67,I1,False,6.39,opposing_current=-1.4375:refine
+anchor,58839.9,2.0,5.0,2.5625,15.0,0.2,59148.2,O3,False,6.39,current=2.5625:refine
+anchor,58839.9,2.3,5.361903,1.725,17.25,0.6,59063.66,O3,False,8.96,combined_blocked=1.15:refine
+anchor,58839.9,2.8625,5.981743,2.146875,21.46875,0.2,60392.38,O3,False,14.97,combined=1.43125:refine
+anchor,58839.9,3.9375,8.0,1.5,15.0,0.2,59459.93,O3,False,41.98,height_T8=3.9375:refine
+anchor,58839.9,4.4375,5.0,1.5,15.0,0.2,59227.59,O3,True,14.18,height_T5=4.4375:refine

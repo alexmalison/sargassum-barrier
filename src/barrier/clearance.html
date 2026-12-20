@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Freeboard | Half Moon Bay</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --sea: #051925;
+      --ink: #f1f9fc;
+      --muted: #afc8d4;
+      --rule: #274758;
+      --water: #0b3c50;
+      --green: #68ecd0;
+      --hot: #ffb079;
+      --bright: #abdbff;
+      --panel: #0a2939;
+      font:
+        15px/1.48 Inter,
+        system-ui,
+        -apple-system,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      background: var(--sea);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      max-width: 1096px;
+      margin: auto;
+      padding: 24px 4% 50px;
+    }
+    h1,
+    h2,
+    h3,
+    p,
+    dl,
+    dd,
+    figure {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 56px);
+      letter-spacing: -0.047em;
+      line-height: 1.05;
+    }
+    h2 {
+      font-size: clamp(21px, 3.3vw, 31px);
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+    }
+    h3 {
+      font-size: 16px;
+      letter-spacing: -0.015em;
+    }
+    p {
+      color: var(--muted);
+      margin: 9px 0 0;
+      max-width: 84ch;
+    }
+    a {
+      color: var(--green);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.22em;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      font-weight: 590;
+      font-size: 14px;
+      border-radius: 7px;
+      padding: 0.62em 0.9em;
+      border: 1px solid #386172;
+      background-color: #12394c;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--green);
+    }
+    :focus-visible {
+      outline: 3px solid var(--hot);
+      outline-offset: 3px;
+    }
+    nav,
+    header,
+    .toolbar,
+    .timeline,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    nav {
+      padding-bottom: 28px;
+      font-size: 13px;
+    }
+    nav a,
+    footer a {
+      text-decoration: none;
+    }
+    nav span,
+    .chapter {
+      color: var(--green);
+      font-weight: 670;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+    }
+    nav strong {
+      color: var(--ink);
+    }
+    header {
+      align-items: baseline;
+    }
+    header p {
+      margin: 0;
+      color: var(--hot);
+      font-size: 14px;
+    }
+    section {
+      border-top: 1px solid var(--rule);
+      padding-top: 24px;
+      margin-top: 32px;
+    }
+    section.first {
+      border: none;
+      padding-top: 10px;
+      margin-top: 17px;
+    }
+    figure {
+      padding: 16px;
+      background: var(--panel);
+      border-radius: 14px;
+      margin-top: 16px;
+    }
+    .chart-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .chapter {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .numeric {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin: 16px 0 4px;
+    }
+    .numeric > div {
+      border-left: 1px solid var(--rule);
+      padding-left: 20px;
+    }
+    .numeric > div:first-child {
+      border: 0;
+      padding-left: 0;
+    }
+    dt {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    dd {
+      font-size: clamp(22px, 3.7vw, 39px);
+      letter-spacing: -0.05em;
+      font-weight: 620;
+    }
+    dd small {
+      font-size: 0.56em;
+      letter-spacing: -0.02em;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .hot,
+    em {
+      color: var(--hot);
+      font-style: normal;
+    }
+    .good {
+      color: var(--green);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 235px;
+    }
+    #history {
+      height: 115px;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+    #sweep {
+      height: 236px;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+    .timeline {
+      margin-top: 8px;
+      gap: 14px;
+    }
+    .timeline input {
+      flex: 1;
+      width: 100%;
+      min-width: 60px;
+      accent-color: var(--green);
+      height: 28px;
+      cursor: pointer;
+      margin: 0;
+    }
+    #clock {
+      color: var(--green);
+      font-weight: 610;
+      min-width: 65px;
+      text-align: right;
+    }
+    #play {
+      background-color: var(--green);
+      color: #042536;
+      border-color: transparent;
+      min-width: 75px;
+    }
+    #low {
+      border-color: transparent;
+      background: none;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      padding-inline: 0;
+    }
+    #low:hover {
+      color: var(--ink);
+    }
+    .caption {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .tick {
+      display: inline-block;
+      height: 10px;
+      width: 10px;
+      background: var(--green);
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .tick.wet {
+      background: var(--hot);
+      margin-left: 15px;
+    }
+    .timebar {
+      border-top: 1px solid var(--rule);
+      padding-top: 14px;
+    }
+    .note {
+      margin-top: 13px;
+      font-size: 14px;
+      max-width: 95ch;
+    }
+    .strong {
+      color: var(--ink);
+    }
+    .box {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .box section {
+      min-width: 0;
+    }
+    .box figure {
+      padding: 14px;
+    }
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin: 16px 0 6px;
+    }
+    #condition {
+      width: 100%;
+    }
+    #inputs {
+      margin: 8px 0;
+      font-size: 14px;
+    }
+    #rangeLabel {
+      margin: 13px 0 0;
+      font-weight: 620;
+      font-size: 15px;
+    }
+    .inspection {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    #scenarios {
+      width: 100%;
+      margin-top: 16px;
+      font-size: 14px;
+      border-collapse: collapse;
+    }
+    td,
+    th {
+      text-align: right;
+      padding: 8px 0 8px 7px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+    }
+    th {
+      text-align: right;
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--muted);
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+    tr.key td {
+      font-weight: 700;
+      background: #0c344a;
+    }
+    footer {
+      border-top: 1px solid var(--rule);
+      margin-top: 28px;
+      padding-top: 16px;
+      font-size: 13px;
+    }
+    strong {
+      color: var(--ink);
+    }
+    @media (max-width: 870px) {
+      .box {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .box h2 {
+        font-size: 24px;
+      }
+      body {
+        padding-top: 17px;
+      }
+      #scenarios {
+        max-width: none;
+      }
+    }
+    @media (max-width: 560px) {
+      body {
+        padding: 14px 12px 36px;
+      }
+      nav {
+        padding-bottom: 20px;
+        gap: 6px;
+      }
+      nav span,
+      .chapter {
+        font-size: 11px;
+      }
+      figure,
+      .box figure {
+        padding: 11px;
+        border-radius: 9px;
+      }
+      .timeline,
+      .toolbar {
+        gap: 7px;
+      }
+      .numeric {
+        gap: 7px;
+      }
+      .numeric > div {
+        padding-left: 8px;
+      }
+      dt {
+        font-size: 12px;
+        line-height: 1.3;
+        min-height: 31px;
+      }
+      dd {
+        font-size: 22px;
+      }
+      dd small {
+        font-size: 12px;
+      }
+      canvas {
+        height: 220px;
+      }
+      #history {
+        height: 105px;
+      }
+      button,
+      select {
+        font-size: 13px;
+      }
+      #low {
+        margin-left: auto;
+      }
+      .chart-label {
+        font-size: 12px;
+      }
+      #scenarios {
+        font-size: 13px;
+      }
+      .caption {
+        font-size: 12px;
+      }
+      #clock {
+        font-size: 13px;
+      }
+      #play {
+        min-width: 64px;
+      }
+    }
+  </style>
+  <nav>
+    <span>Half Moon Bay &nbsp; / &nbsp; Akumal</span
+    ><a href="three.html?case=heave-case1&amp;event=1"
+      >Inspect the dip in Three.js ↗</a
+    >
+  </nav>
+  <header>
+    <h1>Will the net stay above water?</h1>
+    <p>Illustrative simulation</p>
+  </header>
+  <p>
+    Freeboard is the height of the net’s top edge above the local water surface.
+    In this test the net can rise and sink. A negative value marks a possible
+    gap in containment. No seaweed passage or physical break was simulated.
+  </p>
+  <section class="first">
+    <div class="toolbar">
+      <h2>Case 1 · Vertical motion</h2>
+      <span class="chart-label"
+        >2 m regular wave · 5 s period · 1.5 m/s current · 15 m/s wind · 20%
+        blocked</span
+      >
+    </div>
+    <figure>
+      <div class="toolbar">
+        <h3>Top edge along the 100 m reach</h3>
+        <span class="caption"
+          ><i class="tick"></i>Above water<i class="tick wet"></i>Below
+          water</span
+        >
+      </div>
+      <dl class="numeric">
+        <div>
+          <dt>Lowest freeboard</dt>
+          <dd id="clearance"></dd>
+        </div>
+        <div>
+          <dt>Length underwater</dt>
+          <dd id="wet"></dd>
+        </div>
+        <div>
+          <dt>Highest anchor pull</dt>
+          <dd id="anchor"></dd>
+        </div>
+      </dl>
+      <canvas
+        id="section"
+        role="img"
+        aria-label="Top edge relative to water, by distance along the undeformed barrier"
+      ></canvas>
+      <div class="toolbar timebar">
+        <h3>Lowest point over time</h3>
+        <button id="low">Go to deepest dip</button>
+      </div>
+      <canvas
+        id="history"
+        aria-label="Minimum freeboard over ten seconds, with a time cursor"
+        role="img"
+      ></canvas>
+      <div class="timeline">
+        <button id="play">Play</button
+        ><input
+          type="range"
+          id="when"
+          min="0"
+          value="0"
+          aria-label="Simulation time"
+        /><output id="clock"></output>
+      </div>
+    </figure>
+    <p class="caption">
+      Both plots use metres relative to the water, with vertical scale enlarged.
+      O1–O5 mark the offshore moorings. I1 shares the central post. Anchor pull
+      is the largest resultant on any of the six anchors at the selected
+      instant.
+    </p>
+    <p id="observation" class="note"></p>
+  </section>
+  <div class="box">
+    <section>
+      <span class="chapter">01 &nbsp; / &nbsp; Current sweep</span>
+      <h2>Where the top edge first dips</h2>
+      <p>
+        Each point is a separate simulation. The interval below brackets the
+        first loss of freeboard found in the sweep.
+      </p>
+      <label class="label" for="condition"
+        >Wave height, wind and blockage</label
+      >
+      <select id="condition">
+        <option value="two_metres">2 m wave · 15 m/s wind · 20% blocked</option>
+        <option value="sketch_two_metres">
+          2 m wave · 15 m/s wind · 20% blocked · 30 m rope
+        </option>
+        <option value="one_metre">1 m wave · 15 m/s wind · 20% blocked</option>
+        <option value="heavy_blockage">
+          1 m wave · 15 m/s wind · 60% blocked
+        </option>
+        <option value="no_waves">Current only · 20% blocked</option>
+        <option value="reverse">Reverse current only · 20% blocked</option>
+      </select>
+      <figure>
+        <h3>Minimum freeboard by current speed</h3>
+        <p class="caption" id="inputs"></p>
+        <canvas
+          id="sweep"
+          role="img"
+          aria-label="Minimum freeboard by selected current magnitude"
+        ></canvas>
+        <div class="timeline">
+          <input
+            type="range"
+            id="speed"
+            min="0"
+            aria-label="Choose a sampled current magnitude"
+          /><output id="chosen"></output>
+        </div>
+        <div id="inspector" class="inspection"></div>
+      </figure>
+      <p id="rangeLabel"></p>
+      <p id="comparison">
+        <a id="pre" href="limits.html#wet">Last clear in 3D ↗</a> &nbsp; ·
+        &nbsp; <a id="post" href="limits.html#wet">First dip in 3D ↗</a>
+      </p>
+      <p class="caption">
+        Each 3D view opens at the minimum clearance for that test. The interval
+        depends on assumed rigging and flotation. Deep submergence makes the
+        drag estimate particularly uncertain.
+      </p>
+    </section>
+    <section>
+      <span class="chapter">02 &nbsp; / &nbsp; Sensitivity</span>
+      <h2>What changes the answer?</h2>
+      <p>
+        Each row varies the Case 1 setup. The two right columns show independent
+        extrema over ten seconds.
+      </p>
+      <table id="scenarios">
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>Min. freeboard<br />m</th>
+            <th>Anchor peak<br />kN</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="caption">
+        Post volume is the assumed gross displacement per metre of net. It
+        excludes the separate mooring buoys. The 30 m row uses the rope length
+        marked on the original sketch.
+      </p>
+    </section>
+  </div>
+  <section>
+    <h2>What this check can tell us</h2>
+    <p>
+      The main films prescribe the vertical position of the net at the wave
+      surface. This sensitivity calculation lets gravity, limited flotation,
+      damping, tension in the screen and the two bridle branches move it
+      vertically. It still keeps posts upright.
+    </p>
+    <p>
+      The assumed displacement, damping and effective inertia lack field
+      calibration. Ropes can slacken. Breaking waves, tilt, net deformation
+      across its height and actual seaweed escape require more data. A positive
+      result leaves other failure modes open.
+    </p>
+  </section>
+  <footer>
+    <a href="../index.html">All reports</a
+    ><a href="limits.html#wet">All limiting scenarios</a
+    ><a href="../data/derived/freeboard/sweep.csv">Download the runs ↓</a
+    ><a href="../docs/freeboard.md">Equations and assumptions ↗</a>
+  </footer>
+  <script type="application/json" id="payload">
+    __CLEARANCE__
+  </script>
+  <script>
+    const el = (id) => document.getElementById(id),
+      d = JSON.parse(el("payload").textContent),
+      bytes = Uint8Array.from(atob(d.data), (c) => c.charCodeAt(0)),
+      field = new DataView(bytes.buffer);
+    const positive = "#68ecd0",
+      negative = "#ffb079",
+      ink = "#ebf8fe",
+      rule = "#284e5f",
+      label = "#afc8d4";
+    const fmt = (n, p = 2) => (n < 0 ? "−" : "") + Math.abs(n).toFixed(p);
+    const meters = (n) => fmt(n) + " <small>m</small>";
+    const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
+    const profile = (i) =>
+      Array.from(
+        { length: d.width },
+        (_, j) => field.getInt16(2 * (i * d.width + j), true) / 10000,
+      );
+    const box = (canvas, lo, hi, extent, yStep, axis, top = 17, base = 29) => {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight,
+        k = devicePixelRatio || 1;
+      if (
+        canvas.width !== Math.round(w * k) ||
+        canvas.height !== Math.round(h * k)
+      ) {
+        canvas.width = Math.round(w * k);
+        canvas.height = Math.round(h * k);
+      }
+      const c = canvas.getContext("2d");
+      c.setTransform(k, 0, 0, k, 0, 0);
+      c.clearRect(0, 0, w, h);
+      const x0 = w < 420 ? 43 : 52,
+        x1 = w - 17,
+        bot = h - base,
+        X = (v) => x0 + ((x1 - x0) * v) / extent,
+        Y = (v) => bot - ((v - lo) * (bot - top)) / (hi - lo);
+      c.textBaseline = "middle";
+      c.textAlign = "right";
+      c.font = (w < 420 ? "10" : "12") + "px system-ui";
+      c.strokeStyle = rule;
+      c.lineWidth = 1;
+      for (
+        let n = Math.ceil(lo / yStep);
+        n <= Math.floor(hi / yStep + 0.00001);
+        n++
+      ) {
+        let v = n * yStep,
+          y = Y(v);
+        c.beginPath();
+        c.moveTo(x0, y);
+        c.lineTo(x1, y);
+        c.strokeStyle = n === 0 ? "#8ab8cb" : rule;
+        c.stroke();
+        c.fillStyle = n === 0 ? ink : label;
+        c.fillText(n === 0 ? "0 m" : fmt(v, yStep >= 1 ? 0 : 1), x0 - 7, y);
+      }
+      c.textAlign = "center";
+      for (const [value, name] of axis) {
+        const x = X(value);
+        c.fillStyle = label;
+        c.fillText(name, x, bot + 17);
+      }
+      return { w, h, c, X, Y, x0, x1, bot, top };
+    };
+    function trace(b, arr, maximum, fill) {
+      const { c, X, Y, x0, x1, bot, top } = b;
+      const path = new Path2D();
+      arr.forEach((v, i) =>
+        path[i ? "lineTo" : "moveTo"](
+          X((i * maximum) / (arr.length - 1)),
+          Y(v),
+        ),
+      );
+      const area = new Path2D(path);
+      area.lineTo(x1, Y(0));
+      area.lineTo(x0, Y(0));
+      area.closePath();
+      for (const [color, a, z] of [
+        [positive, top, Y(0)],
+        [negative, Y(0), bot],
+      ]) {
+        c.save();
+        c.beginPath();
+        c.rect(x0 - 2, a, x1 - x0 + 4, z - a);
+        c.clip();
+        c.strokeStyle = color;
+        c.lineWidth = fill ? 2.8 : 2;
+        c.lineJoin = "round";
+        c.fillStyle = color + "28";
+        if (fill) c.fill(area);
+        c.stroke(path);
+        c.restore();
+      }
+    }
+    function dot(b, x, y, r, color) {
+      const c = b.c;
+      c.beginPath();
+      c.arc(b.X(x), b.Y(y), r, 0, Math.PI * 2);
+      c.fillStyle = color;
+      c.fill();
+      c.lineWidth = 1.5;
+      c.strokeStyle = "#051925";
+      c.stroke();
+    }
+    const end = d.clearance.length - 1,
+      T = end / d.fps;
+    let i = d.index,
+      playing = false,
+      t0 = 0,
+      start = 0,
+      frame = 0,
+      chart,
+      sweep;
+    const axis = Array.from({ length: 6 }, (_, i) => [i * 2, i * 2 + " s"]),
+      xs = [0, 25, 50, 75, 100];
+    const minY = Math.floor(Math.min(...d.clearance) * 5) / 5,
+      maxY = Math.ceil(Math.max(...d.clearance) * 5) / 5;
+    function draw() {
+      const line = profile(i);
+      const { c, X, Y, bot, top, ...other } = box(
+        el("section"),
+        Math.min(minY, -0.4),
+        1.0,
+        100,
+        0.2,
+        xs.map((x) => [x, x + " m"]),
+        30,
+        29,
+      );
+      const b = { c, X, Y, bot, top, ...other };
+      c.fillStyle = "#156f931c";
+      c.fillRect(b.x0, Y(0), b.x1 - b.x0, bot - Y(0));
+      xs.forEach((v, j) => {
+        c.beginPath();
+        c.setLineDash([3, 5]);
+        c.strokeStyle = "#6a99af80";
+        c.moveTo(X(v), top);
+        c.lineTo(X(v), bot);
+        c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = "#b7d4e2";
+        c.fillText(["O1", "O2", "O3 / I1", "O4", "O5"][j], X(v), 12);
+      });
+      trace(b, line, 100, true);
+      const min = Math.min(...line);
+      xs.forEach((v) => dot(b, v, line[Math.round(v / d.dx)], 3.8, ink));
+      for (let j = 0; j < line.length; j++)
+        if (line[j] === min)
+          dot(b, j * d.dx, min, 5.2, min <= 0 ? negative : positive);
+      chart = box(el("history"), minY, maxY, T, 0.2, axis, 12, 26);
+      trace(chart, d.clearance, T, true);
+      chart.c.beginPath();
+      chart.c.moveTo(chart.X(i / d.fps), chart.top);
+      chart.c.lineTo(chart.X(i / d.fps), chart.bot);
+      chart.c.strokeStyle = ink;
+      chart.c.stroke();
+      dot(chart, i / d.fps, d.clearance[i], 5, ink);
+      el("clock").textContent = (i / d.fps).toFixed(3) + " s";
+      el("when").value = i;
+      el("when").setAttribute("aria-valuetext", el("clock").textContent);
+      el("clearance").className = min < 0 ? "hot" : "good";
+      el("clearance").innerHTML = meters(d.clearance[i]);
+      el("wet").innerHTML = meters(d.wet[i]);
+      el("anchor").innerHTML =
+        (d.anchor[i] / 1000).toFixed(2) + " <small>kN</small>";
+    }
+    function pause() {
+      playing = false;
+      cancelAnimationFrame(frame);
+      el("play").textContent = "Play";
+    }
+    function animate(now) {
+      if (!playing) return;
+      i = Math.min(
+        end,
+        start + Math.floor((Math.max(0, now - t0) * d.fps) / 1000),
+      );
+      draw();
+      if (i === end) pause();
+      else frame = requestAnimationFrame(animate);
+    }
+    function seek(k) {
+      pause();
+      i = clamp(Math.round(k), 0, end);
+      draw();
+    }
+    el("when").max = end;
+    el("when").oninput = (e) => seek(+e.target.value);
+    el("low").onclick = () => seek(d.index);
+    el("play").onclick = () => {
+      if (playing) return pause();
+      if (i === end) i = 0;
+      playing = true;
+      start = i;
+      t0 = performance.now();
+      el("play").textContent = "Pause";
+      frame = requestAnimationFrame(animate);
+    };
+    const below = d.clearance.slice(0, -1).filter((v) => v < 0).length / end;
+    el("observation").innerHTML =
+      "<strong>Case 1</strong> · At least one point falls below the local surface for " +
+      (below * 100).toFixed(1) +
+      "% of this 10 s run. The deepest dip is " +
+      Math.abs(d.clearance[d.index]).toFixed(2) +
+      " m at " +
+      (d.index / d.fps).toFixed(3) +
+      " s. Its timing can differ from peak anchor pull.";
+    function plot() {
+      const data = d.paths[el("condition").value],
+        s = data.samples,
+        p = data.settings,
+        r = s[+el("speed").value],
+        high = Math.max(...s.map((v) => Math.abs(v[0]))),
+        low = Math.floor(Math.min(-0.25, ...s.map((v) => v[1])) * 2) / 2;
+      const ax = Array.from({ length: 5 }, (_, j) => [
+        (high * j) / 4,
+        ((high * j) / 4).toFixed(2).replace(/0$/, ""),
+      ]);
+      sweep = box(el("sweep"), low, 0.65, high, low < -2 ? 1 : 0.5, ax);
+      const { c, X, Y } = sweep;
+      c.fillStyle = "#ffac8414";
+      c.fillRect(sweep.x0, Y(0), sweep.x1 - sweep.x0, sweep.bot - Y(0));
+      c.strokeStyle = "#bad9e1";
+      c.beginPath();
+      s.forEach(([u, f], j) =>
+        c[j ? "lineTo" : "moveTo"](X(Math.abs(u)), Y(f)),
+      );
+      c.stroke();
+      for (const a of s)
+        dot(
+          sweep,
+          Math.abs(a[0]),
+          a[1],
+          a === r ? 7 : 4.2,
+          a === r ? ink : a[1] < 0 ? negative : positive,
+        );
+      el("inputs").textContent =
+        (el("condition").value === "reverse" ? "Seaward" : "Shoreward") +
+        " speed in m/s" +
+        (p.height_m > 0
+          ? " · " + p.period_s + " s period"
+          : " · No wind or waves") +
+        " · " +
+        p.rope_m +
+        " m rope";
+      el("chosen").textContent = Math.abs(r[0]) + " m/s";
+      el("speed").setAttribute("aria-valuetext", el("chosen").textContent);
+      el("inspector").innerHTML =
+        "Min. freeboard <strong>" +
+        fmt(r[1], 3) +
+        " m</strong>  ·  Anchor peak <strong>" +
+        (r[2] / 1000).toFixed(2) +
+        " kN</strong><br>Combined axial peak <strong>" +
+        (r[3] / 1000).toFixed(2) +
+        " kN</strong>";
+      el("rangeLabel").textContent = data.bracket
+        ? "First crossing between " +
+          data.bracket.map((v) => Math.abs(v)).join(" and ") +
+          " m/s"
+        : "No sign change in this range.";
+    }
+    function change() {
+      const { samples, bracket } = d.paths[el("condition").value];
+      const page = "crossings/freeboard-" + el("condition").value + ".html";
+      el("comparison").hidden = !bracket;
+      el("pre").href = page + "#below";
+      el("post").href = page + "#above";
+      el("speed").max = samples.length - 1;
+      el("speed").value = bracket
+        ? samples.findIndex((v) => v[0] === bracket[1])
+        : 0;
+      plot();
+    }
+    el("condition").onchange = change;
+    el("speed").oninput = plot;
+    for (const id of ["history", "sweep"]) {
+      const elc = el(id);
+      const pick = (e) => {
+        const b = id === "history" ? chart : sweep;
+        const q = clamp(
+          (e.clientX - elc.getBoundingClientRect().left - b.x0) / (b.x1 - b.x0),
+          0,
+          1,
+        );
+        if (id === "history") return seek(end * q);
+        const s = d.paths[el("condition").value].samples;
+        const p = q * s.at(-1)[0];
+        el("speed").value = s.reduce(
+          (best, v, k) =>
+            Math.abs(v[0] - p) < Math.abs(s[best][0] - p) ? k : best,
+          0,
+        );
+        plot();
+      };
+      elc.onpointerdown = (e) => {
+        elc.setPointerCapture(e.pointerId);
+        pick(e);
+      };
+      elc.onpointermove = (e) => {
+        if (elc.hasPointerCapture(e.pointerId)) pick(e);
+      };
+    }
+    const captions = {
+      low_volume: "Post floats · 15 L/m",
+      case1: "Case 1 · 22.5 L/m",
+      high_volume: "Post floats · 30 L/m",
+      clean_mesh: "Clean mesh",
+      sketch_30m: "Rope · 30 m",
+      short_bridle: "Both branches · 1.10 m",
+      long_bridle: "Both branches · 1.55 m",
+      short_stem: "Lower eye to floats · 0.25 m",
+      long_stem: "Lower eye to floats · 0.55 m",
+      low_damping: "Half damping",
+      high_damping: "Double damping",
+      low_inertia: "Half inertia",
+      high_inertia: "Double inertia",
+      fine_time: "Half time step",
+      fine_mesh: "Finer mesh",
+      longer_settle: "Longer settling",
+    };
+    for (const row of d.comparisons) {
+      const tr = document.createElement("tr");
+      if (row.path === "case1") tr.className = "key";
+      for (const value of [
+        captions[row.path],
+        fmt(+row.min_freeboard_m, 3),
+        (row.anchor_N / 1000).toFixed(2),
+      ]) {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      }
+      tr.children[1].className = +row.min_freeboard_m < 0 ? "hot" : "good";
+      el("scenarios").tBodies[0].appendChild(tr);
+    }
+    new ResizeObserver(() => {
+      draw();
+      plot();
+    }).observe(document.body);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) pause();
+    });
+    function openSweep() {
+      const key = location.hash.slice(1);
+      if (!Object.hasOwn(d.paths, key)) return;
+      el("condition").value = key;
+      change();
+      requestAnimationFrame(() =>
+        el("condition").closest("section").scrollIntoView(),
+      );
+    }
+    window.addEventListener("hashchange", openSweep);
+    change();
+    draw();
+    openSweep();
+  </script>
+</html>

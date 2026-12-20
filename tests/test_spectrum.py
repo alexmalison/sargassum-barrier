@@ -80,7 +80,7 @@ def test_full_histories_have_no_missing_samples_or_mismatched_extremes():
         rows = read_table(OUTPUT / "loads" / f"{key}-{run['seed']}.csv")
         assert len(rows) == DURATION * FPS + 1
         assert all(abs(float(row["t_s"]) - n / FPS) < 1e-6 for n, row in enumerate(rows))
-        for component in ("top", "anchor"):
+        for component in ("top", "anchor", "upper", "lower", "contact"):
             fields = [name for name in rows[0] if name.endswith(f"_{component}_N")]
             assert len(fields) == 6
             peak = max(float(r[k]) for r in rows for k in fields)

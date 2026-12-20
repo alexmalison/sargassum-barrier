@@ -27,6 +27,8 @@ def timeline(result: dict) -> dict:
                 center["anchor_horizontal_N"],
                 center["anchor_vertical_N"],
                 frame["max_surge_m"],
+                center["bridle_upper_N"],
+                center["bridle_lower_N"],
             ]
         )
     # The final inclusive sample has no matching video frame.
@@ -37,7 +39,7 @@ def render(source: Path = DESTINATION / "case1.json", output: Path = REPORT) -> 
     result = json.loads(source.read_text())
     payload = json.dumps(timeline(result), allow_nan=False, separators=(",", ":"))
     output.parent.mkdir(parents=True, exist_ok=True)
-    page = TEMPLATE.read_text().replace("__TIMELINE__", payload)
+    page = TEMPLATE.read_text().replace("__TIMELINE__", payload).replace("__CASE__", result["case"])
     if result["case"] == "swan-d":
         offset = result["excerpt_start_s"]
         page = page.replace("waterline.mp4", "irregular.mp4").replace(

@@ -35,6 +35,12 @@ RUNS: dict[str, Numerics] = {
     "half_rope_stiffness": {},
     "double_rope_stiffness": {},
     "no_wind": {},
+    "sketch_30m_rope": {},
+    "bridle_1.10m": {},
+    "bridle_1.55m": {},
+    "soft_bridle": {},
+    "half_buoy": {},
+    "reverse_current": {},
 }
 
 
@@ -52,6 +58,18 @@ def parameters(name: str) -> dict:
         cfg["rope"]["ea_N"] /= 2
     elif name == "double_rope_stiffness":
         cfg["rope"]["ea_N"] *= 2
+    elif name == "sketch_30m_rope":
+        cfg["rope_m"] = json.loads(SPEC.read_text())["owner_sketch"]["rope_m"]
+    elif name == "bridle_1.10m":
+        cfg["bridle"]["length_m"] = 1.1
+    elif name == "bridle_1.55m":
+        cfg["bridle"]["length_m"] = 1.55
+    elif name == "soft_bridle":
+        cfg["bridle"]["ea_N"] /= 2
+    elif name == "half_buoy":
+        cfg["bridle"]["float_volume_m3"] /= 2
+    elif name == "reverse_current":
+        cfg.update(height_m=0, wind_mps=0, current_mps=-0.75)
     elif name == "no_wind":
         cfg["wind_mps"] = 0
     cfg["case"] = name
@@ -92,6 +110,10 @@ def metrics(result: dict) -> dict:
         "wind_mps": cfg["wind_mps"],
         "current_mps": cfg["current_mps"],
         "rope_ea_N": cfg["rope"]["ea_N"],
+        "rope_m": cfg["rope_m"],
+        "bridle_m": cfg["bridle"]["length_m"],
+        "bridle_ea_N": cfg["bridle"]["ea_N"],
+        "volume_m3": cfg["bridle"]["float_volume_m3"],
         "mean_drag_N": round(drag, 3),
         "mean_reaction_y_N": round(reaction, 3),
         "mean_residual_N": round(drag + reaction, 3),

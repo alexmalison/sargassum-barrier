@@ -1,6 +1,6 @@
-case,sampled_peak_top_N,line,time_s,sampled_peak_anchor_N,sampled_peak_net_axial_N,max_surge_m
-case1,29490.4,O3,2.958333,29437.2,56570.7,17.653
-calm,629.2,O4,2.666667,607.2,4342.2,14.87
-clean,20019.5,O3,7.833333,19964.8,42448.7,17.02
-blocked,45245.3,O3,8.208333,45195.1,77939.2,18.576
-shorter,29700.4,O3,7.791667,29645.3,56639.5,16.605
+case,sampled_peak_top_N,line,time_s,sampled_peak_anchor_N,sampled_peak_net_axial_N,sampled_peak_upper_N,sampled_peak_lower_N,sampled_peak_contact_N,max_surge_m
+case1,29421.5,O3,8.208333,29374.3,56658.1,21292.0,9527.9,0.0,19.013
+calm,641.1,O3,8.166667,623.2,3974.0,90.1,639.3,202.5,16.159
+clean,20231.6,O3,8.041667,20182.7,42672.0,14965.5,6119.5,0.0,18.371
+blocked,44765.1,O3,8.416667,44720.1,77821.8,31232.5,15771.2,0.0,19.953
+shorter,29617.3,O3,8.041667,29568.5,56724.8,21607.3,9391.2,0.0,17.969

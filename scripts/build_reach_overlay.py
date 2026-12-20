@@ -29,6 +29,7 @@ PEAK, _, PEAK_FRAME, PEAK_LEG = max(
 )
 LIMIT = 3000 * max(1, ceil(PEAK / 3000))
 SCALE = ("56ecdc", "fbda75", "ff659b")
+SPEC = CASE["assumptions"]
 
 
 def world(x, y, z=0):
@@ -133,8 +134,8 @@ def overlay(scene):
     text(1550, 500, "South", 23, muted)
     text(1845, 135, "North", 23, muted)
     rect(1550, 540, 390, 2, rule)
-    text(1550, 610, "Fairlead tension", 42)
-    text(1550, 654, "Kilonewtons   /   MoorDyn", 26, muted)
+    text(1550, 610, "Mooring tension", 42)
+    text(1550, 654, "At each lower eye   /   kN", 26, muted)
     for j in range(4):
         x = 1620 + 100 * j
         text(x - 8, 724, str((LIMIT // 3000) * j), 24, muted)
@@ -158,15 +159,103 @@ def animate(c, label, points, material, r):
     return o
 
 
+def chart_symbol(symbols, source, radius):
+    """Share the metric centreline animation while widening it in the locator render."""
+    curve = source.data.copy()
+    curve.bevel_depth = radius
+    art.attach(symbols, "Symbol • " + source.name, curve)
+
+
+def curtain(scene, c, boom):
+    lower, upper = -SPEC["draft_m"], SPEC["freeboard_m"]
+    geometry = [
+        [world(x, y, z + dz) for x, y, z in frame["boom"] for dz in (lower, upper)]
+        for frame in FRAMES
+    ]
+    first = geometry[0]
+    data = art.mesh(
+        "Reach • skirt",
+        first,
+        [(i, i + 2, i + 3, i + 1) for i in range(0, len(first) - 2, 2)],
+    )
+    uv = data.uv_layers.new()
+    for i, loop in enumerate(data.loops):
+        j = loop.vertex_index
+        uv.data[i].uv = (FRAMES[0]["boom"][j // 2][0], (lower, upper)[j % 2])
+    panel = art.attach(c, "Case 1 • screen", data, m=art.netting())
+    panel.shape_key_add(name="Basis")
+    keys = data.shape_keys
+    keys.use_relative = False
+    for t, points in enumerate(geometry, 1):
+        if t > 1:
+            key = panel.shape_key_add(name=f"Frame {t}", from_mix=False)
+            for v, p in zip(key.data, points, strict=True):
+                v.co = p
+        keys.eval_time = (t - 1) * 10
+        keys.keyframe_insert(data_path="eval_time", frame=t)
+
+    material = art.material("Reach • post flotation", "ff4b19")
+    ballast = art.material("Reach • ballast sleeve", "272a39")
+    for label, z, radius in art.screen_edges(lower, upper):
+        cable = boom.data.copy()
+        cable.materials.clear()
+        cable.bevel_depth = radius
+        finish = ballast if label == "leadline" else material
+        art.attach(c, "Case 1 • " + label, cable, (0, 0, z), finish)
+    supports = art.collection(scene, "Reach • posts and small floats")
+    post = path(supports, "Net post • 0", [(0, 0, lower), (0, 0, upper)], material, 0.023)
+    art.floats(supports, "Net post • 0", [(0, 0)], material)
+    floats = supports.objects["Net post • 0 • stacked floats"]
+    for j in range(len(first) // 2):
+        station = post if j == 0 else art.attach(supports, f"Net post • {j}", post.data)
+        pair = floats if j == 0 else art.attach(supports, f"Post floats • {j}", floats.data)
+        pair.parent = station
+        for t, frame in enumerate(FRAMES, 1):
+            station.location = world(*frame["boom"][j])
+            station.keyframe_insert(data_path="location", frame=t)
+
+
+def rigging(c, parts, records, finish):
+    spec = SPEC["bridle"]
+    prefix = "Case 1 • " + records[0]["id"]
+    eye = art.buoy(c, prefix, parts, radians(180) - BEARING)
+    eye["assumed_combined_volume_L"] = 1000 * spec["float_volume_m3"]
+    for t, row in enumerate(records, 1):
+        eye.location = world(*row["nodes"][-1])
+        centre = world(*row["buoy_center"])
+        for branch, dz in (
+            ("bridle_upper", spec["eye_above_center_m"]),
+            ("bridle_lower", -spec["eye_below_center_m"]),
+        ):
+            fitting = centre + Vector((0, 0, dz))
+            if (fitting - world(*row[branch][1])).length > 0.0001:
+                raise ValueError(f"{prefix} frame {t}: {branch} misses the buoy fitting")
+        if (eye.location - world(*row["bridle_lower"][1])).length > 0.0001:
+            raise ValueError(f"{prefix} frame {t}: mooring rope misses the lower eye")
+        eye.keyframe_insert(data_path="location", frame=t)
+    for branch in ("bridle_upper", "bridle_lower"):
+        points = [[world(*p) for p in r[branch]] for r in records]
+        obj = animate(c, prefix + " • " + branch, points, finish, spec["diameter_m"] / 2)
+        for t, row in enumerate(records, 1):
+            obj["tension_N"] = row[branch + "_N"]
+            obj.keyframe_insert(data_path='["tension_N"]', frame=t)
+
+
 def simulation(scene, rect, text):
     c = art.collection(scene, "Reach • simulated geometry")
-    animate(
+    symbols = art.collection(scene, "Reach • enlarged lines for locator")
+    symbols.hide_viewport = True
+    boom = animate(
         c,
         "Case 1 • boom",
         [[world(*p) for p in f["boom"]] for f in FRAMES],
         flat("Boom symbol", art.WHITE),
-        0.51,
+        0.01,
     )
+    curtain(scene, c, boom)
+    chart_symbol(symbols, boom, 0.20)
+    parts = art.buoy_parts(SPEC["bridle"])
+    gold = art.material("Reach • bridle", "ffb034")
     cube = art.mesh(
         "Schematic endpoint",
         [(x, y, z) for z in (-0.68, 0.68) for y in (-0.8, 0.8) for x in (-0.8, 0.8)],
@@ -176,10 +265,18 @@ def simulation(scene, rect, text):
     for i, base in enumerate(FRAMES[0]["lines"]):
         name = base["id"]
         records = [row["lines"][i] for row in FRAMES]
+        if any(r["id"] != name for r in records):
+            raise ValueError("Mooring order changed within Case 1")
+        rigging(c, parts, records, gold)
         m = flat("Tension • " + name, SCALE[0])
         o = animate(
-            c, "Case 1 • " + name, [[world(*p) for p in r["nodes"]] for r in records], m, 0.33
+            c,
+            "Case 1 • " + name,
+            [[world(*p) for p in r["nodes"]] for r in records],
+            m,
+            SPEC["rope"]["diameter_m"] / 2,
         )
+        chart_symbol(symbols, o, 0.20)
         end = world(*base["nodes"][0])
         art.attach(c, "Assumed • " + name, cube, end)
         pos = scene.camera.rotation_euler.to_matrix().transposed() @ (end - scene.camera.location)
@@ -246,7 +343,7 @@ def reference(scene, text):
             text(1020 + pos.x * 2000 / WIDTH, 608 - pos.y * 2000 / WIDTH, row["label"], 22)
     text(64, 233, "S H O R E W A R D", 21)
     text(64, 982, "S E A W A R D", 21)
-    text(1040, 974, "Illustrative mooring layout", 25)
+    text(1000, 974, "Six buoys   /   Two eyes per buoy", 25)
 
 
 def main():
@@ -265,7 +362,9 @@ def main():
     scene["reach_origin_utm16n_m"] = REACH["origin_utm16n_m"]
     scene["model_depth_m"] = CASE["depth_m"]
     scene["interpretation"] = (
-        "Illustrative 100 m reach. Simulated legs use a flat floor. GPS markers remain independent at nominal Z = 0."
+        "Illustrative 100 m reach. Six buoys, each with its own upper and lower eye. "
+        "The mooring rope and lower bridle share the lower eye. Each post sits in the net. "
+        "Simulated legs use a flat floor. GPS markers remain independent at nominal Z = 0."
     )
     scene.cycles.device = "CPU"
     scene.cycles.samples = 16
