@@ -1,0 +1,548 @@
+{
+  "project": "Half Moon Bay (Bahía de la Media Luna), Akumal Norte, Quintana Roo, Mexico — Metocean Forcing Research",
+  "retrieval_utc": "2026-12-20T00:13:42Z",
+  "site_reference": {
+    "lat": 20.4045,
+    "lon": -87.3074
+  },
+  "datasets": {
+    "june2024_ndbc_42056": {
+      "file": "june2024_ndbc_42056_stdmet.csv",
+      "source": "NOAA National Data Buoy Center (NDBC)",
+      "station_id": "42056",
+      "station_name": "Yucatan Basin - 120 NM ESE of Cozumel, MX",
+      "coordinates": {
+        "lat": 19.82,
+        "lon": -84.98,
+        "water_depth_m": 4684
+      },
+      "distance_from_hmb_km": 251.55,
+      "bearing_from_hmb_deg_true": 104.6,
+      "retrieval_url": "https://www.ndbc.noaa.gov/data/historical/stdmet/42056h2024.txt.gz",
+      "time_range_utc": "2024-06-03T00:00:00Z to 2024-06-22T23:50:00Z",
+      "row_count": 2879,
+      "units_and_conventions": {
+        "wdir_from_degT": "degrees True, meteorological FROM",
+        "wspd_m_s": "m/s (anemometer ~3.8 m height on 3m discus buoy)",
+        "gst_m_s": "m/s (peak 5-s or 8-s gust)",
+        "wvht_m": "m (significant wave height Hs)",
+        "dpd_s": "s (dominant/peak wave period Tp)",
+        "apd_s": "s (average wave period Tm)",
+        "mwd_from_degT": "degrees True, wave direction COMING FROM at dominant period",
+        "pres_hpa": "hPa (sea-level barometric pressure)"
+      },
+      "data_rights": "US Government public domain (NOAA/NDBC)",
+      "limitations": "Deep-water open Caribbean buoy 251 km ESE of Half Moon Bay; no Cozumel Island sheltering or reef transformation. Useful as regional offshore wave/wind benchmark, NOT barrier-site forcing.",
+      "summary_calm_2024_06_03_to_06": {
+        "n_wave_obs": 192,
+        "hs_mean_m": 0.65,
+        "hs_max_m": 0.84,
+        "dpd_median_s": 8.33,
+        "apd_median_s": 4.35,
+        "mwd_median_from_degT": 98.0,
+        "wspd_mean_m_s": 4.42,
+        "wspd_max_m_s": 6.8,
+        "gust_max_m_s": 9.6,
+        "pres_min_hpa": 1007.5
+      },
+      "summary_storm_2024_06_16_to_19": {
+        "n_wave_obs": 192,
+        "hs_mean_m": 2.87,
+        "hs_max_m": 4.06,
+        "dpd_median_s": 7.69,
+        "apd_median_s": 6.05,
+        "mwd_median_from_degT": 135.0,
+        "wspd_mean_m_s": 11.63,
+        "wspd_max_m_s": 15.8,
+        "gust_max_m_s": 20.4,
+        "pres_min_hpa": 1004.5
+      },
+      "summary_storm_2024_06_17_to_19": {
+        "n_wave_obs": 144,
+        "hs_mean_m": 2.97,
+        "hs_max_m": 3.58,
+        "dpd_median_s": 8.33,
+        "apd_median_s": 6.08,
+        "mwd_median_from_degT": 143.0,
+        "wspd_mean_m_s": 11.73,
+        "wspd_max_m_s": 14.0,
+        "gust_max_m_s": 19.2,
+        "pres_min_hpa": 1004.5
+      }
+    },
+    "june2024_iem_metar": {
+      "file": "june2024_iem_metar_mmcz_mmun.csv",
+      "source": "Iowa Environmental Mesonet (IEM) Global ASOS/METAR Archive (WMO/ICAO observations)",
+      "stations": {
+        "MMCZ": {
+          "lat": 20.5224,
+          "lon": -86.9256,
+          "elevation_m": 5.0,
+          "distance_from_hmb_km": 41.88,
+          "bearing_from_hmb_deg_true": 71.7
+        },
+        "MMUN": {
+          "lat": 21.0458,
+          "lon": -86.8747,
+          "elevation_m": 10.08,
+          "distance_from_hmb_km": 84.32,
+          "bearing_from_hmb_deg_true": 32.2
+        }
+      },
+      "retrieval_urls": {
+        "MMCZ": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=MMCZ&data=tmpf,drct,sknt,gust,mslp,alti&year1=2024&month1=6&day1=3&year2=2024&month2=6&day2=23&tz=Etc%2FUTC&format=onlycomma&latlon=yes&elev=yes&missing=M&trace=T&direct=no",
+        "MMUN": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=MMUN&data=tmpf,drct,sknt,gust,mslp,alti&year1=2024&month1=6&day1=3&year2=2024&month2=6&day2=23&tz=Etc%2FUTC&format=onlycomma&latlon=yes&elev=yes&missing=M&trace=T&direct=no"
+      },
+      "time_range_utc": "2024-06-03 to 2024-06-22 (inclusive)",
+      "row_count": 856,
+      "units_and_conventions": {
+        "wdir_from_degT": "degrees True, meteorological FROM (0 may denote calm/variable in METAR)",
+        "wspd_m_s": "m/s (converted from integer knots * 0.514444, 10 m airport anemometer)",
+        "gust_m_s": "m/s (METAR reported gusts when present)",
+        "altimeter_hpa": "hPa (converted from inHg * 33.8639)"
+      },
+      "data_rights": "Public WMO/ICAO meteorological observations archived by Iowa State University IEM (open access)",
+      "limitations": "Over-land airport stations (MMCZ Cozumel ~41.8 km ENE; MMUN Cancún ~83.1 km NNE); MMCZ often has overnight observation gaps (~02:00-10:00 UTC) when airport tower closes.",
+      "overall_stats": {
+        "MMCZ": {
+          "row_count": 317,
+          "wspd_mean_m_s": 4.23,
+          "wspd_max_m_s": 11.83,
+          "gust_max_m_s": 18.01,
+          "altimeter_min_hpa": 1003.0
+        },
+        "MMUN": {
+          "row_count": 539,
+          "wspd_mean_m_s": 4.91,
+          "wspd_max_m_s": 12.86,
+          "gust_max_m_s": 16.98,
+          "altimeter_min_hpa": 1003.7
+        }
+      }
+    },
+    "june2024_openmeteo_waves": {
+      "file": "june2024_offshore_waves_openmeteo.csv",
+      "source": "Open-Meteo Marine API (Météo-France MFWAM 0.083° & ECMWF WAM 0.25°)",
+      "models": {
+        "meteofrance_wave": {
+          "grid_lat": 20.375,
+          "grid_lon": -87.20833,
+          "resolution": "0.0833 deg (~9 km)",
+          "distance_from_hmb_km": 10.83,
+          "bearing_from_hmb_deg_true": 107.6,
+          "retrieval_url": "https://marine-api.open-meteo.com/v1/marine?latitude=20.40&longitude=-87.21&hourly=wave_height,wave_direction,wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period&models=meteofrance_wave&start_date=2024-06-03&end_date=2024-06-22&timezone=UTC",
+          "summary_calm_2024_06_03_to_06": {
+            "n_hours": 96,
+            "hs_mean_m": 0.64,
+            "hs_max_m": 0.76,
+            "tm_mean_s": 5.89,
+            "tm_max_s": 6.75,
+            "dir_median_from_degT": 115.0
+          },
+          "summary_storm_2024_06_17_to_19": {
+            "n_hours": 72,
+            "hs_mean_m": 2.08,
+            "hs_max_m": 2.6,
+            "tm_mean_s": 7.29,
+            "tm_max_s": 8.3,
+            "dir_median_from_degT": 125.0
+          }
+        },
+        "ecmwf_wam025": {
+          "grid_lat": 20.25,
+          "grid_lon": -87.25,
+          "resolution": "0.25 deg (~27 km)",
+          "distance_from_hmb_km": 18.19,
+          "bearing_from_hmb_deg_true": 160.8,
+          "retrieval_url": "https://marine-api.open-meteo.com/v1/marine?latitude=20.40&longitude=-87.21&hourly=wave_height,wave_direction,wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period&models=ecmwf_wam025&start_date=2024-06-03&end_date=2024-06-22&timezone=UTC",
+          "summary_calm_2024_06_03_to_06": {
+            "n_hours": 96,
+            "hs_mean_m": 0.84,
+            "hs_max_m": 0.98,
+            "tm_mean_s": 5.72,
+            "tm_max_s": 6.8,
+            "dir_median_from_degT": 114.0
+          },
+          "summary_storm_2024_06_17_to_19": {
+            "n_hours": 72,
+            "hs_mean_m": 2.45,
+            "hs_max_m": 3.16,
+            "tm_mean_s": 7.29,
+            "tm_max_s": 8.1,
+            "dir_median_from_degT": 124.0
+          }
+        }
+      },
+      "time_range_utc": "2024-06-03T00:00:00Z to 2024-06-22T23:00:00Z (hourly)",
+      "row_count": 480,
+      "units_and_conventions": {
+        "hs_m": "m (significant wave height)",
+        "tm_s": "s (MEAN wave period, NOT peak period Tp; Open-Meteo wave_peak_period is null for June 2024 archive)",
+        "dir_from_degT": "degrees True, meteorological COMING FROM"
+      },
+      "data_rights": "CC-BY 4.0 (Open-Meteo / Météo-France / ECMWF open data)",
+      "limitations": "Offshore spectral wave models (~9 km and ~27 km grids) in the Cozumel Channel. Do NOT resolve Half Moon Bay's fringing coral reef breaking, depth-limited shoaling, or bay refraction. Must be propagated nearshore (e.g., via SWAN) before applying at the 8 m barrier line."
+    },
+    "june2024_era5_wind": {
+      "file": "june2024_offshore_wind_era5.csv",
+      "source": "ECMWF ERA5 Reanalysis via Open-Meteo Historical Weather API",
+      "grid_points": {
+        "open_ocean_cozumel_channel": {
+          "grid_lat": 20.25,
+          "grid_lon": -87.0,
+          "distance_from_hmb_km": 36.37,
+          "bearing_from_hmb_deg_true": 118.1,
+          "retrieval_url": "https://archive-api.open-meteo.com/v1/archive?latitude=20.25&longitude=-87.00&models=era5&start_date=2024-06-03&end_date=2024-06-22&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl&wind_speed_unit=ms&timezone=UTC",
+          "summary_calm_2024_06_03_to_06": {
+            "wspd_mean_m_s": 4.74,
+            "wspd_max_m_s": 6.81,
+            "gust_max_m_s": 8.6,
+            "wdir_median_from_degT": 111.0,
+            "mslp_min_hpa": 1007.4
+          },
+          "summary_storm_2024_06_17_to_19": {
+            "wspd_mean_m_s": 10.09,
+            "wspd_max_m_s": 13.17,
+            "gust_max_m_s": 17.8,
+            "wdir_median_from_degT": 137.0,
+            "mslp_min_hpa": 1003.3
+          }
+        },
+        "coastal_mixed_cell": {
+          "grid_lat": 20.5,
+          "grid_lon": -87.25,
+          "distance_from_hmb_km": 12.19,
+          "bearing_from_hmb_deg_true": 29.4,
+          "retrieval_url": "https://archive-api.open-meteo.com/v1/archive?latitude=20.40&longitude=-87.15&models=era5&start_date=2024-06-03&end_date=2024-06-22&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl&wind_speed_unit=ms&timezone=UTC",
+          "summary_calm_2024_06_03_to_06": {
+            "wspd_mean_m_s": 3.53,
+            "wspd_max_m_s": 4.74,
+            "gust_max_m_s": 8.7,
+            "wdir_median_from_degT": 111.0,
+            "mslp_min_hpa": 1007.2
+          },
+          "summary_storm_2024_06_17_to_19": {
+            "wspd_mean_m_s": 6.96,
+            "wspd_max_m_s": 9.11,
+            "gust_max_m_s": 14.4,
+            "wdir_median_from_degT": 135.5,
+            "mslp_min_hpa": 1003.3
+          }
+        }
+      },
+      "time_range_utc": "2024-06-03T00:00:00Z to 2024-06-22T23:00:00Z (hourly)",
+      "row_count": 480,
+      "units_and_conventions": {
+        "wspd10_m_s": "m/s at 10 m height",
+        "gust10_m_s": "m/s (ERA5 parameterized 10 m wind gust)",
+        "wdir_from_degT": "degrees True, meteorological COMING FROM",
+        "mslp_hpa": "hPa (mean sea level pressure)"
+      },
+      "data_rights": "Copernicus C3S / ECMWF ERA5 license via Open-Meteo (CC-BY 4.0)",
+      "limitations": "0.25° (~28 km) grid. Coastal cell (20.50 N, -87.25 W) blends land surface roughness, damping 10 m wind speed relative to open water (20.25 N, -87.00 W). Use open-ocean cell for marine wind forcing and cross-check against MMCZ METAR."
+    },
+    "june2024_hycom_currents_ssh": {
+      "file": "june2024_offshore_currents_ssh_hycom.csv",
+      "source": "HYCOM + NCODA Global 1/12° Analysis (GOFS 3.1, GLBy0.08/expt_93.0)",
+      "retrieval_urls": [
+        {
+          "slice": "calm_jun3_6_6h",
+          "uv_url": "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/uv3z.ascii?water_u[16053:2:16084][0:1:0][2510:1:2510][3409:1:3411],water_v[16053:2:16084][0:1:0][2510:1:2510][3409:1:3411]",
+          "ssh_url": "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/ssh.ascii?surf_el[16053:2:16084][2510:1:2510][3409:1:3411]"
+        },
+        {
+          "slice": "storm_jun15_18_3h",
+          "uv_url": "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/uv3z.ascii?water_u[16149:1:16176][0:1:0][2510:1:2510][3409:1:3411],water_v[16149:1:16176][0:1:0][2510:1:2510][3409:1:3411]",
+          "ssh_url": "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/ssh.ascii?surf_el[16149:1:16176][2510:1:2510][3409:1:3411]"
+        },
+        {
+          "slice": "storm_jun18_21_3h",
+          "uv_url": "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/uv3z.ascii?water_u[16177:1:16204][0:1:0][2510:1:2510][3409:1:3411],water_v[16177:1:16204][0:1:0][2510:1:2510][3409:1:3411]",
+          "ssh_url": "https://tds.hycom.org/thredds/dodsC/GLBy0.08/expt_93.0/ssh.ascii?surf_el[16177:1:16204][2510:1:2510][3409:1:3411]"
+        }
+      ],
+      "resolution": "0.08 deg lon x 0.04 deg lat (~8.5 km x 4.4 km), depth=0 m; 6-hourly Jun 3-6 (calm), 3-hourly Jun 15-21 (storm)",
+      "time_range_utc": "2024-06-03T00:00:00Z to 2024-06-21T21:00:00Z",
+      "row_count": 72,
+      "grid_points": {
+        "nearest_wet_coastal_cell": {
+          "lat": 20.4,
+          "lon": -87.28,
+          "distance_from_hmb_km": 2.9,
+          "bearing_from_hmb_deg_true": 99.9,
+          "summary_calm_jun3_6": {
+            "n_steps": 16,
+            "spd_mean_m_s": 0.144,
+            "spd_max_m_s": 0.181,
+            "dir_toward_median_degT": 30.5,
+            "ssh_min_m": -0.107,
+            "ssh_max_m": -0.065
+          },
+          "summary_storm_jun15_21": {
+            "n_steps": 56,
+            "spd_mean_m_s": 0.126,
+            "spd_max_m_s": 0.246,
+            "dir_toward_median_degT": 21.5,
+            "ssh_min_m": -0.145,
+            "ssh_max_m": -0.039
+          },
+          "summary_storm_jun17_19": {
+            "n_steps": 24,
+            "spd_mean_m_s": 0.171,
+            "spd_max_m_s": 0.246,
+            "dir_toward_median_degT": 24.6,
+            "ssh_min_m": -0.138,
+            "ssh_max_m": -0.039
+          }
+        },
+        "western_cozumel_channel": {
+          "lat": 20.4,
+          "lon": -87.2,
+          "distance_from_hmb_km": 11.2,
+          "bearing_from_hmb_deg_true": 92.5,
+          "summary_calm_jun3_6": {
+            "n_steps": 16,
+            "spd_mean_m_s": 0.617,
+            "spd_max_m_s": 0.704,
+            "dir_toward_median_degT": 16.8,
+            "ssh_min_m": -0.095,
+            "ssh_max_m": -0.067
+          },
+          "summary_storm_jun15_21": {
+            "n_steps": 56,
+            "spd_mean_m_s": 0.672,
+            "spd_max_m_s": 0.834,
+            "dir_toward_median_degT": 10.4,
+            "ssh_min_m": -0.142,
+            "ssh_max_m": -0.041
+          },
+          "summary_storm_jun17_19": {
+            "n_steps": 24,
+            "spd_mean_m_s": 0.718,
+            "spd_max_m_s": 0.834,
+            "dir_toward_median_degT": 14.9,
+            "ssh_min_m": -0.134,
+            "ssh_max_m": -0.041
+          }
+        },
+        "mid_cozumel_channel_jet": {
+          "lat": 20.4,
+          "lon": -87.12,
+          "distance_from_hmb_km": 19.54,
+          "bearing_from_hmb_deg_true": 91.4,
+          "summary_calm_jun3_6": {
+            "n_steps": 16,
+            "spd_mean_m_s": 0.941,
+            "spd_max_m_s": 1.044,
+            "dir_toward_median_degT": 11.4,
+            "ssh_min_m": -0.071,
+            "ssh_max_m": -0.045
+          },
+          "summary_storm_jun15_21": {
+            "n_steps": 56,
+            "spd_mean_m_s": 1.007,
+            "spd_max_m_s": 1.177,
+            "dir_toward_median_degT": 8.7,
+            "ssh_min_m": -0.115,
+            "ssh_max_m": -0.016
+          },
+          "summary_storm_jun17_19": {
+            "n_steps": 24,
+            "spd_mean_m_s": 1.051,
+            "spd_max_m_s": 1.177,
+            "dir_toward_median_degT": 10.3,
+            "ssh_min_m": -0.102,
+            "ssh_max_m": -0.016
+          }
+        }
+      },
+      "units_and_conventions": {
+        "u_m_s": "m/s eastward surface velocity (depth=0 m)",
+        "v_m_s": "m/s northward surface velocity (depth=0 m)",
+        "spd_m_s": "m/s current magnitude sqrt(u^2+v^2)",
+        "dir_toward_degT": "degrees True, oceanographic GOING TOWARD (0=N, 90=E)",
+        "ssh_m": "m (model dynamic sea surface height surf_el, NON-TIDAL; useful for sub-tidal/mesoscale/wind-setup variations, NOT total astronomical tide)"
+      },
+      "data_rights": "Public US Navy / NRL / HYCOM Consortium open operational analysis (no credentials)",
+      "limitations": "Offshore 8.5x4.4 km ocean model without astronomical tides and without nearshore fringing reef/bay bathymetry. Strong cross-shelf shear exists between the coastal cell (-87.28 W, ~0.15-0.35 m/s) and the deep Cozumel Channel jet (-87.12 W, ~0.9-1.2 m/s). Do NOT apply mid-channel speeds directly inside Half Moon Bay without local hydrodynamic downscaling."
+    },
+    "june2024_altimetry_geostrophic": {
+      "file": "june2024_altimetry_geostrophic_coastwatch_aoml.csv",
+      "source": "NOAA CoastWatch nesdisSSH1day (0.25°) & NOAA AOML miamicurrents (0.20°)",
+      "retrieval_urls": {
+        "coastwatch_nesdisSSH1day": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/nesdisSSH1day.csv?sla[(2024-06-03T00:00:00Z):1:(2024-06-22T00:00:00Z)][(20.375)][(-87.125)],ugos[(2024-06-03T00:00:00Z):1:(2024-06-22T00:00:00Z)][(20.375)][(-87.125)],vgos[(2024-06-03T00:00:00Z):1:(2024-06-22T00:00:00Z)][(20.375)][(-87.125)]",
+        "aoml_miamicurrents": "https://cwcgom.aoml.noaa.gov/erddap/griddap/miamicurrents.csv?u_current[(2024-06-03T00:00:00Z):1:(2024-06-22T00:00:00Z)][(20.3)][(-87.1)],v_current[(2024-06-03T00:00:00Z):1:(2024-06-22T00:00:00Z)][(20.3)][(-87.1)]"
+      },
+      "grid_points": {
+        "coastwatch": {
+          "lat": 20.375,
+          "lon": -87.125,
+          "distance_from_hmb_km": 19.29,
+          "bearing_from_hmb_deg_true": 99.8
+        },
+        "aoml": {
+          "lat": 20.3,
+          "lon": -87.1,
+          "distance_from_hmb_km": 24.55,
+          "bearing_from_hmb_deg_true": 118.2
+        }
+      },
+      "row_count": 20,
+      "units_and_conventions": {
+        "sla_m": "m (sea level anomaly from satellite altimetry)",
+        "ugos/vgos/u/v": "m/s eastward/northward geostrophic surface velocity (GOING TOWARD)"
+      },
+      "data_rights": "US Government public domain (NOAA/NESDIS/STAR & NOAA/AOML)",
+      "limitations": "Coarse 0.20°-0.25° daily satellite-altimetry geostrophic products smooth across the narrow (~18 km wide) Cozumel Channel and omit Ekman/wind-driven & wave-driven nearshore currents. Included as an independent mesoscale cross-check alongside HYCOM."
+    },
+    "puerto_morelos_uhslc860_tides": {
+      "source": "University of Hawaii Sea Level Center (UHSLC) Research Quality Data Set (RQDS) — Originating operator: UNAM Servicio Mareográfico Nacional (SMN)",
+      "station_id": "UHSLC 860 (Puerto Morelos, Q.R., Mexico)",
+      "coordinates": {
+        "lat": 20.8683,
+        "lon": -86.8667
+      },
+      "distance_from_hmb_km": 69.01,
+      "bearing_from_hmb_deg_true": 41.6,
+      "retrieval_url": "https://uhslc.soest.hawaii.edu/data/csv/rqds/atlantic/hourly/h860a.csv",
+      "sample_csv_file": "puerto_morelos_uhslc860_sample_2012_jun.csv",
+      "record_coverage_utc": "2007-10-22T22:00:00Z to 2013-06-26T13:00:00Z",
+      "valid_hourly_observations": 43934,
+      "vertical_datum": "Station local datum (millimeters converted to meters); ranges and anomalies relative to record mean are datum-independent",
+      "empirical_sea_level_stats_m": {
+        "record_mean_m": 0.654,
+        "min_m": 0.323,
+        "p01_m": 0.43,
+        "p05_m": 0.49,
+        "p50_m": 0.653,
+        "p95_m": 0.825,
+        "p99_m": 0.899,
+        "max_m": 1.214,
+        "p95_minus_p05_m": 0.335,
+        "p99_minus_p01_m": 0.469,
+        "max_minus_min_m": 0.891
+      },
+      "daily_tidal_range_stats_m": {
+        "n_complete_days": 1824,
+        "mean_daily_range_m": 0.203,
+        "median_daily_range_m": 0.2,
+        "p10_neap_daily_range_m": 0.129,
+        "p90_spring_daily_range_m": 0.28,
+        "p99_daily_range_m": 0.351
+      },
+      "harmonic_amplitudes_ols": {
+        "M2": {
+          "amplitude_m": 0.0716,
+          "speed_deg_per_hr": 28.9841042
+        },
+        "S2": {
+          "amplitude_m": 0.0264,
+          "speed_deg_per_hr": 30.0
+        },
+        "N2": {
+          "amplitude_m": 0.023,
+          "speed_deg_per_hr": 28.4397295
+        },
+        "K2": {
+          "amplitude_m": 0.0069,
+          "speed_deg_per_hr": 30.0821373
+        },
+        "K1": {
+          "amplitude_m": 0.007,
+          "speed_deg_per_hr": 15.0410686
+        },
+        "O1": {
+          "amplitude_m": 0.0274,
+          "speed_deg_per_hr": 13.9430356
+        },
+        "P1": {
+          "amplitude_m": 0.0015,
+          "speed_deg_per_hr": 14.9589314
+        },
+        "Q1": {
+          "amplitude_m": 0.0079,
+          "speed_deg_per_hr": 13.3986609
+        }
+      },
+      "tidal_form_factor_F": 0.35,
+      "tidal_regime_note": "Microtidal mixed predominantly semidiurnal/diurnal Caribbean coast. Pure astronomical daily range is typically 0.15-0.30 m (spring ~0.27-0.35 m), while total observed sea-level excursions (including seasonal steric cycle, Yucatan Current eddy/coastal setup, and storm surge) span ~0.55 m (p99-p01) to ~0.95 m (record extremes).",
+      "data_rights": "Open research dataset (UHSLC / GLOSS / UNAM SMN)",
+      "limitations": "UHSLC RQDS archive for Station 860 ends in 2013-06-26 (does not cover June 2024 directly). Station is 69 km NNE of Half Moon Bay on the same fringing-reef Quintana Roo coast. For direct observed water-level overlap with waves/wind/currents, see dec2026_cotimed_observed_tides_ioc.csv."
+    },
+    "dec2026_cotimed_validation": {
+      "files": [
+        "dec2026_cotimed_observed_tides_ioc.csv",
+        "dec2026_cotimed_metocean_bundle.csv"
+      ],
+      "purpose": "Secondary co-timed validation window (calm Dec 8-10 + rough trade-wind/Norte Dec 12-17, 2026) where live UNAM/IOC observed radar tide gauges, NDBC 42056, MMCZ METAR, Open-Meteo Marine currents & sea level, ECMWF WAM peak wave period (Tp), and ERA5 winds all overlap simultaneously.",
+      "ioc_stations": {
+        "imuj2": {
+          "name": "Isla Mujeres2 (UNAM SMN radar)",
+          "lat": 21.2547,
+          "lon": -86.7461,
+          "distance_from_hmb_km": 111.09,
+          "bearing_from_hmb_deg_true": 31.6,
+          "retrieval_url": "https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=imuj2&timestart=2026-12-08T00:00:00&timestop=2026-12-18T23:59:00",
+          "window_mean_raw_m": 2.5398
+        },
+        "sian": {
+          "name": "Sian Ka'an (UNAM SMN radar)",
+          "lat": 19.3127,
+          "lon": -87.4463,
+          "distance_from_hmb_km": 122.27,
+          "bearing_from_hmb_deg_true": 186.8,
+          "retrieval_url": "https://www.ioc-sealevelmonitoring.org/service.php?query=data&code=sian&timestart=2026-12-08T00:00:00&timestop=2026-12-18T23:59:00",
+          "window_mean_raw_m": 3.0645
+        },
+        "qc_note": "Puerto Morelos float gauge (pumo) showed severe telemetry spikes (-32.2 to +31.0 m) in Dec 2026 and was excluded; sian raw spikes outside [2.0, 4.0] m were filtered out; imuj2 had zero spikes."
+      },
+      "openmeteo_marine_grid": {
+        "mfwam_and_currents_lat": 20.375,
+        "mfwam_and_currents_lon": -87.12499,
+        "distance_from_hmb_km": 19.29,
+        "bearing_from_hmb_deg_true": 99.8,
+        "urls": {
+          "mf_marine": "https://marine-api.open-meteo.com/v1/marine?latitude=20.40&longitude=-87.15&hourly=wave_height,wave_period,wave_direction,ocean_current_velocity,ocean_current_direction,sea_level_height_msl&start_date=2026-12-08&end_date=2026-12-18&timezone=UTC",
+          "ec_wam025": "https://marine-api.open-meteo.com/v1/marine?latitude=20.40&longitude=-87.15&hourly=wave_height,wave_period,wave_peak_period,wave_direction&models=ecmwf_wam025&start_date=2026-12-08&end_date=2026-12-18&timezone=UTC",
+          "era5_ocean": "https://archive-api.open-meteo.com/v1/archive?latitude=20.25&longitude=-87.00&models=era5&start_date=2026-12-08&end_date=2026-12-18&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl&wind_speed_unit=ms&timezone=UTC"
+        }
+      },
+      "other_urls": {
+        "ndbc_42056_realtime2": "https://www.ndbc.noaa.gov/data/realtime2/42056.txt",
+        "iem_mmcz": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=MMCZ&data=drct,sknt,gust,alti&year1=2026&month1=12&day1=8&year2=2026&month2=12&day2=19&tz=Etc%2FUTC&format=onlycomma&missing=M&direct=no"
+      },
+      "row_count_10min_tides": 1575,
+      "row_count_hourly_bundle": 264,
+      "summary_calm_2026_12_08_to_10": {
+        "imuj2_wl_range_m": 0.222,
+        "sian_wl_range_m": 0.152,
+        "ndbc42056_hs_max_m": 1.17,
+        "mfwam_hs_mean_max_m": [
+          0.7,
+          0.88
+        ],
+        "ecwam_tp_median_s": 6.43,
+        "mf_cur_spd_mean_max_m_s": [
+          0.8,
+          0.94
+        ],
+        "era5_ocean_wspd_max_m_s": 5.97
+      },
+      "summary_rough_2026_12_12_to_17": {
+        "imuj2_wl_range_m": 0.369,
+        "sian_wl_range_m": 0.194,
+        "ndbc42056_hs_max_m": 2.8,
+        "mfwam_hs_mean_max_m": [
+          1.45,
+          1.92
+        ],
+        "ecwam_tp_median_s": 7.75,
+        "mf_cur_spd_mean_max_m_s": [
+          0.73,
+          0.97
+        ],
+        "era5_ocean_wspd_max_m_s": 10.26
+      }
+    }
+  }
+}

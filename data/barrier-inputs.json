@@ -1,0 +1,85 @@
+{
+  "source": "Case 1 and layout transcribed from an owner-supplied discussion. Original spreadsheet unavailable.",
+  "purpose": "Reported inputs for review before simulation. The original spreadsheet and installation details still need verification.",
+  "user_reported_layout": {
+    "barrier": "Okean-Net 18/150",
+    "alignment": "straight",
+    "length_m": 750,
+    "section_length_m": 25,
+    "continuous_tension_line": true,
+    "outside_moorings": {
+      "count": 30,
+      "spacing_m": 25
+    },
+    "inside_moorings": {
+      "count": 10,
+      "spacing_m": 75
+    },
+    "approximate_rope_length_m": 25,
+    "chain_length_m": 10,
+    "anchor_type": "wedge",
+    "reported_breaking_strength_verbatim": "16 tons"
+  },
+  "user_entered_case": {
+    "id": 1,
+    "name": "Case 1",
+    "hs_m": 2.0,
+    "tp_s": 5.0,
+    "direction_deg_to_barrier_normal": 0.0,
+    "wavePower_kw_per_m": 5.0,
+    "current_speed_mps": 1.5,
+    "current_direction_deg": 0.0,
+    "wind_speed_mps": 15.0,
+    "wind_direction_deg": 0.0,
+    "sargassum_case": "light",
+    "sargassum_thickness_m": 0.2,
+    "sargassum_loaded_depth_m": 0.2,
+    "notes": ""
+  },
+  "unverified_details_from_previous_assistant_summary": {
+    "layout": {
+      "horizontal_offset_each_side_m": 20,
+      "line_orientation": "approximately perpendicular to the barrier"
+    },
+    "depths_m": {
+      "offshore_anchors": 10,
+      "barrier": 8,
+      "inshore_anchors": 6
+    },
+    "tidal_range_m": 0.4,
+    "rope": {
+      "material": "polyester",
+      "conflicting_diameters": [
+        "3/4 inch",
+        "22 mm"
+      ]
+    },
+    "chain": {
+      "specification": "DIN 766",
+      "diameter_mm": 12,
+      "approximate_mass_per_length_kg_per_m": 3
+    },
+    "mooring_buoy_volume_L": 50,
+    "seabed": "limestone"
+  },
+  "data_checks": [
+    "Locate the barrier endpoints, mooring attachments and anchors on the bathymetry. Check units, horizontal coordinate reference system, depth sign and vertical datum.",
+    "Check installed line lengths, pretension or slack, chain contact, end restraints, rope diameter and force versus extension curves.",
+    "Check net porosity, submerged and exposed dimensions, float buoyancy, and the extent and drag of retained sargassum.",
+    "Confirm the reference and travel direction of waves, current and wind, the water level, and whether wave conditions are local or offshore. Treat the entered wave power as a cross-check rather than an additional force.",
+    "Verify component working limits and installed anchor resistance by load direction before making safety decisions."
+  ],
+  "illustrative_geometry": {
+    "draft_m": 1,
+    "freeboard_m": 0.5,
+    "support_spacing_m": 1,
+    "status": "Catalogue dimensions for Okean-Net 18/150. Installation details and symbol sizes are schematic.",
+    "mesh_mm": 18,
+    "tension_rope_diameter_mm": 20,
+    "ballast_kg_per_m": 2,
+    "total_mass_kg_per_m": 7.3,
+    "source": "https://www.hmbsargassumproject.com/_files/ugd/fd8bb9_9fdc9390262d4241ad8267faa61b8c91.pdf",
+    "document": "SP_01.1/PR_368.01, 17 July 2020, pages 1–2",
+    "linear_rope_breaking_strength_catalogue": "16 Tn total, 8 Tn for each of the two longitudinal ropes. Not a mooring or anchor rating."
+  }
+}
