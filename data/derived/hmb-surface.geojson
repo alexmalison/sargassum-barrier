@@ -1,0 +1,1925 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 0,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "13",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.304743,
+        "latitude": 20.401181,
+        "easting_m": 468203.712,
+        "northing_m": 2255906.486,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 169.493,
+        "offset_m": 40.512,
+        "satellite_depth_m": 7.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.304743,
+          20.401181
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 1,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "14",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.304566,
+        "latitude": 20.401379,
+        "easting_m": 468222.221,
+        "northing_m": 2255928.364,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 198.086,
+        "offset_m": 42.419,
+        "satellite_depth_m": 8.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.304566,
+          20.401379
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "15",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.304492,
+        "latitude": 20.401516,
+        "easting_m": 468229.97,
+        "northing_m": 2255943.511,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 214.875,
+        "offset_m": 39.663,
+        "satellite_depth_m": 7.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.304492,
+          20.401516
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 3,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "16",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.304231,
+        "latitude": 20.401794,
+        "easting_m": 468257.259,
+        "northing_m": 2255974.225,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 256.516,
+        "offset_m": 43.23,
+        "satellite_depth_m": 8.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.304231,
+          20.401794
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 4,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "17",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.304171,
+        "latitude": 20.401915,
+        "easting_m": 468263.545,
+        "northing_m": 2255987.604,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 270.963,
+        "offset_m": 40.103,
+        "satellite_depth_m": 9.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.304171,
+          20.401915
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 5,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "18",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303964,
+        "latitude": 20.402177,
+        "easting_m": 468285.196,
+        "northing_m": 2256016.559,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 307.116,
+        "offset_m": 39.734,
+        "satellite_depth_m": 9.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303964,
+          20.402177
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 6,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "19",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.30382,
+        "latitude": 20.402362,
+        "easting_m": 468300.259,
+        "northing_m": 2256037.004,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 332.507,
+        "offset_m": 39.294,
+        "satellite_depth_m": 9.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.30382,
+          20.402362
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 7,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "20",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303684,
+        "latitude": 20.402556,
+        "easting_m": 468314.488,
+        "northing_m": 2256058.447,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 358.289,
+        "offset_m": 37.519,
+        "satellite_depth_m": 9.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303684,
+          20.402556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 8,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "21",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303544,
+        "latitude": 20.402746,
+        "easting_m": 468329.135,
+        "northing_m": 2256079.447,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 383.864,
+        "offset_m": 36.341,
+        "satellite_depth_m": 9.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303544,
+          20.402746
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 9,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "22",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303444,
+        "latitude": 20.40291,
+        "easting_m": 468339.602,
+        "northing_m": 2256097.577,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 404.618,
+        "offset_m": 33.597,
+        "satellite_depth_m": 9.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303444,
+          20.40291
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 10,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "23",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303269,
+        "latitude": 20.403137,
+        "easting_m": 468357.907,
+        "northing_m": 2256122.665,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 432.216,
+        "offset_m": 34.324,
+        "satellite_depth_m": 10.1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303269,
+          20.403137
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 11,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "24",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303201,
+        "latitude": 20.403361,
+        "easting_m": 468365.048,
+        "northing_m": 2256147.441,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 457.054,
+        "offset_m": 27.402,
+        "satellite_depth_m": 9.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303201,
+          20.403361
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 12,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "25",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303007,
+        "latitude": 20.40353,
+        "easting_m": 468385.324,
+        "northing_m": 2256166.106,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 483.582,
+        "offset_m": 34.868,
+        "satellite_depth_m": 10.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303007,
+          20.40353
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 13,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "26",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302876,
+        "latitude": 20.403724,
+        "easting_m": 468399.032,
+        "northing_m": 2256187.55,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 507.482,
+        "offset_m": 35.558,
+        "satellite_depth_m": 10.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302876,
+          20.403724
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 14,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "27",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302756,
+        "latitude": 20.403924,
+        "easting_m": 468411.593,
+        "northing_m": 2256209.66,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 532.91,
+        "offset_m": 35.76,
+        "satellite_depth_m": 10.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302756,
+          20.403924
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 15,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "28",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302717,
+        "latitude": 20.404121,
+        "easting_m": 468415.702,
+        "northing_m": 2256231.454,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 553.946,
+        "offset_m": 28.735,
+        "satellite_depth_m": 9.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302717,
+          20.404121
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 16,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "32",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302067,
+        "latitude": 20.405219,
+        "easting_m": 468483.744,
+        "northing_m": 2256352.841,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 671.661,
+        "offset_m": 36.098,
+        "satellite_depth_m": 9.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302067,
+          20.405219
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 17,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "56",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305416,
+        "latitude": 20.401588,
+        "easting_m": 468133.576,
+        "northing_m": 2255951.657,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 162.471,
+        "offset_m": 42.52,
+        "satellite_depth_m": 5.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305416,
+          20.401588
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 18,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "57",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305057,
+        "latitude": 20.40202,
+        "easting_m": 468171.122,
+        "northing_m": 2255999.396,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 224.914,
+        "offset_m": 40.869,
+        "satellite_depth_m": 5.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305057,
+          20.40202
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 19,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "58",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.304638,
+        "latitude": 20.402587,
+        "easting_m": 468214.956,
+        "northing_m": 2256062.062,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 300.642,
+        "offset_m": 43.706,
+        "satellite_depth_m": 6.1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.304638,
+          20.402587
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 20,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "59",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.304223,
+        "latitude": 20.403161,
+        "easting_m": 468258.374,
+        "northing_m": 2256125.505,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 377.283,
+        "offset_m": 47.832,
+        "satellite_depth_m": 5.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.304223,
+          20.403161
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 21,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "60",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303821,
+        "latitude": 20.403732,
+        "easting_m": 468300.435,
+        "northing_m": 2256188.617,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 458.202,
+        "offset_m": 49.208,
+        "satellite_depth_m": 6.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303821,
+          20.403732
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 22,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "61",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.3034456,
+        "latitude": 20.4043052,
+        "easting_m": 468339.72,
+        "northing_m": 2256251.979,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 534.865,
+        "offset_m": 47.623,
+        "satellite_depth_m": 6.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.3034456,
+          20.4043052
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 23,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "62",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.303187,
+        "latitude": 20.404708,
+        "easting_m": 468366.784,
+        "northing_m": 2256296.505,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 586.935,
+        "offset_m": 45.672,
+        "satellite_depth_m": 6.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.303187,
+          20.404708
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 24,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "63",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.30258,
+        "latitude": 20.405478,
+        "easting_m": 468430.273,
+        "northing_m": 2256381.602,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 671.661,
+        "offset_m": 37.734,
+        "satellite_depth_m": 9.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.30258,
+          20.405478
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 25,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "12",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305013,
+        "latitude": 20.401037,
+        "easting_m": 468175.511,
+        "northing_m": 2255890.602,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 141.103,
+        "offset_m": 28.4,
+        "satellite_depth_m": 6.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305013,
+          20.401037
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 26,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "Main Barrier",
+        "role": "line",
+        "length_m": 671.661
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.3024101,
+            20.405177
+          ],
+          [
+            -87.3031995,
+            20.4038366
+          ],
+          [
+            -87.3036136,
+            20.4032006
+          ],
+          [
+            -87.3041135,
+            20.4025847
+          ],
+          [
+            -87.3046187,
+            20.4019587
+          ],
+          [
+            -87.3050596,
+            20.401393
+          ],
+          [
+            -87.3060701,
+            20.4002014
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 27,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "North End",
+        "role": "line",
+        "length_m": 74.447
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.30258,
+            20.405478
+          ],
+          [
+            -87.302427,
+            20.40518
+          ],
+          [
+            -87.302067,
+            20.405219
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 28,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "Anclajes Abril 2026",
+        "role": "unclassified",
+        "date_recorded": "",
+        "longitude": -87.3061466,
+        "latitude": 20.4056507,
+        "easting_m": 468058.184,
+        "northing_m": 2256401.403,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 528.248,
+        "offset_m": 366.286,
+        "satellite_depth_m": 2.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.3061466,
+          20.4056507
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 29,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "29B",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302563,
+        "latitude": 20.40445,
+        "easting_m": 468431.837,
+        "northing_m": 2256267.834,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 593.577,
+        "offset_m": 25.108,
+        "satellite_depth_m": 10.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302563,
+          20.40445
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 30,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "30B",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302528,
+        "latitude": 20.40468,
+        "easting_m": 468435.536,
+        "northing_m": 2256293.28,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 617.603,
+        "offset_m": 15.945,
+        "satellite_depth_m": 10.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302528,
+          20.40468
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 31,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "31B",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302435,
+        "latitude": 20.404887,
+        "easting_m": 468445.281,
+        "northing_m": 2256316.17,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 642.341,
+        "offset_m": 13.308,
+        "satellite_depth_m": 9.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302435,
+          20.404887
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 32,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "86.0",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.306283,
+        "latitude": 20.400402,
+        "easting_m": 468042.87,
+        "northing_m": 2255820.576,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 3.467,
+        "offset_m": 31.213,
+        "satellite_depth_m": 5.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.306283,
+          20.400402
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 33,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "89.0",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305975,
+        "latitude": 20.400751,
+        "easting_m": 468075.078,
+        "northing_m": 2255859.138,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 53.702,
+        "offset_m": 30.232,
+        "satellite_depth_m": 5.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305975,
+          20.400751
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 34,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "90.0",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305402,
+        "latitude": 20.400539,
+        "easting_m": 468134.821,
+        "northing_m": 2255835.566,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 72.712,
+        "offset_m": 31.115,
+        "satellite_depth_m": 7.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305402,
+          20.400539
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 35,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "92.0",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305666,
+        "latitude": 20.401115,
+        "easting_m": 468107.394,
+        "northing_m": 2255899.361,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 105.298,
+        "offset_m": 30.205,
+        "satellite_depth_m": 5.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305666,
+          20.401115
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 36,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "93.0",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305095,
+        "latitude": 20.400895,
+        "easting_m": 468166.926,
+        "northing_m": 2255874.903,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 123.486,
+        "offset_m": 31.531,
+        "satellite_depth_m": 7.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305095,
+          20.400895
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 37,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "Line 25",
+        "role": "line",
+        "length_m": 41.675
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.30616,
+            20.400336
+          ],
+          [
+            -87.305886,
+            20.400062
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 38,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "Line 26",
+        "role": "line",
+        "length_m": 18.487
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.306648,
+            20.399683
+          ],
+          [
+            -87.306503,
+            20.399587
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 39,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "Line 27",
+        "role": "line",
+        "length_m": 85.267
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.307083,
+            20.399592
+          ],
+          [
+            -87.306568,
+            20.399633
+          ],
+          [
+            -87.306613,
+            20.399353
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 40,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "91.0",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305244,
+        "latitude": 20.400719,
+        "easting_m": 468151.344,
+        "northing_m": 2255855.455,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 98.565,
+        "offset_m": 31.552,
+        "satellite_depth_m": 9.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305244,
+          20.400719
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 41,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "Line 20",
+        "role": "line",
+        "length_m": 157.137
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.306082,
+            20.400172
+          ],
+          [
+            -87.306543,
+            20.399641
+          ],
+          [
+            -87.306053,
+            20.400211
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 42,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "88F",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305614,
+        "latitude": 20.400431,
+        "easting_m": 468112.679,
+        "northing_m": 2255823.655,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 49.564,
+        "offset_m": 21.302,
+        "satellite_depth_m": 6.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305614,
+          20.400431
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 43,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "87F",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305767,
+        "latitude": 20.400236,
+        "easting_m": 468096.675,
+        "northing_m": 2255802.105,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 22.74,
+        "offset_m": 22.31,
+        "satellite_depth_m": 6.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305767,
+          20.400236
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 44,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "85F",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305947,
+        "latitude": 20.400083,
+        "easting_m": 468077.862,
+        "northing_m": 2255785.208,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 18.348,
+        "satellite_depth_m": 6.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305947,
+          20.400083
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 45,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "84F",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.305974,
+        "latitude": 20.399889,
+        "easting_m": 468075.005,
+        "northing_m": 2255763.744,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 35.997,
+        "satellite_depth_m": 6.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.305974,
+          20.399889
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 46,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "82F",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.306252,
+        "latitude": 20.39977,
+        "easting_m": 468045.974,
+        "northing_m": 2255750.628,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 51.376,
+        "satellite_depth_m": 6.1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.306252,
+          20.39977
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 47,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "81F",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.306495,
+        "latitude": 20.399491,
+        "easting_m": 468020.562,
+        "northing_m": 2255719.8,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 90.256,
+        "satellite_depth_m": 5.8
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.306495,
+          20.399491
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 48,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "79F",
+        "role": "candidate",
+        "date_recorded": "2023-07-19",
+        "longitude": -87.306625,
+        "latitude": 20.399355,
+        "easting_m": 468006.97,
+        "northing_m": 2255704.774,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 110.118,
+        "satellite_depth_m": 5.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.306625,
+          20.399355
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 49,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "80F",
+        "role": "candidate",
+        "date_recorded": "2023-07-23",
+        "longitude": -87.306769,
+        "latitude": 20.399846,
+        "easting_m": 467992.046,
+        "northing_m": 2255759.14,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 82.853,
+        "satellite_depth_m": 4.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.306769,
+          20.399846
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 50,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "83F",
+        "role": "candidate",
+        "date_recorded": "2023-07-23",
+        "longitude": -87.306634,
+        "latitude": 20.4001,
+        "easting_m": 468006.185,
+        "northing_m": 2255787.223,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 59.898,
+        "satellite_depth_m": 4.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.306634,
+          20.4001
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 51,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "86F",
+        "role": "candidate",
+        "date_recorded": "2023-07-23",
+        "longitude": -87.306301,
+        "latitude": 20.400405,
+        "easting_m": 468040.993,
+        "northing_m": 2255820.911,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 2.554,
+        "offset_m": 32.887,
+        "satellite_depth_m": 5.1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.306301,
+          20.400405
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 52,
+      "properties": {
+        "layer": "HMB Barrier Anchors",
+        "label": "77F",
+        "role": "candidate",
+        "date_recorded": "2023-07-23",
+        "longitude": -87.307083,
+        "latitude": 20.399592,
+        "easting_m": 467959.231,
+        "northing_m": 2255731.092,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.0,
+        "offset_m": 125.37,
+        "satellite_depth_m": 3.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.307083,
+          20.399592
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 53,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "33",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302079,
+        "latitude": 20.405426,
+        "easting_m": 468482.534,
+        "northing_m": 2256375.751,
+        "kml_altitude_raw": 215.71,
+        "chainage_m": 28.887,
+        "offset_m": 33.441,
+        "satellite_depth_m": 9.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302079,
+          20.405426
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 54,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "",
+        "role": "line",
+        "length_m": 197.58
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.3024101,
+            20.405177
+          ],
+          [
+            -87.302336,
+            20.406961
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 55,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "34",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302073,
+        "latitude": 20.405627,
+        "easting_m": 468483.201,
+        "northing_m": 2256397.994,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 51.138,
+        "offset_m": 33.196,
+        "satellite_depth_m": 9.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302073,
+          20.405627
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 56,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E25",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302408,
+        "latitude": 20.405387,
+        "easting_m": 468448.2,
+        "northing_m": 2256371.498,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 23.231,
+        "offset_m": 0.69,
+        "satellite_depth_m": 9.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302408,
+          20.405387
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 57,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E100",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302387,
+        "latitude": 20.406047,
+        "easting_m": 468450.525,
+        "northing_m": 2256444.534,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 96.3,
+        "offset_m": 1.359,
+        "satellite_depth_m": 8.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302387,
+          20.406047
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 58,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E50",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302408,
+        "latitude": 20.405609,
+        "easting_m": 468448.245,
+        "northing_m": 2256396.066,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 47.78,
+        "offset_m": 1.652,
+        "satellite_depth_m": 9.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302408,
+          20.405609
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 59,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E75",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302392,
+        "latitude": 20.40583,
+        "easting_m": 468449.96,
+        "northing_m": 2256420.52,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 72.284,
+        "offset_m": 0.941,
+        "satellite_depth_m": 9.1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302392,
+          20.40583
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 60,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E200",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302336,
+        "latitude": 20.406961,
+        "easting_m": 468456.033,
+        "northing_m": 2256545.673,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 197.58,
+        "offset_m": 0.0,
+        "satellite_depth_m": 5.3
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302336,
+          20.406961
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 61,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E150",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302365,
+        "latitude": 20.406514,
+        "easting_m": 468452.916,
+        "northing_m": 2256496.211,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 148.032,
+        "offset_m": 1.088,
+        "satellite_depth_m": 6.7
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302365,
+          20.406514
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 62,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E125",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302379,
+        "latitude": 20.406296,
+        "easting_m": 468451.411,
+        "northing_m": 2256472.088,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 123.868,
+        "offset_m": 1.603,
+        "satellite_depth_m": 6.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302379,
+          20.406296
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 63,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "E175",
+        "role": "station",
+        "date_recorded": "",
+        "longitude": -87.302352,
+        "latitude": 20.406749,
+        "easting_m": 468454.32,
+        "northing_m": 2256522.215,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 174.072,
+        "offset_m": 0.75,
+        "satellite_depth_m": 5.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302352,
+          20.406749
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 64,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "Point 18",
+        "role": "unclassified",
+        "date_recorded": "",
+        "longitude": -87.302427,
+        "latitude": 20.40518,
+        "easting_m": 468446.175,
+        "northing_m": 2256348.594,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 0.263,
+        "offset_m": 1.775,
+        "satellite_depth_m": 9.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302427,
+          20.40518
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 65,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "35",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.30209,
+        "latitude": 20.40582,
+        "easting_m": 468481.467,
+        "northing_m": 2256419.356,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 72.411,
+        "offset_m": 30.588,
+        "satellite_depth_m": 9.9
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.30209,
+          20.40582
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 66,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "36",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.30209,
+        "latitude": 20.406046,
+        "easting_m": 468481.513,
+        "northing_m": 2256444.366,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 97.402,
+        "offset_m": 29.609,
+        "satellite_depth_m": 9.6
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.30209,
+          20.406046
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 67,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "37",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302079,
+        "latitude": 20.40628,
+        "easting_m": 468482.708,
+        "northing_m": 2256470.26,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 123.323,
+        "offset_m": 29.743,
+        "satellite_depth_m": 9.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302079,
+          20.40628
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 68,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "38",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302051,
+        "latitude": 20.406502,
+        "easting_m": 468485.675,
+        "northing_m": 2256494.823,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 147.987,
+        "offset_m": 31.7,
+        "satellite_depth_m": 9.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302051,
+          20.406502
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 69,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "39",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302045,
+        "latitude": 20.406748,
+        "easting_m": 468486.351,
+        "northing_m": 2256522.045,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 175.214,
+        "offset_m": 31.261,
+        "satellite_depth_m": 7.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302045,
+          20.406748
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 70,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "40",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302055,
+        "latitude": 20.407151,
+        "easting_m": 468485.389,
+        "northing_m": 2256566.646,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 197.58,
+        "offset_m": 36.079,
+        "satellite_depth_m": 6.4
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302055,
+          20.407151
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 71,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "67",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.302548,
+        "latitude": 20.407186,
+        "easting_m": 468433.96,
+        "northing_m": 2256570.614,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 197.58,
+        "offset_m": 33.306,
+        "satellite_depth_m": 3.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.302548,
+          20.407186
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 72,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "North End V",
+        "role": "line",
+        "length_m": 69.384
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            -87.302548,
+            20.407186
+          ],
+          [
+            -87.302336,
+            20.406961
+          ],
+          [
+            -87.302055,
+            20.407151
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 73,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "64",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.3027586,
+        "latitude": 20.4054047,
+        "easting_m": 468411.623,
+        "northing_m": 2256373.524,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 23.757,
+        "offset_m": 37.319,
+        "satellite_depth_m": 7.0
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.3027586,
+          20.4054047
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 74,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "65",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.3027291,
+        "latitude": 20.4060533,
+        "easting_m": 468414.834,
+        "northing_m": 2256445.297,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 95.6,
+        "offset_m": 37.052,
+        "satellite_depth_m": 6.2
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.3027291,
+          20.4060533
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 75,
+      "properties": {
+        "layer": "Extension Anchors",
+        "label": "66",
+        "role": "candidate",
+        "date_recorded": "",
+        "longitude": -87.3027063,
+        "latitude": 20.4067547,
+        "easting_m": 468417.355,
+        "northing_m": 2256522.914,
+        "kml_altitude_raw": 0.0,
+        "chainage_m": 173.256,
+        "offset_m": 37.712,
+        "satellite_depth_m": 4.5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -87.3027063,
+          20.4067547
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  description = "Half Moon Bay sargassum barrier survey and mooring analysis";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-utils.url = "github:numtide/flake-utils";
+  };
+
+  outputs = {
+    nixpkgs,
+    flake-utils,
+    ...
+  }:
+    flake-utils.lib.eachDefaultSystem (system: let
+      pkgs = nixpkgs.legacyPackages.${system};
+      inherit (pkgs) lib;
+      python = pkgs.python3;
+      mooring = import ./nix/mooring.nix {inherit pkgs python;};
+      swan = pkgs.callPackage ./nix/swan.nix {};
+      femnet = pkgs.callPackage ./nix/femnet.nix {};
+      science = python.withPackages (p:
+        with p; [
+          mooring.moordyn
+          mooring.moorpy
+          numpy
+          scipy
+          pandas
+          matplotlib
+          xarray
+          netcdf4
+          h5netcdf
+          openpyxl
+          pyproj
+          shapely
+          geopandas
+          rasterio
+          rioxarray
+          ipykernel
+          jupyterlab
+          requests
+          pytest
+          pillow
+        ]);
+      barrier = pkgs.writeShellScriptBin "barrier" ''
+        export PYTHONPATH="${./src}''${PYTHONPATH:+:$PYTHONPATH}"
+        exec ${science}/bin/python -m barrier "$@"
+      '';
+      linux = pkgs.stdenv.hostPlatform.isLinux;
+      tools =
+        [science swan barrier]
+        ++ (with pkgs; [
+          just
+          ruff
+          ty
+          gdal
+          proj
+          git
+          jq
+          alejandra
+          curl
+        ])
+        ++ lib.optional linux femnet;
+      # Isolate the desktop applications' Qt and Python search paths.
+      blender =
+        if linux
+        then pkgs.blender
+        else pkgs.callPackage ./nix/blender-mac.nix {};
+      desktop = map (app:
+        pkgs.writeShellScriptBin app.name ''
+          unset PYTHONPATH
+          exec ${app.pkg}/bin/${app.name} "$@"
+        '') ([
+          {
+            pkg = blender;
+            name = "blender";
+          }
+          {
+            pkg = pkgs.qgis;
+            name = "qgis";
+          }
+          {
+            pkg = pkgs.qgis;
+            name = "qgis_process";
+          }
+        ]
+        ++ lib.optionals linux [
+          {
+            pkg = pkgs.freecad;
+            name = "freecad";
+          }
+          {
+            pkg = pkgs.freecad;
+            name = "freecadcmd";
+          }
+        ]);
+      mkShell = extra:
+        pkgs.mkShell {
+          packages = tools ++ extra;
+          PYTHONNOUSERSITE = "1";
+          shellHook = ''
+            export PYTHONPATH="$PWD/src''${PYTHONPATH:+:$PYTHONPATH}"
+          '';
+        };
+    in {
+      formatter = pkgs.alejandra;
+      packages =
+        {
+          inherit swan science barrier blender;
+          inherit (mooring) moordyn moordynLib moorpy;
+          default = barrier;
+        }
+        // lib.optionalAttrs linux {inherit femnet;};
+      devShells.default = mkShell desktop;
+      devShells.ci = mkShell [];
+    });
+}
