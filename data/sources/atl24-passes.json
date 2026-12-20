@@ -1,0 +1,342 @@
+{
+  "source_title": "ATLAS/ICESat-2 L3A Along-Track Coastal and Nearshore Bathymetry (ATL24, Version 2 via NASA OpenAltimetry)",
+  "source_doi": "https://doi.org/10.5067/ATLAS/ATL24.002",
+  "source_api": "https://openaltimetry.earthdatacloud.nasa.gov/data/api/icesat2/atl24",
+  "crs": "EPSG:4326 (WGS 84 horizontal)",
+  "vertical_datums": {
+    "ortho_h": "EGM2008 orthometric height (meters, negative below geoid)",
+    "ellipse_h": "WGS 84 ellipsoidal height (meters)",
+    "depth_below_surface_m": "ortho_h - surface_h (instantaneous water depth below local sea surface at overpass time, meters)"
+  },
+  "filter": "class_ph == 40 (refraction-corrected bathymetry photons only)",
+  "total_bathy_photons": 1285,
+  "bathy_photons_2022_2023": 716,
+  "passes": [
+    {
+      "date": "2024-01-31",
+      "rgt": 660,
+      "total_photons": 3054,
+      "bathy_photons_cls40": 32,
+      "surface_photons_cls41": 2872,
+      "beams": [
+        "gt1l",
+        "gt1r"
+      ],
+      "granules": [
+        "ATL24_20240131005208_06602201_006_01_002_01.h5"
+      ],
+      "lon_range": [
+        -87.298346,
+        -87.297284
+      ],
+      "lat_range": [
+        20.406486,
+        20.408902
+      ],
+      "ortho_h_range_m": [
+        -23.27,
+        -14.846
+      ],
+      "inst_depth_range_m": [
+        -23.221,
+        -14.806
+      ],
+      "mean_surface_h_m": -0.026,
+      "mean_confidence": 0.76,
+      "mean_sigma_tvu_m": 0.175
+    },
+    {
+      "date": "2023-12-07",
+      "rgt": 1216,
+      "total_photons": 8261,
+      "bathy_photons_cls40": 632,
+      "surface_photons_cls41": 2265,
+      "beams": [
+        "gt1l",
+        "gt1r"
+      ],
+      "granules": [
+        "ATL24_20231207153746_12162107_006_02_002_01.h5"
+      ],
+      "lon_range": [
+        -87.308522,
+        -87.307209
+      ],
+      "lat_range": [
+        20.401153,
+        20.406666
+      ],
+      "ortho_h_range_m": [
+        -20.829,
+        -0.52
+      ],
+      "inst_depth_range_m": [
+        -20.899,
+        -0.676
+      ],
+      "mean_surface_h_m": 0.091,
+      "mean_confidence": 0.861,
+      "mean_sigma_tvu_m": 0.171
+    },
+    {
+      "date": "2023-08-02",
+      "rgt": 660,
+      "total_photons": 2034,
+      "bathy_photons_cls40": 34,
+      "surface_photons_cls41": 1801,
+      "beams": [
+        "gt2l"
+      ],
+      "granules": [
+        "ATL24_20230802093300_06602001_006_02_002_01.h5"
+      ],
+      "lon_range": [
+        -87.299901,
+        -87.299464
+      ],
+      "lat_range": [
+        20.40381,
+        20.407985
+      ],
+      "ortho_h_range_m": [
+        -22.474,
+        -13.538
+      ],
+      "inst_depth_range_m": [
+        -22.445,
+        -13.479
+      ],
+      "mean_surface_h_m": -0.043,
+      "mean_confidence": 0.754,
+      "mean_sigma_tvu_m": 0.166
+    },
+    {
+      "date": "2023-02-01",
+      "rgt": 660,
+      "total_photons": 5156,
+      "bathy_photons_cls40": 34,
+      "surface_photons_cls41": 2328,
+      "beams": [
+        "gt3l",
+        "gt3r"
+      ],
+      "granules": [
+        "ATL24_20230201181411_06601801_006_02_002_01.h5"
+      ],
+      "lon_range": [
+        -87.301147,
+        -87.300215
+      ],
+      "lat_range": [
+        20.405139,
+        20.408929
+      ],
+      "ortho_h_range_m": [
+        -18.245,
+        -8.498
+      ],
+      "inst_depth_range_m": [
+        -18.307,
+        -8.493
+      ],
+      "mean_surface_h_m": 0.013,
+      "mean_confidence": 0.766,
+      "mean_sigma_tvu_m": 0.172
+    },
+    {
+      "date": "2022-05-05",
+      "rgt": 660,
+      "total_photons": 1031,
+      "bathy_photons_cls40": 16,
+      "surface_photons_cls41": 821,
+      "beams": [
+        "gt3l"
+      ],
+      "granules": [
+        "ATL24_20220505071434_06601501_006_01_002_01.h5"
+      ],
+      "lon_range": [
+        -87.301244,
+        -87.300879
+      ],
+      "lat_range": [
+        20.403416,
+        20.406928
+      ],
+      "ortho_h_range_m": [
+        -16.422,
+        -0.661
+      ],
+      "inst_depth_range_m": [
+        -16.227,
+        -0.559
+      ],
+      "mean_surface_h_m": -0.123,
+      "mean_confidence": 0.705,
+      "mean_sigma_tvu_m": 0.166
+    },
+    {
+      "date": "2021-08-05",
+      "rgt": 660,
+      "total_photons": 5366,
+      "bathy_photons_cls40": 112,
+      "surface_photons_cls41": 2833,
+      "beams": [
+        "gt3l",
+        "gt3r"
+      ],
+      "granules": [
+        "ATL24_20210805201452_06601201_006_01_002_01.h5"
+      ],
+      "lon_range": [
+        -87.301022,
+        -87.300018
+      ],
+      "lat_range": [
+        20.403836,
+        20.408922
+      ],
+      "ortho_h_range_m": [
+        -19.228,
+        -7.706
+      ],
+      "inst_depth_range_m": [
+        -19.152,
+        -7.608
+      ],
+      "mean_surface_h_m": -0.095,
+      "mean_confidence": 0.777,
+      "mean_sigma_tvu_m": 0.164
+    },
+    {
+      "date": "2019-05-11",
+      "rgt": 660,
+      "total_photons": 2385,
+      "bathy_photons_cls40": 14,
+      "surface_photons_cls41": 1866,
+      "beams": [
+        "gt3l"
+      ],
+      "granules": [
+        "ATL24_20190511111634_06600301_006_02_002_01.h5"
+      ],
+      "lon_range": [
+        -87.301712,
+        -87.301659
+      ],
+      "lat_range": [
+        20.408405,
+        20.40892
+      ],
+      "ortho_h_range_m": [
+        -5.672,
+        -3.253
+      ],
+      "inst_depth_range_m": [
+        -5.694,
+        -3.257
+      ],
+      "mean_surface_h_m": 0.013,
+      "mean_confidence": 0.754,
+      "mean_sigma_tvu_m": 0.165
+    },
+    {
+      "date": "2019-03-18",
+      "rgt": 1216,
+      "total_photons": 2439,
+      "bathy_photons_cls40": 34,
+      "surface_photons_cls41": 2223,
+      "beams": [
+        "gt2l",
+        "gt2r"
+      ],
+      "granules": [
+        "ATL24_20190318020159_12160207_006_02_002_01.h5"
+      ],
+      "lon_range": [
+        -87.298556,
+        -87.297494
+      ],
+      "lat_range": [
+        20.406339,
+        20.408851
+      ],
+      "ortho_h_range_m": [
+        -20.871,
+        -14.262
+      ],
+      "inst_depth_range_m": [
+        -20.907,
+        -14.325
+      ],
+      "mean_surface_h_m": 0.071,
+      "mean_confidence": 0.714,
+      "mean_sigma_tvu_m": 0.17
+    },
+    {
+      "date": "2019-02-09",
+      "rgt": 660,
+      "total_photons": 3566,
+      "bathy_photons_cls40": 44,
+      "surface_photons_cls41": 1508,
+      "beams": [
+        "gt3l"
+      ],
+      "granules": [
+        "ATL24_20190209153655_06600201_006_02_002_01.h5"
+      ],
+      "lon_range": [
+        -87.298782,
+        -87.298416
+      ],
+      "lat_range": [
+        20.405296,
+        20.408841
+      ],
+      "ortho_h_range_m": [
+        -21.549,
+        -14.821
+      ],
+      "inst_depth_range_m": [
+        -21.569,
+        -14.805
+      ],
+      "mean_surface_h_m": -0.007,
+      "mean_confidence": 0.752,
+      "mean_sigma_tvu_m": 0.165
+    },
+    {
+      "date": "2018-11-10",
+      "rgt": 660,
+      "total_photons": 5438,
+      "bathy_photons_cls40": 333,
+      "surface_photons_cls41": 2699,
+      "beams": [
+        "gt2l",
+        "gt2r"
+      ],
+      "granules": [
+        "ATL24_20181110195711_06600101_006_02_002_01.h5"
+      ],
+      "lon_range": [
+        -87.303646,
+        -87.302382
+      ],
+      "lat_range": [
+        20.400503,
+        20.407315
+      ],
+      "ortho_h_range_m": [
+        -19.006,
+        -0.604
+      ],
+      "inst_depth_range_m": [
+        -19.03,
+        -0.817
+      ],
+      "mean_surface_h_m": 0.077,
+      "mean_confidence": 0.8,
+      "mean_sigma_tvu_m": 0.171
+    }
+  ]
+}

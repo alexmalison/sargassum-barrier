@@ -10,6 +10,7 @@ from xml.etree import ElementTree as ET
 from shapely.geometry import LineString, Point
 
 from .bed import PROJECT, Bed, soundings, write_table
+from .observations import laser_fixes
 
 SOURCE = Path("data/site/hmb-anchors-april-2026.kml")
 MAIN = "HMB Barrier Anchors"
@@ -152,12 +153,39 @@ def profiles(marks: list[Mark], bed: Bed, step_m: int = 4) -> list[dict]:
     return rows
 
 
+def laser_comparison(marks: list[Mark], bed: Bed) -> list[dict]:
+    """Keep every return and its source row, including those hidden by the view filter."""
+    lines = reference_lines(marks)
+    rows = []
+    for fix in laser_fixes(minimum_confidence=0):
+        x, y = fix["easting_m"], fix["northing_m"]
+        d = bed.depth(x, y)
+        p = Point(x, y)
+        rows.append(
+            {
+                "source_row": fix["source_row"],
+                "pass_date": fix["pass_date"],
+                "confidence": fix["confidence"],
+                "displayed": fix["confidence"] >= 0.8,
+                "easting_m": round(x, 3),
+                "northing_m": round(y, 3),
+                "laser_z_relative_to_surface_m": fix["z_m"],
+                "satellite_depth_m": d,
+                "satellite_minus_laser_z_m": None if d is None else round(-d - fix["z_m"], 5),
+                "main_offset_m": round(lines[MAIN].distance(p), 3),
+                "extension_offset_m": round(lines[EXTENSION].distance(p), 3),
+            }
+        )
+    return rows
+
+
 def export(marks: list[Mark], bed: Bed, dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     fixes = surface_fixes(marks, bed)
     write_table(dest / "surface-gps.csv", [asdict(fix) for fix in fixes])
     write_table(dest / "alignment-profiles.csv", profiles(marks, bed))
     write_table(dest / "sounding-comparison.csv", soundings(bed))
+    write_table(dest / "laser-comparison.csv", laser_comparison(marks, bed))
     features = []
     points = iter(fixes)
     for i, m in enumerate(marks):

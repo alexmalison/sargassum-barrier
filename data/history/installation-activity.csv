@@ -1,0 +1,139 @@
+date,category,activity_es,source_row
+2022-11-28,anchors,Instalacion anclas,6
+2022-11-29,anchors,Instalacion anclas,7
+2023-01-18,anchors,Instalacion anclas,8
+2023-01-19,anchors,Instalacion anclas,9
+2023-01-26,anchors,Instalacion anclas,10
+2023-01-27,anchors,Instalacion anclas,11
+2023-01-28,anchors,Instalacion anclas,12
+2023-01-30,anchors,Instalacion anclas,14
+2023-01-31,anchors,Instalacion anclas,15
+2023-01-05,survey,Verificacion coordenadas,16
+2023-01-06,anchors,Instalacion anclas,17
+2023-04-12,anchors,Inspecion Anclajes,21
+2023-04-20,barrier,Rescate de boya suelta,22
+2023-04-21,barrier,Preparación de marcas y boyas,23
+2023-04-22,anchors,Inspecion Anclajes,24
+2023-04-24,anchors,Inspecion Anclajes,25
+2023-04-28,regulatory,Elaboración de oficios para Capitanía del Puerto y CONANP.,29
+2023-04-28,regulatory,Presentación de oficio en Capitanía del Puerto,30
+2023-04-29,regulatory,Presentación de documentación de embarcaciones en Capitanía del Puerto,31
+2023-04-29,removal-storage,Recepcion Barrera,32
+2023-04-30,removal-storage,Desempaque Barrera,33
+2023-05-01,barrier,Liberacion Boyas,34
+2023-05-02,barrier,Instalación de barrera,35
+2023-05-03,barrier,Adecuación de boyas de amarre,36
+2023-05-04,barrier,Instalación barrera,37
+2023-05-05,barrier,Instalación barrera,38
+2023-05-06,barrier,Instalacion barrera,39
+2023-05-07,barrier,"Revision, arreglos a barrera",40
+2023-05-08,barrier,"Revision, arreglos a barrera, diseño y encargo de soporte de winch",41
+2023-05-12,regulatory,"Asesoría en Capitanía del Puerto al respecto de la embarcación, dimensiones, motorización, adecuacioneslos y permisos de fondeo, Adquisición de cabo de 3/4",45
+2023-05-13,barrier,"Revision, arreglos a barrera, diseño y ajustes del soporte de winch",46
+2023-05-14,barrier,"Revision y arreglos a barrera, diseño. rescate de boya recalada",47
+2023-05-15,survey,"Mapeo del fondo en zona norte (1/2), ajusters e instalacion barrera, gestión y renta de camioneta, gestión de embarcación, gestión de tanques y equipo de buceo",48
+2023-05-16,anchors,Instalacion 2 anclas para tensar barrera (tensor 2 y tensor 3),49
+2023-05-16,barrier,"Instalación de 50 m del cierre de la barrera, ajuste de 5 cadenas rozando con el arrecifes o enredadas con los cabos de boyas",50
+2023-05-17,survey,Ajustes de la barrera y maniobra de tensionamiento y mapeo del bentos,51
+2023-05-18,survey,"Sesión de aclaraciones técnicas con el fabricante, conexion y ajustes de bollas de amarre interiores (60, 59, 56, 55). Liberacion de cabos y cadenas atoradas. Mapeo del bentos.",52
+2023-05-19,anchors,Conexion y ajustes de bollas de amarre interiores. Liberacion de cabos y cadenas atoradas. Instalación de anclas.,53
+2023-05-20,anchors,"Equipo Dinghy: Ajustes y tensionamiento de anclajes zona sur; conexion bolla amarre 10. Equipo Lancha: Instalacion de 4 anclas, incluido la faltante #14. Connexion de boya a cadena para evitar rozo con coral (morro)",54
+2023-05-23,anchors,"Equipo Dinghy: Ajustes y tensionamiento de anclajes zona sur; conexion boya amarre 24. izado de la cadena del anclaje 30 y 29, instalación de cadenas faltantes en el anclaje 4",56
+2023-05-24,anchors,"Equipo en tierra: ajuste del tramo final de la barrera para intentar cerrar la fuga pegado a la costa, con el tensionamiento hacia el sur e instalación de la cadena en el anclaje 51. Soltar las boyas 52, 53, 2 y 3 para poder liberar la barrera. Equipo Dinghy: Conexión de las anteriores y sustitución d ela boya provisional 24 por la rotulada. Trabajo en las bases de las luces de estrobo de señalización nocturna de la barrera.",57
+2023-05-25,barrier,"Maniobra de apertura de la barrera con viento del norte para probar la efectividad en la salida del sargazo de la bahía, forzado por las corrientes y el viento, Verificación d elas condiciones en la costa para el movimiento del tramo final de la barrera más al sur para evitar la acumulación del sargazo y el liqueo por esa zona.",58
+2023-05-26,survey,"Medición con GPS de precisión de las coordenadas de los nuevos anclajes según diagrma propuesto por el fabricante, sin rebasar la Zona Federal pública dle Parqwue Bush. Maniobra de apertura de la barrera con viento del norte para probar la efectividad en la salida del sargazo de la bahía, forzado por las corrientes y el viento, Verificación de la cobertura del bentos por la nueva zona de despliegue de la barrera, corroborándose que es un fondo de lajas, sin corales que puedan hacerle daño la barrera, cadena y cabos.",59
+2023-05-27,anchors,Instalación de nuevas anclas 51 y 1 según el diagrama enviado por el fabricante y la inspeción del fondo marino en los alrededores. Elaboración de las bases para instalación de lueces de estrobo.,60
+2023-05-30,barrier,"Instalación de luces de estrobo, instalación de boyas de amarre 2, 4 y 24 que estaban fuera, sustitución de la 2. Numeración de postes, verificación de fugas por acumulación de sargazo.",61
+2023-05-31,barrier,"Amarre de boyas sueltas 19 y 25, documentación de izado de las cadenas, como estrategia de mitigación del impacto al coral; revisión de otras tres cadenas que necesitan el mismo procedimiento.",62
+2023-06-01,barrier,"Amarre de boyas sueltas 19 y 25, documentación de izado de las cadenas, como estrategia de mitigación del impacto al coral; revisión de otras tres cadenas que necesitan el mismo procedimiento.",63
+2023-06-02,anchors,"Instalación de anclas 4B y 3B, movimiento de cadenas a los anclajes 51B y 1B,movimiento de cadenas y cabos, rescate de boya de amarre",64
+2023-06-03,anchors,"Instalación de anclas 2B, reubicación de la 51B y 1B (que había quedado floja); movimiento de cadenas a los anclajes 51B y 1B,movimiento de cadenas y cabos, instalación de boyas de amarre 2B y 4B.",65
+2023-06-05,anchors,"Ajustes y tensionamientos de la barrera. Inspección de anclajes, boyas y barrera.",66
+2023-06-06,anchors,"Ajustes y tensionamientos de la barrera. Inspección de anclajes, boyas y barrera.",68
+2023-06-07,removal-storage,"Preparación de la maniobra de desinstalación de la barrera y de la barda de ""cierre"" d ela barrera por el sur.",69
+2023-06-07,anchors,"Ajustes y tensionamientos de la barrera. Inspección de anclajes, boyas y barrera.",70
+2023-06-08,anchors,"Ajustes y tensionamientos de la barrera. Inspección de anclajes, boyas y barrera.",72
+2023-06-09,barrier,"Ajustes, reparaciones de cabos, cadenas, su izado con boyas como mitigación del roce con el fondo y aseguramientos de cinchos.",74
+2023-06-09,barrier,Planificación de la maniobra de resinstalación de la barrera,75
+2023-06-13,barrier,"Monitoreo visual de la condición de la barrera, identificación de los puntos de roturas y liqueo de sargazo",77
+2023-06-14,barrier,Verificación del estatus de la barrera por el extremo sur y recogida de las boyas rotas y diseminadas por la costa,78
+2023-06-15,barrier,Verificación del estatus de la barrera por el extremo sur y recogida de las boyas rotas y diseminadas por la costa,79
+2023-06-19,barrier,Salida de verificación del estatus de la barrera después de la incidencia de los vientos del sureste,81
+2023-06-21,removal-storage,"Maniobra de retiro de los sectores de la barrera rotos y desconectados hacia el sur (125 m de barrera tipo ""híbrido"").",83
+2023-06-22,barrier,Inspección visual de la barrera y recogida de motores del dinghy,84
+2023-06-23,barrier,Inspección visual de la barrera y compra de combustible parael motor,85
+2023-06-26,barrier,Ajustes y adecuaciones de la barrera,86
+2023-06-26,survey,Sondeo parcial de la zona de extensión al sur,87
+2023-06-27,barrier,Ajustes y adecuaciones de la barrera. Preparación de cabos y taladro,90
+2023-06-28,survey,Verificación de los anclajes de la barrera y sondeo de la zona sur,93
+2023-06-28,barrier,Ajustes y adecuaciones de la barrera. Preparación de postes.,94
+2023-06-29,barrier,Ajustes y adecuaciones de la barrera. Sustitución de postes y cabos.,97
+2023-06-30,anchors,Ajustes y adecuaciones de la barrera. instalación de anclajes.,100
+2023-07-01,anchors,Ajustes y adecuaciones de la barrera. instalación de anclajes.,103
+2023-07-03,removal-storage,"Organización de materiales y equipos, actualización del inventario, elaboración de complemento d ela batimetría en el extremp sur.",107
+2023-07-05,anchors,Ajustes y adecuaciones de la barrera. instalación de anclajes.,111
+2023-07-06,barrier,Ajustes y adecuaciones de la barrera. sustitución de postes.,114
+2023-07-10,anchors,"Instalación de las anclas 13, 11, 10 y 12 que estaba a punto de soltarse en el momento en que se llego al sitio",119
+2023-07-11,anchors,"Se sustituyó el cabo de la boya 62que estaba dañado. Se verificaron los cabos y cadenas del extremo norte (32 y 63), pero se encontraban ya sin tensión trabajando normalmente sin hundirse. Se instaló una extensión de la boya 57 que estaba muy tensa y se reconectó la boya 56 con más cabo que estaba desconectada. Se instalaron las boyas de amarre 11 y 13. Se recortó el cabo de la boya 16 y se sustituyó el cabo del anclaje 20.",120
+2023-07-12,anchors,"Se instalaron las anclas 80, 77, 82 y 84",123
+2023-07-13,survey,Vuelo de dron. Se instalaron las anclas 81 y 79. Se instalaron 100 m de barrera Okean Net. Expansión de los cabos interiores e instalación de boyas de amarre en la porción sur de la barrera.,125
+2023-07-15,anchors,Monitoreo subacuático de la condición de los anclajes de la barrera. Reparación de cabos.,127
+2023-07-17,anchors,"Ajustes y tensionamientos de la barrera. Instalación de anclajes, reparación de cabos.",129
+2023-07-18,anchors,"Ajustes y tensionamientos de la barrera. Instalación de anclajes, reparación de cabos.",131
+2023-07-19,barrier,Ajustes y tensionamientos de la barrera. ampliación y reparación de cabos.,133
+2023-07-20,anchors,"Ajustes y tensionamientos de la barrera. movimientos de sistemas de anclajes a otros postes, reparación de cabos.",135
+2023-07-21,anchors,"Ajustes y tensionamientos de la barrera. movimientos de sistemas de anclajes a otros postes, reparación de cabos.",137
+2023-07-22,barrier,Verificación de fugas en la barrera,139
+2023-07-23,survey,"Movimiento de las cadenas 31 y 29 hacia los nuevos anclajes, sustición de poste roto en el extremo norte de la barrera. Ampliación de cabos del extremo norte para evitar tensión. Verificación de laas coordenadas de precisión de los nuevos anclajes al sur, verificación del ancla 6 (86) que estaba salida y desconectada.",141
+2023-07-24,anchors,"Ajustes y tensionamientos de la barrera. instalación de anclas, movimientos de sistemas de anclajes a otros postes, reparación de cabos.",143
+2023-07-25,survey,"Vuelo de dron a primera hora para verificar estatus de la barrera y calcular ajustes. Ajustes y tensionamientos de la barrera, movimientos de sistemas de anclajes a otros postes, ajustes y reparación de cabos.",145
+2023-07-26,anchors,"Ajustes y tensionamientos de la barrera, movimientos de sistemas de anclajes a otros postes, ajustes y reparación de cabos.",147
+2023-07-28,barrier,"Monitoreo acuático de la barrera, boyas, cabos, conexiones, presencia de crías de TM. Instalación de boya de amarre, aseguramiento de grilletes con cinchos.",148
+2023-07-29,barrier,"Monitoreo acuático de la barrera, boyas, cabos, conexiones, presencia de crías de TM. Ajuste de cabos, tensionamiento de la barrera, aseguramiento de grilletes con cinchos y elevación de cadenas.",150
+2023-08-02,barrier,"Ajustes y tensionamientos de la barrera, sustitución de poste en el extremo norte de la barrera, ajustes y reparación de cabos. Actualización de bases de datos.",152
+2023-08-04,removal-storage,"Ajustes y tensionamientos de la barrera, cambio de luz de estrobo en el extremo sur de la barrera, ajustes y reparación de cabos. Actualización de bases de datos. Verificación del material que está en la bodega en busca de boyas de amarre",154
+2023-08-06,barrier,Monitoreo de la barrera y de la dinámica de las manchas de sargazo con boyas de deriva.. Actualización de bases de datos.,155
+2023-08-07,removal-storage,Instalación de cámara web para el monitoreo de la barrera desde el extremo sur. Actualización del inventario de materiales.,157
+2023-08-11,barrier,"Ajustes y tensionamientos de la barrera, ajustes de guardacabos destrensados, ajustes y reparación de cabos. Actualización de bases de datos.",158
+2023-08-10,regulatory,"Presentación de informe de actividades en la SEMARNAT, Cancún",159
+2023-08-12,barrier,"Ajustes y tensionamientos de la barrera, ajustes de guardacabos destrensados, ajustes y reparación de cabos. Actualización de bases de datos.",161
+2023-08-14,regulatory,Entrega del reporte de actividades en la SEMARNAT y en la Capitanía del Puerto,164
+2023-08-15,regulatory,Entrega del reporte de actividades en la CONANP,165
+2023-08-16,barrier,Monitoreo acuático de la barrera y monitoreo de la hidridinámica con boyas de deriva.,167
+2023-08-18,barrier,Ajustes de cabos y guardacabos de la barrera,169
+2023-08-21,barrier,Ajustes de cabos y guardacabos de la barrera,170
+2023-08-23,barrier,Ajustes de cabos y guardacabos de la barrera,172
+2023-08-25,removal-storage,Monitoreo de la corriente alrededor de la barrera y acompañamiento en el monitoreo del director del CEA. Reorganización de la bodega para hacer espacio a las boyas (parte 1),174
+2023-08-28,removal-storage,"Adecuación de espacios y limpieza de bodega (parte 2), elaboración de etiquetas, pruebas del motor viejo del dinghy en el mar, preparación de la operativa de desinstalación. Verificación de cámaras.",176
+2023-08-29,removal-storage,Maniobra de desconexión y traslado de la barrera,178
+2023-08-30,removal-storage,Maniobra de desconexión y traslado de la barrera,179
+2023-08-31,removal-storage,Limpieza y guardado de los tramos de barrera,180
+2023-09-01,anchors,"Verificación, marcaje y acomodo de las cadenas de los anclajes. Asistencia y prueba del mecánico del motor viejo del dinghy. Reparación del motor viejo y cambio de aceites a ambos",182
+2023-09-01,removal-storage,Limpieza y guardado de los tramos de barrera,183
+2023-09-02,removal-storage,Limpieza y guardado de los tramos de barrera,185
+2023-09-02,removal-storage,Limpieza y guardado de las boyas y cabos de barrera,186
+2023-09-11,regulatory,Entrega de reporte de actividades a la SEMARNAT y la Capitanía del Puerto,188
+2023-09-14,regulatory,Entrega de reporte de actividades a la CONANP,189
+2023-09-15,removal-storage,"Inventario de materiales, limpieza y reorganización de la bodega.",190
+2023-11-10,regulatory,"Recogida de oficio de ""enterado y recomendaciones"" a EPA por parte d ela SEMARNAT.",197
+2023-12-07,regulatory,Atención de la inspección de PROFEPA,199
+2023-12-13,regulatory,"Documentación fotográfica de la zona de ""clausura"" de PROFEPA",200
+2023-12-14,regulatory,"Verificación y documentación del sitio de la ""clausura"" de PROFEPA",201
+2023-12-15,anchors,Revisión detallada de los anclajes y cadenas,202
+2023-12-16,anchors,Revisión detallada de los anclajes y cadenas,203
+2023-12-16,regulatory,Junta de análisis de acciones legales en contra de la barrera,204
+2023-12-17,anchors,Revisión y adecuación detallada de los anclajes y cadenas,205
+2023-12-18,anchors,Revisión y adecuación detallada de los anclajes y cadenas,206
+2023-12-19,regulatory,Entrega de documentación en la CONANP de Tulum,207
+2023-12-20,regulatory,Entrega de documentación en la Capitanía del Puerto,208
+2024-01-18,barrier,Verificación de sitio alternativo para la entrada y salida de la barrera,212
+2024-02-07,barrier,Repintado de forma más clara del número de cada boyas de la barrera,216
+2024-02-07,removal-storage,Actualización del inventario de materiales y equipos de la barrera,224
+2024-02-08,regulatory,Impresión y firma de documentos para ZOFEMAT Tulum y Capitanía del Puerto,225
+2024-02-08,regulatory,"Entrega de documentación en la Capitanía del Puerto, Playa del Carmen",226
+2024-02-09,regulatory,Entrega de documentación en la ZOFEMAT de Tulum,227
+2024-02-09,regulatory,Entrega de documentación en la CONANP de Tulum,228
+2024-05-03,regulatory,"Junta de concilisción en PROFEPA, Cancún",236
+2024-10-30,removal-storage,Corte de las anclas a raz en la zona rocosa al sur de la bahía,238
+2024-11-03,removal-storage,Actualización del inventario,239
+2024-11-05,barrier,"Separación, conteo y documentación detallada de boyas",241

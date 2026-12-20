@@ -14,7 +14,7 @@ def laser_fixes(path: Path = LASER, minimum_confidence: float = 0.8) -> list[dic
     """Screen on classification confidence only. Heights are relative to that pass's sea surface."""
     result = []
     with path.open(newline="") as stream:
-        for r in csv.DictReader(stream):
+        for row, r in enumerate(csv.DictReader(stream), 2):
             confidence = float(r["confidence"])
             if r["class_ph"] != "40" or not minimum_confidence <= confidence <= 1:
                 continue
@@ -25,6 +25,7 @@ def laser_fixes(path: Path = LASER, minimum_confidence: float = 0.8) -> list[dic
             x, y = PROJECT.transform(lon, lat)
             result.append(
                 {
+                    "source_row": row,
                     "pass_date": r["pass_date"],
                     "confidence": confidence,
                     "easting_m": x,

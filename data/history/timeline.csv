@@ -1,0 +1,45 @@
+date,precision,phase,event,basis,sources
+2020-07-17,day,supply,"Okeanis issues specification SP_01.1/PR_368.01 for Debris Boom Okean-Net, including model 18/150",document,okeanis-okean-net-sheet
+2021-09,month,design,Barrier configuration shortened to an open ended line suited to the bay,project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2021-10,month,design,Design revised for turtle hatchling egress with the line angled outward and a northern opening of about 700 ft,project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2021-12,month,supply,Okeanis selected as the barrier manufacturer,project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2022-02,month,organisation,EcoProtección Akumal registered as a non-profit civil association,project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2022-05-04,day,permitting,"Emergency action notice and barrier protocol dated, proposing 1,000 m of barrier in 25 m segments on 53 anchors",document,semarnat-2022-barrier-protocol
+2022-05-10,day,permitting,Protocol filed with SEMARNAT,document,semarnat-2022-barrier-protocol semarnat-2022-oficio-0885
+2022-06-01,day,permitting,SEMARNAT Quintana Roo issues oficio 04/SGA/0885/2022 acknowledging the notice,document,semarnat-2022-oficio-0885
+2022-06-03,day,permitting,CONANP issues oficio F00.9.-DRBCM/159/2022 with the 53 anchor UTM table,document,conanp-2022-oficio-159
+2022-10,month,survey,"Manufacturer site visit and decision to resurvey the seabed, including depth soundings along the proposed path",project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2022-11,month,supply,Manufacturing agreement signed with Okeanis,project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2022-11-28,day,anchors,"First anchor installation days, 28 and 29 November, a test batch of 12 rod anchors per the project timeline",activity log,activity-log https://www.hmbsargassumproject.com/news-project-updates
+2023-01,month,survey,Wider bathymetric survey on both sides of the adjusted path to set anchor coordinates,project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2023-01-05,day,anchors,"Coordinate verification, followed by anchor installation on nine logged days through 31 January",activity log,activity-log
+2023-02,month,anchors,"Anchorage reported complete with 45 rod anchors, galvanized chain and 43 marker buoys",project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2023-02,month,supply,"1,000 m of mesh barrier and 650 buoys shipped from Thessaloniki in three containers",project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2023-04-29,day,supply,Barrier received at the storage site,activity log,activity-log
+2023-05-01,day,permitting,"Start of the deployment window in Aviso Náutico 007/2023, which announces 775 m of barrier until 31 October 2023",document,aviso-nautico-007-2023
+2023-05-02,day,installation,First day of barrier installation,activity log,activity-log
+2023-05-16,day,anchors,Tension anchors 2 and 3 installed and the 50 m closing section fitted,activity log,activity-log
+2023-05-26,day,survey,Precision GPS survey of new anchor positions from the manufacturer's diagram near the southern shore,activity log,activity-log
+2023-05-27,day,anchors,New anchors 51 and 1 installed,activity log,activity-log
+2023-05-30,day,installation,Strobe lights installed at the barrier ends,activity log,activity-log
+2023-06,month,damage,Strong south-easterly weather in mid June severely damages the southern 100 m,document,semarnat-2023-activity-report activity-log
+2023-06-02,day,anchors,"Anchors 4B and 3B installed, followed on 3 June by 2B and relocation of 51B and 1B",activity log,activity-log
+2023-06-21,day,reconfiguration,"Broken southern sections removed, 125 m of hybrid type barrier",activity log,activity-log
+2023-06-23,day,reconfiguration,Project announces removal of the shore connecting segment and a southward extension of the 600 m main segment,document,update-2023-06-reconfiguration
+2023-06-26,day,survey,"Partial soundings of the southern extension zone, continued on 28 June with a bathymetry supplement on 3 July",activity log,activity-log
+2023-07-10,day,anchors,"Anchors 13, 11, 10 and 12 installed",activity log,activity-log
+2023-07-12,day,anchors,"Anchors 80, 77, 82 and 84 installed",activity log,activity-log
+2023-07-13,day,reconfiguration,Anchors 81 and 79 installed and 100 m of Okean-Net added as the south extension,activity log,activity-log update-2023-07-south-extension
+2023-07-23,day,anchors,Chains 31 and 29 moved to new anchors and precision coordinates taken for the new southern anchors,activity log,activity-log anchor-map-2023-kml
+2023-07-27,day,installation,Initial installation declared complete with 700 m installed in 50 m sections,document,semarnat-2023-activity-report
+2023-08-08,day,permitting,"Activity report dated, with the 45 anchor coordinate table",document,semarnat-2023-activity-report
+2023-08-10,day,permitting,"Activity report presented to SEMARNAT in Cancún, with copies to the port captaincy on 14 August and CONANP on 15 August",activity log,activity-log conanp-2023-transmittal capitania-2023-transmittal
+2023-08-29,day,removal,"Barrier disconnected and moved ashore over two days as a full test of removal, then cleaned and stored through 2 September",activity log,activity-log https://www.hmbsargassumproject.com/news-project-updates
+2023-09-11,day,permitting,"Activity report delivered again to SEMARNAT and the port captaincy, and to CONANP on 14 September",activity log,activity-log
+2023-10-25,day,permitting,SEMARNAT Quintana Roo issues oficio 04/SGA/1777/2023 acknowledging the report,document,semarnat-2023-oficio-1777
+2023-12-07,day,permitting,PROFEPA inspection while the barrier is in storage,activity log,activity-log https://www.hmbsargassumproject.com/news-project-updates
+2023-12-15,day,anchors,Detailed review and adjustment of anchors and chains over four days,activity log,activity-log
+2024-05-03,day,permitting,Conciliation meeting at PROFEPA in Cancún,activity log,activity-log https://www.hmbsargassumproject.com/news-project-updates
+2024-06-17,day,damage,Tropical storm arrives as the 2024 deployment begins and significantly damages the barrier,project timeline,https://www.hmbsargassumproject.com/news-project-updates
+2024-10-30,day,anchors,Disused anchors in the southern rocky zone cut flush,activity log,activity-log
+2024-11-05,day,storage,"Buoys separated, counted and documented, the last entry in the published log",activity log,activity-log

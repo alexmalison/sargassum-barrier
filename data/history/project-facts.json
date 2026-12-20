@@ -1,0 +1,319 @@
+{
+  "description": "Facts extracted from public project documents. Historical and proposed values only. None of this establishes the present rigging.",
+  "site": {
+    "name": "Bahía de la Media Luna (Half Moon Bay)",
+    "locality": "Akumal Norte, Tulum, Quintana Roo, Mexico",
+    "operator": "EcoProtección Akumal A.C.",
+    "manufacturer": "Okeanis"
+  },
+  "units": "metres, kilograms, tonnes as printed, degrees clockwise from true north",
+  "geometry_method": "WGS 84 geodesic lengths in EX/IN number order for 2022 and south-to-north order for 2023",
+  "stages": [
+    {
+      "id": "proposal-2022",
+      "status": "proposed, superseded before installation",
+      "dates": {
+        "protocol": "2022-05-04",
+        "filed": "2022-05-10",
+        "semarnat_oficio": "2022-06-01",
+        "conanp_oficio": "2022-06-03"
+      },
+      "barrier": {
+        "length_m": 1000,
+        "segment_length_m": 25,
+        "segments": 40,
+        "composition_m": {
+          "Okean-FloatNet": 50,
+          "Okean-Net Hybrid": 100,
+          "Okean-Net": 850
+        },
+        "composition_basis": "Index installation diagram No1C",
+        "shore_connection": "southern rocky shore"
+      },
+      "anchors": {
+        "total": 53,
+        "start": 1,
+        "land": 1,
+        "offshore": 39,
+        "inshore": 12,
+        "table": "anchors-proposal-2022.csv"
+      },
+      "depth_along_line_m": {
+        "minimum": 0.1,
+        "maximum": 4.5
+      },
+      "anchoring_set": {
+        "anchor": "20 mm x 200 mm wedge anchor set in a hole drilled in rock and bonded with Hilti HIT-RE 500 V3 epoxy",
+        "chain": "12 mm x 10 m hot dip galvanized chain",
+        "rope": "1 inch x 20 m high tenacity polyester marine anchor rope",
+        "shackles": "three 12 mm 316 stainless steel shackles",
+        "connection": "stabilizer rope between the anchoring set and the barrier"
+      },
+      "geometry": {
+        "offshore_EX1_EX39": {
+          "anchors": 39,
+          "path_m": 1014.9,
+          "chord_m": 891.4,
+          "sinuosity": 1.139,
+          "bearing_deg": 46.8,
+          "mean_spacing_m": 26.7
+        },
+        "inshore_IN1_IN12": {
+          "anchors": 12,
+          "path_m": 910.8,
+          "chord_m": 812.9,
+          "sinuosity": 1.12,
+          "bearing_deg": 45.3,
+          "mean_spacing_m": 82.8
+        }
+      },
+      "sources": [
+        "semarnat-2022-barrier-protocol",
+        "conanp-2022-oficio-159",
+        "semarnat-2022-oficio-0885",
+        "hatchling-egress-diagram-1c",
+        "bathymetry-diagram-1c"
+      ]
+    },
+    {
+      "id": "initial-installation-2023-05",
+      "status": "historical, removed in part on 2023-06-21",
+      "dates": {
+        "anchors_first": "2022-11-28",
+        "barrier_first": "2023-05-02",
+        "connecting_segment_removed": "2023-06-21"
+      },
+      "barrier": {
+        "announced_length_m": 775,
+        "main_segment_m": 600,
+        "connecting_segment_removed_m": 125,
+        "connecting_segment_type": "hybrid",
+        "shore_connection": "southern rocky shore"
+      },
+      "anchors": {
+        "rod_anchors_reported": 45,
+        "marker_buoys_reported": 43,
+        "map_layer": "HMB Barrier Anchors",
+        "map_layer_points": 45
+      },
+      "sources": [
+        "aviso-nautico-007-2023",
+        "update-2023-06-reconfiguration",
+        "activity-log",
+        "anchor-map-2023-kml",
+        "https://www.hmbsargassumproject.com/news-project-updates"
+      ]
+    },
+    {
+      "id": "reconfigured-2023-07",
+      "status": "historical installed layout, removed for storage from 2023-08-29",
+      "dates": {
+        "south_extension": "2023-07-13",
+        "declared_complete": "2023-07-27",
+        "report": "2023-08-08",
+        "removed": "2023-08-29"
+      },
+      "barrier": {
+        "length_m": 700,
+        "section_length_m": 50,
+        "main_segment_m": 600,
+        "south_extension_m": 100,
+        "type": "Okean-Net",
+        "shore_connection": "none, both ends offshore",
+        "owned_length_m": 1000,
+        "end_marking": "strobe light buoys at each end"
+      },
+      "anchors": {
+        "total": 45,
+        "offshore": 31,
+        "inshore": 11,
+        "tension": 3,
+        "table": "anchors-2023-07.csv",
+        "role_basis": "interpretation of layout and numbering",
+        "offshore_order": [
+          "79",
+          "81",
+          "82",
+          "84",
+          "85",
+          "87",
+          "88",
+          "90",
+          "91",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29B",
+          "30B",
+          "31B",
+          "32"
+        ],
+        "inshore_order": [
+          "80",
+          "89",
+          "92",
+          "56",
+          "57",
+          "58",
+          "59",
+          "60",
+          "61",
+          "62",
+          "63"
+        ]
+      },
+      "anchoring_set_as_reported": "wedge anchor on rocky substrate with marine epoxy, then shackles, chain and polyester rope as in the 2022 protocol, with buoys lifting chains near coral heads",
+      "geometry": {
+        "offshore": {
+          "anchors": 31,
+          "path_m": 827.0,
+          "chord_m": 805.5,
+          "sinuosity": 1.027,
+          "bearing_deg": 36.3,
+          "mean_spacing_m": 27.6
+        },
+        "inshore": {
+          "anchors": 11,
+          "path_m": 780.6,
+          "chord_m": 778.9,
+          "sinuosity": 1.002,
+          "bearing_deg": 35.2,
+          "mean_spacing_m": 78.1
+        }
+      },
+      "sources": [
+        "semarnat-2023-activity-report",
+        "update-2023-07-south-extension",
+        "reconfigured-700m-diagram",
+        "activity-log"
+      ]
+    },
+    {
+      "id": "season-2024",
+      "status": "deployment interrupted",
+      "dates": {
+        "deployment_began": "2024-06-17",
+        "disused_south_anchors_cut": "2024-10-30"
+      },
+      "notes": "A tropical storm damaged the barrier as deployment began. No public coordinate table was found for 2024.",
+      "sources": [
+        "https://www.hmbsargassumproject.com/news-project-updates",
+        "activity-log"
+      ]
+    }
+  ],
+  "catalogue_specifications": {
+    "caution": "Catalogue values for the product family. The total rope strength combines the two longitudinal ropes and rates no mooring, connector or installed anchor.",
+    "okean_net_one_part": {
+      "document": "SP_01.1/PR_368.01",
+      "date": "2020-07-17",
+      "source": "okeanis-okean-net-sheet",
+      "models": {
+        "18/130": {
+          "total_height_m": 1.3,
+          "freeboard_m": 0.4,
+          "draught_m": 0.9,
+          "weight_kg_per_m": 6.9,
+          "total_rope_breaking_strength_tn": 15
+        },
+        "18/150": {
+          "total_height_m": 1.5,
+          "freeboard_m": 0.5,
+          "draught_m": 1.0,
+          "weight_kg_per_m": 7.3,
+          "total_rope_breaking_strength_tn": 16
+        },
+        "18/180": {
+          "total_height_m": 1.8,
+          "freeboard_m": 0.5,
+          "draught_m": 1.3,
+          "weight_kg_per_m": 7.5,
+          "total_rope_breaking_strength_tn": 16
+        }
+      },
+      "net": {
+        "mesh_mm": 18,
+        "thread": "polyamide or UHMWPE",
+        "thread_breaking_strength_kp": "130 to 250"
+      },
+      "floats": "double reinforced HDPE supporting and floating bars every 1 m",
+      "connectors": "double coated plastic bars with stainless steel mooring connectors",
+      "upper_rope": {
+        "diameter_mm": 20,
+        "breaking_strength_tn": 8
+      },
+      "lower_rope": {
+        "diameter_mm": 20,
+        "breaking_strength_tn": 8
+      },
+      "ballast_kg_per_m": 2,
+      "sewing_thread_breaking_strength_kp": "over 800"
+    },
+    "okean_net_two_part": {
+      "document": "SP_01.2/PR_347.01",
+      "date": "2020-01-10",
+      "source": "okeanis-okean-net-high-sheet",
+      "models": {
+        "18/125/250": {
+          "total_height_m": 2.5,
+          "freeboard_m": 0.5,
+          "draught_m": 2.0,
+          "fence_m": 1.2,
+          "curtain_m": 1.3,
+          "weight_kg_per_m": 8.3,
+          "rope_strength_tn": 16
+        },
+        "18/130/450": {
+          "total_height_m": 4.5,
+          "freeboard_m": 0.5,
+          "draught_m": 4.0,
+          "fence_m": 1.3,
+          "curtain_m": 2.2,
+          "weight_kg_per_m": 9.0,
+          "rope_strength_tn": 16
+        }
+      }
+    },
+    "okean_floatnet": {
+      "document": "SP_01.5/PR_349.01",
+      "date": "2020-01-13",
+      "source": "okeanis-floatnet-sheet",
+      "models": {
+        "18/2000": {
+          "total_height_m": 2.35,
+          "freeboard_m": 0.35,
+          "draught_m": 2.0,
+          "weight_kg_per_m": 8.5,
+          "total_rope_breaking_strength_tn": 16
+        },
+        "16/2000": {
+          "total_height_m": 2.35,
+          "freeboard_m": 0.35,
+          "draught_m": 2.0,
+          "weight_kg_per_m": 7.0,
+          "total_rope_breaking_strength_tn": 16
+        }
+      }
+    }
+  },
+  "gaps": [
+    "No digital sounding table from the project surveys is public. The bathymetry appears only on the No1C diagram.",
+    "No dimensioned drawings or mooring load calculations are public.",
+    "No public coordinate table describes 2024 or 2025."
+  ]
+}

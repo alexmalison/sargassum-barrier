@@ -1,0 +1,57 @@
+{
+  "source": "OpenStreetMap API v0.6",
+  "retrieval_url": "https://api.openstreetmap.org/api/0.6/map?bbox=-87.312,20.402,-87.305,20.411",
+  "retrieval_utc": "2026-12-20T00:13:42Z",
+  "license": "ODbL (OpenStreetMap contributors)",
+  "verified_reference_point": {
+    "lat": 20.4045,
+    "lon": -87.3074,
+    "basis": "OSM Bahia Media Luna / Half Moon Bay locality"
+  },
+  "osm_locality": {
+    "osm_node_id": "1044554681",
+    "name": "Bahia Media Luna",
+    "name_en": "Half Moon Bay",
+    "lat": 20.4044696,
+    "lon": -87.3074315
+  },
+  "osm_sandy_beach_arc": {
+    "osm_way_id": "306411206",
+    "lat_min": 20.402193,
+    "lat_max": 20.407335,
+    "lon_min": -87.309492,
+    "lon_max": -87.305379,
+    "point_count": 24
+  },
+  "landmarks": [
+    {
+      "name": "La Buena Vida",
+      "lat": 20.4024709,
+      "lon": -87.3094134
+    },
+    {
+      "name": "La Lunita",
+      "lat": 20.4069904,
+      "lon": -87.3076145
+    },
+    {
+      "name": "La Bahia",
+      "lat": 20.4058207,
+      "lon": -87.3090004
+    },
+    {
+      "name": "Del Sol Beachfront Condos and Hotel",
+      "lat": 20.4038755,
+      "lon": -87.3095985
+    },
+    {
+      "name": "Half Moon Bay Condos",
+      "lat": 20.4043303,
+      "lon": -87.309523
+    }
+  ],
+  "bay_chord_south_to_north_km": 0.71,
+  "bay_chord_bearing_deg_true": 36.8,
+  "approximate_seaward_normal_deg_true": 126.8,
+  "note": "The shoreline chord is a regional location check. Use the measured orientation of each drawn barrier alignment for projections."
+}

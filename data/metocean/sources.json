@@ -102,7 +102,7 @@
         "altimeter_hpa": "hPa (converted from inHg * 33.8639)"
       },
       "data_rights": "Public WMO/ICAO meteorological observations archived by Iowa State University IEM (open access)",
-      "limitations": "Over-land airport stations (MMCZ Cozumel ~41.8 km ENE; MMUN Cancún ~83.1 km NNE); MMCZ often has overnight observation gaps (~02:00-10:00 UTC) when airport tower closes.",
+      "limitations": "Over-land airport stations (MMCZ Cozumel 41.9 km ENE, MMUN Cancún 84.3 km NNE of the OSM reference point). MMCZ has overnight observation gaps of up to about 10 h (roughly 02:00-12:00 UTC). Reports of 0 kt carry direction 0 and mean calm, so their direction is undefined. Altimeter values are QNH settings and differ from mean sea level pressure.",
       "overall_stats": {
         "MMCZ": {
           "row_count": 317,
@@ -170,7 +170,8 @@
             "tm_mean_s": 7.29,
             "tm_max_s": 8.1,
             "dir_median_from_degT": 124.0
-          }
+          },
+          "request_note": "Requested at 20.40 N, -87.21 W. Open-Meteo returned the 20.25 N, -87.25 W cell, about 17 km from the request. Wind-sea and swell partitions are empty for every hour."
         }
       },
       "time_range_utc": "2024-06-03T00:00:00Z to 2024-06-22T23:00:00Z (hourly)",
@@ -227,7 +228,8 @@
             "gust_max_m_s": 14.4,
             "wdir_median_from_degT": 135.5,
             "mslp_min_hpa": 1003.3
-          }
+          },
+          "request_note": "Requested at 20.40 N, -87.15 W. Open-Meteo returned the 20.50 N, -87.25 W cell, about 15 km from the request."
         }
       },
       "time_range_utc": "2024-06-03T00:00:00Z to 2024-06-22T23:00:00Z (hourly)",
@@ -364,7 +366,8 @@
         "ssh_m": "m (model dynamic sea surface height surf_el, NON-TIDAL; useful for sub-tidal/mesoscale/wind-setup variations, NOT total astronomical tide)"
       },
       "data_rights": "Public US Navy / NRL / HYCOM Consortium open operational analysis (no credentials)",
-      "limitations": "Offshore 8.5x4.4 km ocean model without astronomical tides and without nearshore fringing reef/bay bathymetry. Strong cross-shelf shear exists between the coastal cell (-87.28 W, ~0.15-0.35 m/s) and the deep Cozumel Channel jet (-87.12 W, ~0.9-1.2 m/s). Do NOT apply mid-channel speeds directly inside Half Moon Bay without local hydrodynamic downscaling."
+      "limitations": "Offshore 8.5x4.4 km ocean model without astronomical tides and without nearshore fringing reef/bay bathymetry. Strong cross-shelf shear exists between the coastal cell (-87.28 W, ~0.15-0.35 m/s) and the deep Cozumel Channel jet (-87.12 W, ~0.9-1.2 m/s). Do NOT apply mid-channel speeds directly inside Half Moon Bay without local hydrodynamic downscaling.",
+      "index_note": "Grid indices lat 2510 and lon 3409-3411 were mapped to 20.40 N and -87.28, -87.20, -87.12 by the acquisition script. Times were decoded from the dataset time axis. Cadence is 6 h for 3-6 June and 3 h for 15-21 June, with no values from 7 to 14 June."
     },
     "june2024_altimetry_geostrophic": {
       "file": "june2024_altimetry_geostrophic_coastwatch_aoml.csv",
@@ -543,6 +546,24 @@
         ],
         "era5_ocean_wspd_max_m_s": 10.26
       }
+    },
+    "site_geometry_osm": {
+      "file": "site_geometry_osm.json",
+      "source": "OpenStreetMap API v0.6",
+      "license": "ODbL (OpenStreetMap contributors)",
+      "purpose": "Beach arc, locality node and landmarks used for the reference point and the approximate seaward normal of the bay mouth."
+    },
+    "hmb_project_2024_timeline": {
+      "file": "hmb_project_2024_timeline.json",
+      "source": "HMB Sargassum Project public timeline and mailings archive",
+      "purpose": "Project-reported 2024 dates for sargassum arrival, deployment and storm damage. Local dates without clock times."
     }
-  }
+  },
+  "quality_notes": [
+    "The acquisition README labels its storm column 17-19 June but reports the 42056 Hs peak of 4.06 m at 2024-06-16T23:10Z, outside that window. Summaries here recompute both windows from the CSVs.",
+    "The acquisition README describes a reported 17-19 June installation disruption. The public HMB timeline states deployment began on 17 June local time and a damage mailing went out on 18 June.",
+    "Open-Meteo wave periods are mean periods. Peak period is null in the June 2024 archive for both wave models.",
+    "NDBC 42056 waves are reported every 30 min at :10 and :40. Meteorological fields are every 10 min.",
+    "All CSVs use CRLF line endings."
+  ]
 }

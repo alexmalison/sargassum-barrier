@@ -1,0 +1,44 @@
+{
+  "source": "HMB Sargassum Project public timeline and mailings archive",
+  "time_basis": "Local dates in Quintana Roo (UTC-5, no daylight saving). Clock times are not stated.",
+  "status": "Calendar context from project reports. There were no instruments on these pages.",
+  "events": [
+    {
+      "local_date": "2024-03",
+      "kind": "sargassum_arrival",
+      "url": "https://www.hmbsargassumproject.com/news-project-updates",
+      "section": "March 2024",
+      "summary": "The project reported at least 50 cubic metres of sargassum on the beach in mid-March."
+    },
+    {
+      "local_date": "2024-06-05",
+      "kind": "mailing",
+      "url": "https://www.hmbsargassumproject.com/mailings-archive",
+      "note": "Mailing title only. The body was not retrieved.",
+      "summary": "Deployment readiness"
+    },
+    {
+      "local_date": "2024-06-17",
+      "kind": "deployment_interruption",
+      "url": "https://www.hmbsargassumproject.com/news-project-updates",
+      "section": "June 2024",
+      "summary": "The project reports that a storm interrupted the start of deployment and damaged the barrier. The precise time and the conditions at the barrier are unknown."
+    },
+    {
+      "local_date": "2024-06-18",
+      "kind": "mailing",
+      "url": "https://www.hmbsargassumproject.com/mailings-archive",
+      "note": "Mailing title only. The body was not retrieved.",
+      "summary": "Storm damage report"
+    },
+    {
+      "local_date": "2024-09-13",
+      "kind": "mailing",
+      "url": "https://www.hmbsargassumproject.com/mailings-archive",
+      "note": "Mailing title only.",
+      "summary": "Temporary closure lifted"
+    }
+  ],
+  "not_adopted": "The project dates cannot establish the exact hours, local wind or wave conditions, or cause of damage. The offshore records are regional context.",
+  "accessed_utc_date": "2026-12-20"
+}

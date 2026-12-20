@@ -1,0 +1,218 @@
+{
+  "files": [
+    {
+      "id": 32630009,
+      "name": "Satellite_bathymetry.zip",
+      "size": 92070073,
+      "is_link_only": false,
+      "download_url": "https://ndownloader.figshare.com/files/32630009",
+      "supplied_md5": "18b3bb45dc4fc56fa9ffbe9c3a8c4b36",
+      "computed_md5": "18b3bb45dc4fc56fa9ffbe9c3a8c4b36",
+      "mimetype": "application/zip"
+    }
+  ],
+  "folder_structure": {},
+  "authors": [
+    {
+      "id": 10644554,
+      "full_name": "Sergio Cerdeira-Estrada",
+      "first_name": "Sergio",
+      "last_name": "Cerdeira-Estrada",
+      "is_active": true,
+      "url_name": "Sergio_Cerdeira-Estrada",
+      "orcid_id": "0000-0003-1760-1921"
+    },
+    {
+      "id": 11379513,
+      "full_name": "Raul Martell-Dubois",
+      "first_name": "Raul",
+      "last_name": "Martell-Dubois",
+      "is_active": true,
+      "url_name": "Raul_Martell-Dubois",
+      "orcid_id": "0000-0002-7131-7844"
+    },
+    {
+      "id": 437967,
+      "full_name": "Thomas Heege",
+      "first_name": "Thomas",
+      "last_name": "Heege",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 10653914,
+      "full_name": "Laura Rosique-de la Cruz",
+      "first_name": "Laura",
+      "last_name": "Rosique-de la Cruz",
+      "is_active": true,
+      "url_name": "Laura_Rosique-de_la_Cruz",
+      "orcid_id": "0000-0001-8503-2527"
+    },
+    {
+      "id": 180038,
+      "full_name": "Paul Blanchon",
+      "first_name": "Paul",
+      "last_name": "Blanchon",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 375201,
+      "full_name": "Sabine Ohlendorf",
+      "first_name": "Sabine",
+      "last_name": "Ohlendorf",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 11379572,
+      "full_name": "Andreas Müller",
+      "first_name": "Andreas",
+      "last_name": "Müller",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 11379538,
+      "full_name": "Rodolfo Silva",
+      "first_name": "Rodolfo",
+      "last_name": "Silva",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0003-0064-9558"
+    },
+    {
+      "id": 6788138,
+      "full_name": "Ismael Mariño-Tapia",
+      "first_name": "Ismael",
+      "last_name": "Mariño-Tapia",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 11379578,
+      "full_name": "Mauricio Martínez-Clorio",
+      "first_name": "Mauricio",
+      "last_name": "Martínez-Clorio",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 11383611,
+      "full_name": "Laura Carrillo",
+      "first_name": "Laura",
+      "last_name": "Carrillo",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0001-8296-007X"
+    },
+    {
+      "id": 10655039,
+      "full_name": "Susana Perera-Valderrama",
+      "first_name": "Susana",
+      "last_name": "Perera-Valderrama",
+      "is_active": true,
+      "url_name": "Susana_Perera-Valderrama",
+      "orcid_id": "0000-0002-7714-9271"
+    },
+    {
+      "id": 11383646,
+      "full_name": "Hansel Caballero-Aragón",
+      "first_name": "Hansel",
+      "last_name": "Caballero-Aragón",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0002-4306-4042"
+    },
+    {
+      "id": 11379550,
+      "full_name": "María Isabel Cruz-López",
+      "first_name": "María Isabel",
+      "last_name": "Cruz-López",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 11379544,
+      "full_name": "Rainer Ressl",
+      "first_name": "Rainer",
+      "last_name": "Ressl",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0002-1317-6916"
+    }
+  ],
+  "custom_fields": [],
+  "figshare_url": "https://figshare.com/articles/dataset/Satellite_bathymetry_map_of_the_marine_ecosystems_in_the_Mexican_Caribbean_Cabo_Catoche_-_Xcalak/17868773",
+  "download_disabled": false,
+  "funding": null,
+  "funding_list": [],
+  "version": 4,
+  "status": "public",
+  "size": 92070073,
+  "created_date": "2022-01-05T23:00:39Z",
+  "modified_date": "2023-06-02T21:18:35Z",
+  "is_public": true,
+  "is_confidential": false,
+  "is_metadata_record": false,
+  "metadata_reason": "",
+  "license": {
+    "value": null,
+    "name": null,
+    "url": null
+  },
+  "tags": [
+    "satellite bathymetry",
+    "bathymetric map",
+    "bathymetry",
+    "shallow waters",
+    "Mesoamerican Reef System",
+    "Mexican Caribbean",
+    "Earth Sciences not elsewhere classified",
+    "Environmental Science and Management not elsewhere classified",
+    "Landscape Ecology"
+  ],
+  "keywords": [
+    "satellite bathymetry",
+    "bathymetric map",
+    "bathymetry",
+    "shallow waters",
+    "Mesoamerican Reef System",
+    "Mexican Caribbean",
+    "Earth Sciences not elsewhere classified",
+    "Environmental Science and Management not elsewhere classified",
+    "Landscape Ecology"
+  ],
+  "categories": [],
+  "references": [],
+  "has_linked_file": false,
+  "citation": "Cerdeira-Estrada, Sergio; Martell-Dubois, Raul; Heege, Thomas; Rosique-de la Cruz, Laura; Blanchon, Paul; Ohlendorf, Sabine; et al. (2022). Satellite bathymetry map of the marine ecosystems in the Mexican Caribbean: Cabo Catoche - Xcalak. figshare. Dataset. https://doi.org/10.6084/m9.figshare.17868773.v4",
+  "related_materials": [],
+  "is_embargoed": false,
+  "embargo_date": null,
+  "embargo_type": "article",
+  "embargo_title": "",
+  "embargo_reason": "",
+  "embargo_options": [],
+  "id": 17868773,
+  "title": "Satellite bathymetry map of the marine ecosystems in the Mexican Caribbean: Cabo Catoche - Xcalak",
+  "doi": "10.6084/m9.figshare.17868773.v4",
+  "handle": "",
+  "url": "https://api.figshare.com/v2/articles/17868773",
+  "published_date": "2022-01-05T23:00:39Z",
+  "defined_type": 3,
+  "defined_type_name": "dataset",
+  "group_id": null,
+  "url_public_api": "https://api.figshare.com/v2/articles/17868773",
+  "url_public_html": "https://figshare.com/articles/dataset/Satellite_bathymetry_map_of_the_marine_ecosystems_in_the_Mexican_Caribbean_Cabo_Catoche_-_Xcalak/17868773",
+  "timeline": {},
+  "resource_title": null,
+  "resource_doi": null
+}
