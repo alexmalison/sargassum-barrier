@@ -58,6 +58,7 @@
           proj
           git
           jq
+          nodejs
           alejandra
           curl
           coreutils
@@ -70,7 +71,7 @@
       desktop = map (app:
         pkgs.writeShellScriptBin app.name ''
           unset PYTHONPATH
-          exec ${app.pkg}/bin/${app.name} "$@"
+          exec ${app.pkg}/${app.binary or "bin/${app.name}"} "$@"
         '') ([
           {
             pkg = blender;
@@ -83,6 +84,10 @@
           {
             pkg = pkgs.qgis;
             name = "qgis_process";
+            binary =
+              if linux
+              then "bin/qgis_process"
+              else "Applications/QGIS.app/Contents/MacOS/qgis_process";
           }
         ]
         ++ lib.optionals linux [
@@ -95,6 +100,9 @@
             name = "freecadcmd";
           }
         ]);
+      filmGraphics = pkgs.writeShellScriptBin "barrier-svg" ''
+        exec ${pkgs.resvg}/bin/resvg --skip-system-fonts --use-font-file ${pkgs.inter}/share/fonts/truetype/Inter.ttc "$@"
+      '';
       mkShell = extra:
         pkgs.mkShell {
           packages = tools ++ extra;
@@ -112,7 +120,7 @@
           default = barrier;
         }
         // lib.optionalAttrs linux {inherit femnet;};
-      devShells.default = mkShell ([science barrier pkgs.ffmpeg] ++ desktop ++ lib.optional linux femnet);
+      devShells.default = mkShell ([science barrier pkgs.ffmpeg filmGraphics pkgs.esbuild pkgs.gnutar pkgs.gzip] ++ desktop ++ lib.optional linux femnet);
       devShells.ci = mkShell [analysis];
     });
 }

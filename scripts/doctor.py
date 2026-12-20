@@ -1,6 +1,7 @@
 """Exercise the numerical tools without downloading data or running a site forecast."""
 
 import argparse
+import os
 import platform
 import shutil
 import subprocess
@@ -46,7 +47,7 @@ def main():
     tools = ["swan", "gdalinfo", "proj"]
     if not args.ci:
         packages += ["moorpy", "geopandas", "xarray", "netCDF4", "matplotlib"]
-        tools += ["jupyter", "blender", "qgis", "qgis_process", "ffmpeg", "ffprobe"]
+        tools += ["jupyter", "blender", "qgis", "qgis_process", "ffmpeg", "ffprobe", "barrier-svg"]
         if platform.system() == "Linux":
             tools += ["freecad", "freecadcmd", "femnet-static", "femnet-dyna", "femnet-phobos"]
     print("Python", platform.python_version(), platform.system(), platform.machine())
@@ -58,6 +59,16 @@ def main():
             raise FileNotFoundError(f"{tool} is missing. Enter the Nix development shell.")
     print("Available commands", ", ".join(tools))
     check_swan()
+    if not args.ci:
+        proc = subprocess.run(
+            ["qgis_process", "--version"],
+            check=True,
+            text=True,
+            capture_output=True,
+            env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+            timeout=90,
+        )
+        print((proc.stdout or proc.stderr).strip().splitlines()[0])
 
 
 if __name__ == "__main__":
