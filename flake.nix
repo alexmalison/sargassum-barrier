@@ -18,7 +18,7 @@
       mooring = import ./nix/mooring.nix {inherit pkgs python;};
       swan = pkgs.callPackage ./nix/swan.nix {};
       femnet = pkgs.callPackage ./nix/femnet.nix {};
-      science = python.withPackages (p:
+      scientificPackages = p:
         with p; [
           mooring.moordyn
           mooring.moorpy
@@ -40,14 +40,16 @@
           requests
           pytest
           pillow
-        ]);
+        ];
+      science = python.withPackages scientificPackages;
+      analysis = python.withPackages (p: [mooring.moordyn p.numpy p.scipy p.pyproj p.shapely p.rasterio p.pytest p.pillow]);
       barrier = pkgs.writeShellScriptBin "barrier" ''
         export PYTHONPATH="${./src}''${PYTHONPATH:+:$PYTHONPATH}"
         exec ${science}/bin/python -m barrier "$@"
       '';
       linux = pkgs.stdenv.hostPlatform.isLinux;
       tools =
-        [science swan barrier]
+        [swan]
         ++ (with pkgs; [
           just
           ruff
@@ -58,8 +60,8 @@
           jq
           alejandra
           curl
-        ])
-        ++ lib.optional linux femnet;
+          coreutils
+        ]);
       # Isolate the desktop applications' Qt and Python search paths.
       blender =
         if linux
@@ -110,7 +112,7 @@
           default = barrier;
         }
         // lib.optionalAttrs linux {inherit femnet;};
-      devShells.default = mkShell desktop;
-      devShells.ci = mkShell [];
+      devShells.default = mkShell ([science barrier pkgs.ffmpeg] ++ desktop ++ lib.optional linux femnet);
+      devShells.ci = mkShell [analysis];
     });
 }

@@ -1,0 +1,109 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+default:
+    @just --list
+
+# Inspect the April layout and available depth coverage.
+overview:
+    python -m barrier overview
+
+# Write the survey tables and GIS features.
+export:
+    python -m barrier export
+
+# Regenerate the standalone map.
+map:
+    python -m barrier.map
+
+# Compare the regional weather records and write the June dashboard.
+weather:
+    python -m barrier.weather
+
+# Recompute all five cases or pass one case name for a quick iteration.
+simulate case="":
+    python -m barrier.simulate {{ if case == "" { "" } else { "--case " + quote(case) } }}
+
+# Bundle the existing load histories into an offline 3D replay.
+replay:
+    python -m barrier.replay
+
+# Repeat the numerical convergence checks, limiting cases and parameter variations.
+validate jobs="1":
+    python -m barrier.validation --jobs {{ quote(jobs) }}
+
+# Rebuild the survey, weather and simulation reports without rendering.
+build: export map weather simulate replay
+
+# Prepare metric coordinates and a texture for Blender.
+scene:
+    mkdir -p models reports
+    python -m barrier scene
+
+# Rebuild the four-scene survey and render the annotated views.
+blender: scene
+    blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_blender.py
+    blender -b models/half-moon-bay.blend --python-exit-code 1 --python scripts/build_reach_overlay.py
+    cp build/reach/half-moon-bay.blend models/half-moon-bay.blend
+    blender -b models/half-moon-bay.blend --python-exit-code 1 --python scripts/check_blender.py
+
+# Rebuild the baked Cycles scene from the existing Case 1 samples.
+waterline: scene
+    blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_waterline.py
+    blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
+
+# Check all saved geometry and frame samples without rendering.
+verify-blender: scene
+    blender -b models/half-moon-bay.blend --python-exit-code 1 --python scripts/check_blender.py
+    blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
+
+# Render 240 frames of the saved animation and produce a portable H.264 movie.
+movie:
+    blender -b models/waterline.blend --python-exit-code 1 --python scripts/render_replay.py
+    just encode
+
+encode:
+    test -s build/movie/0240.png
+    ffmpeg -loglevel error -y -framerate 24 -start_number 1 -i build/movie/%04d.png -frames:v 240 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart build/waterline.mp4
+    test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 build/waterline.mp4)" = 240
+    mv build/waterline.mp4 reports/waterline.mp4
+
+open-survey:
+    blender models/half-moon-bay.blend
+
+open-waterline:
+    blender models/waterline.blend
+
+# Fetch public documents, original diagrams and photographs into an ignored directory.
+references:
+    python scripts/fetch_references.py
+
+# Make a private working copy of the field register.
+register:
+    python -m barrier.register --output data/incoming/field-verification.csv
+
+verify-data:
+    sha256sum --check --quiet data/sources/checksums.sha256
+
+doctor:
+    python scripts/doctor.py
+
+fmt:
+    alejandra flake.nix nix
+    ruff format src scripts tests
+    ruff check --fix src scripts tests
+
+fmt-check:
+    alejandra --check flake.nix nix
+    ruff format --check src scripts tests
+
+lint:
+    ruff check src scripts tests
+    ty check src scripts tests
+
+test *selection:
+    python -m pytest -q {{ selection }}
+
+smoke:
+    python scripts/doctor.py --ci
+
+check: fmt-check lint verify-data smoke test
