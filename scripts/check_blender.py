@@ -1,11 +1,12 @@
 import json
+import math
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
 site = json.loads(Path("build/site.json").read_text())
-metric, overview, detail = bpy.data.scenes
+metric, overview, detail, simulation = bpy.data.scenes
 assert metric == bpy.context.scene
 print(list((o.name, len(o.objects), o.hide_viewport) for o in bpy.data.collections))
 assert tuple(metric["origin_m"]) == tuple(site["origin_m"])
@@ -47,4 +48,39 @@ for o in bpy.data.objects:
     if o.name in ["Main • screen", "Extension • screen"]:
         print(o.name, o.dimensions[:])
         assert o.dimensions.z == 1.5
-print("File reopened. All checks passed.")
+
+
+assert bpy.data.texts.get("START HERE")
+assert not bpy.utils.blend_paths()
+assert simulation.camera and simulation.name == "04 • Case 1 reach"
+bpy.context.window.scene = simulation
+data = json.loads(Path("data/derived/sim/case1.json").read_text())
+assert simulation.frame_end == len(data["frames"])
+assert simulation.render.fps == data["fps"]
+angle = math.radians(data["reach"]["grid_bearing_deg"])
+east, north = (
+    a - b for a, b in zip(data["reach"]["origin_utm16n_m"], site["origin_m"], strict=True)
+)
+
+
+def check_reach(label, points):
+    curve = simulation.objects["Case 1 • " + label]
+    for p, (x, y, z) in zip(curve.data.splines[0].points, points, strict=True):
+        target = Vector(
+            (
+                east + x * math.sin(angle) - y * math.cos(angle),
+                north + x * math.cos(angle) + y * math.sin(angle),
+                z,
+            )
+        )
+        assert (p.co.xyz - target).length < 0.001
+    return curve
+
+
+for index, frame in enumerate(data["frames"], 1):
+    simulation.frame_set(index)
+    check_reach("boom", frame["boom"])
+    for line in frame["lines"]:
+        leg = check_reach(line["id"], line["nodes"])
+        assert abs(leg["tension_N"] - line["tension_N"]) < 0.01
+print(f"Verified all four scenes, including {simulation.frame_end} frames of georeferenced motion.")

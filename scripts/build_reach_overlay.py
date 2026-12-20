@@ -1,0 +1,295 @@
+"""Append the MoorDyn replay to an existing metric survey and render its locator."""
+
+import json
+import sys
+from math import ceil, cos, radians, sin
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_blender as art  # noqa: E402
+
+NAME = "04 • Case 1 reach"
+CASE = json.loads((art.ROOT / "data/derived/sim/case1.json").read_text())
+FRAMES = CASE["frames"]
+REACH = CASE["reach"]
+ORIGIN = Vector(
+    [a - b for a, b in zip(REACH["origin_utm16n_m"], art.SITE["origin_m"], strict=True)] + [0]
+)
+BEARING = radians(REACH["grid_bearing_deg"])
+X = Vector((sin(BEARING), cos(BEARING), 0))
+Y = Vector((-cos(BEARING), sin(BEARING), 0))
+WIDTH = 183
+PEAK, _, PEAK_FRAME, PEAK_LEG = max(
+    (line["tension_N"], -i, i, line["id"])
+    for i, frame in enumerate(FRAMES, 1)
+    for line in frame["lines"]
+)
+LIMIT = 3000 * max(1, ceil(PEAK / 3000))
+SCALE = ("56ecdc", "fbda75", "ff659b")
+
+
+def world(x, y, z=0):
+    return ORIGIN + X * x + Y * y + Vector((0, 0, z))
+
+
+def flat(name, color):
+    return art.material(name, color, flat=True)
+
+
+def path(c, name, points, m, radius):
+    return art.curve(c, name, [points], m, radius)
+
+
+def overlay(scene):
+    c = art.collection(scene, "Reach • annotations")
+    ink = flat("Paper", art.WHITE)
+    mint = flat("Aqua", art.MINT)
+    muted = flat("Pale slate", "add1e2")
+    navy = flat("Deep blue", art.NAVY)
+    rule = flat("Divider", "30546a")
+
+    def place(o, x, y, depth=2):
+        scale = WIDTH / 2000
+        o.parent = scene.camera
+        o.location = ((x - 1000) * scale, (600 - y) * scale, -depth)
+        o.scale = (scale,) * 3
+        o.visible_glossy = o.visible_diffuse = o.visible_shadow = False
+        return o
+
+    def rect(x, y, w, h, m, depth=2):
+        data = art.mesh("Key", [(0, 0, 0), (w, 0, 0), (w, -h, 0), (0, -h, 0)], [(0, 1, 2, 3)])
+        return place(art.attach(c, "Key", data, m=m), x, y, depth)
+
+    def text(x, y, body, size, m=ink):
+        data = bpy.data.curves.new(body, "FONT")
+        data.body = body
+        data.size = size
+        return place(art.attach(c, body, data, m=m), x, y)
+
+    rect(1490, -10, 520, 1220, navy, 8)
+    rect(-10, -10, 1500, 179, navy, 8)
+    rect(-10, 1030, 1500, 180, navy, 8)
+    rect(1490, 50, 2, 1100, rule)
+    text(
+        65,
+        61,
+        "A K U M A L    /    H A L F   M O O N   B A Y                                      C A S E   1",
+        23,
+        mint,
+    )
+    text(61, 134, "Main barrier   /   100 m test reach", 62)
+    start = REACH["start_chainage_m"]
+    text(1075, 80, f"Chainage   {start:.2f} – {start + 100:.2f} m", 27)
+    text(1075, 123, f"Grid bearing   {REACH['grid_bearing_deg']:06.2f}°", 25, muted)
+    for x, body, col in [
+        (65, "Mapped route", art.ORANGE),
+        (385, "Simulated boom", "ffffff"),
+        (755, "GPS surface fixes", "ffffff"),
+        (1120, "Model endpoints", "b58cf8"),
+    ]:
+        if x == 755:
+            text(x, 1095, "•", 58)
+        elif x == 1120:
+            rect(x, 1073, 19, 19, flat("Endpoint key", col))
+        else:
+            rect(x, 1079, 56, 9, flat(body + " key", col))
+        text(x + (76 if x < 700 else 42), 1094, body, 29)
+    text(
+        65,
+        1152,
+        f"10 m grid at {CASE['depth_m']:.1f} m depth    /    Translucent satellite terrain may cross simulated lines    /    Symbols enlarged",
+        24,
+        muted,
+    )
+    text(1550, 84, "M A I N   A L I G N M E N T", 23, mint)
+    text(1550, 135, f"{art.SITE['alignments'][0]['length_m']:.2f} m", 41)
+    points = art.SITE["alignments"][0]["xy"]
+
+    def locator(x, y):
+        return ((x - points[0][0]) * 0.56, (y - points[0][1]) * 0.56, 0)
+
+    place(
+        path(c, "Locator", [locator(*p) for p in points], flat("Locator base", "587990"), 4),
+        1645,
+        465,
+        4,
+    )
+    place(
+        path(
+            c,
+            "Selected 100 m",
+            [locator(*world(x, 0).xy) for x in (0, 100)],
+            flat("Reach highlight", art.ORANGE),
+            10,
+        ),
+        1645,
+        465,
+    )
+    text(1550, 300, "Test reach", 25)
+    rect(1550, 313, 195, 2, muted)
+    text(1550, 500, "South", 23, muted)
+    text(1845, 135, "North", 23, muted)
+    rect(1550, 540, 390, 2, rule)
+    text(1550, 610, "Fairlead tension", 42)
+    text(1550, 654, "Kilonewtons   /   MoorDyn", 26, muted)
+    for j in range(4):
+        x = 1620 + 100 * j
+        text(x - 8, 724, str((LIMIT // 3000) * j), 24, muted)
+        rect(x, 743, 1.5, 321, rule)
+    text(
+        1550,
+        1124,
+        f"Peak   {PEAK_LEG}   /   {PEAK / 1000:.2f} kN   /   {FRAMES[PEAK_FRAME - 1]['t_s']:.2f} s",
+        25,
+        mint,
+    )
+    return rect, text
+
+
+def animate(c, label, points, material, r):
+    o = path(c, label, points[0], material, r)
+    for frame, row in enumerate(points, 1):
+        for p, xyz in zip(o.data.splines[0].points, row, strict=True):
+            p.co = (*xyz, 1)
+            p.keyframe_insert(data_path="co", frame=frame)
+    return o
+
+
+def simulation(scene, rect, text):
+    c = art.collection(scene, "Reach • simulated geometry")
+    animate(
+        c,
+        "Case 1 • boom",
+        [[world(*p) for p in f["boom"]] for f in FRAMES],
+        flat("Boom symbol", art.WHITE),
+        0.51,
+    )
+    cube = art.mesh(
+        "Schematic endpoint",
+        [(x, y, z) for z in (-0.68, 0.68) for y in (-0.8, 0.8) for x in (-0.8, 0.8)],
+        [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)],
+    )
+    cube.materials.append(flat("Assumed endpoints", "b58cf8"))
+    for i, base in enumerate(FRAMES[0]["lines"]):
+        name = base["id"]
+        records = [row["lines"][i] for row in FRAMES]
+        m = flat("Tension • " + name, SCALE[0])
+        o = animate(
+            c, "Case 1 • " + name, [[world(*p) for p in r["nodes"]] for r in records], m, 0.33
+        )
+        end = world(*base["nodes"][0])
+        art.attach(c, "Assumed • " + name, cube, end)
+        pos = scene.camera.rotation_euler.to_matrix().transposed() @ (end - scene.camera.location)
+        px, py = 1000 + pos.x * 2000 / WIDTH, 600 - pos.y * 2000 / WIDTH
+        text(px + (26 if i < 5 else -58), py + 7, name, 28)
+        y = 754 + 55 * i
+        text(1550, y + 23, name, 28)
+        bar = rect(1620, y, 300, 23, m, 1.5)
+        maximum = max(row["tension_N"] for row in records)
+        if maximum < LIMIT / 100:
+            text(1644, y + 20, f"Peak   {maximum / 1000:.3f} kN", 22)
+        color = m.node_tree.nodes.get("Emission").inputs["Color"]
+        for frame, row in enumerate(records, 1):
+            value = row["tension_N"]
+            u = value / LIMIT
+            if not 0 <= u <= 1:
+                raise ValueError("Increase the tension chart range")
+            o["tension_N"] = value
+            o.keyframe_insert(data_path='["tension_N"]', frame=frame)
+            bar.scale.x = u * WIDTH / 2000
+            bar.keyframe_insert(data_path="scale", index=0, frame=frame)
+            j = int(u > 0.5)
+            a, b = [Vector(art.rgb(h)) for h in SCALE[j : j + 2]]
+            color.default_value = m.diffuse_color = a.lerp(b, 2 * u - j)
+            color.keyframe_insert(data_path="default_value", frame=frame)
+            m.keyframe_insert(data_path="diffuse_color", frame=frame)
+
+
+def reference(scene, text):
+    c = art.collection(scene, "Reach • terrain and reference")
+    data = bpy.data.objects["Seabed • native samples"].data
+    bed = art.attach(c, "Reach terrain • native Z", data)
+    m = data.materials[0].copy()
+    m.name = "Terrain • ghosted"
+    bed.material_slots[0].link = "OBJECT"
+    bed.material_slots[0].material = m
+    shader = m.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Alpha"].default_value = 0.43
+    m.diffuse_color = art.rgb("145073")
+    bed.visible_shadow = False
+    grid = []
+    floor = -CASE["depth_m"]
+    for x in range(0, 101, 10):
+        grid.append([world(x, y, floor) for y in (-20, 20)])
+    for y in range(-20, 21, 10):
+        grid.append([world(x, y, floor) for x in (0, 100)])
+    art.curve(c, "Flat floor • 10 m mesh", grid, flat("Grid", "5397a6"), 0.055)
+    path(
+        c,
+        "Main • mapped",
+        [(*p, 0) for p in art.SITE["alignments"][0]["xy"]],
+        flat("Map orange", art.ORANGE),
+        0.32,
+    )
+    for row in art.SITE["anchors"]:
+        p = Vector((*row["xy"], 0))
+        if 0 < (p - ORIGIN).dot(X) < 100 and abs((p - ORIGIN).dot(Y)) < 50:
+            marker = art.attach(
+                c, "Survey • " + row["label"], bpy.data.meshes["GPS glyph • candidate"], p
+            )
+            marker.scale = (0.85,) * 3
+            marker["label"] = row["label"]
+            pos = scene.camera.rotation_euler.to_matrix().transposed() @ (p - scene.camera.location)
+            text(1020 + pos.x * 2000 / WIDTH, 608 - pos.y * 2000 / WIDTH, row["label"], 22)
+    text(64, 233, "S H O R E W A R D", 21)
+    text(64, 982, "S E A W A R D", 21)
+    text(1040, 974, "Illustrative mooring layout", 25)
+
+
+def main():
+    metric = bpy.data.scenes["01 • Metric survey"]
+    bpy.context.window.scene = metric
+    old = bpy.data.scenes.get(NAME)
+    if old:
+        bpy.data.scenes.remove(old)
+        bpy.data.orphans_purge(do_recursive=True)
+    scene = bpy.data.scenes.new(NAME)
+    scene.render.fps = CASE["fps"]
+    scene.frame_end = len(FRAMES)
+    rig = art.setup(scene)
+    scene["source"] = "data/derived/sim/case1.json"
+    scene["grid_bearing_deg"] = REACH["grid_bearing_deg"]
+    scene["reach_origin_utm16n_m"] = REACH["origin_utm16n_m"]
+    scene["model_depth_m"] = CASE["depth_m"]
+    scene["interpretation"] = (
+        "Illustrative 100 m reach. Simulated legs use a flat floor. GPS markers remain independent at nominal Z = 0."
+    )
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 16
+    camera = art.camera(rig, "Reach • oblique", world(50, 0, -3), 300, 42.545, 40, WIDTH)
+    camera.location += camera.rotation_euler.to_matrix() @ Vector((WIDTH * 0.13, 0, 0))
+    scene.camera = camera
+    rect, text = overlay(scene)
+    reference(scene, text)
+    simulation(scene, rect, text)
+    bpy.context.window.scene = scene
+    scene.frame_set(PEAK_FRAME)
+    bpy.context.window.scene = metric
+    scene.render.filepath = "//../reports/reach.png"
+    out = art.ROOT / "build/reach"
+    out.mkdir(parents=True, exist_ok=True)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(
+        filepath=str(out / "half-moon-bay.blend"), compress=True, relative_remap=False
+    )
+    bpy.context.window.scene = scene
+    scene.frame_set(PEAK_FRAME)
+    scene.render.filepath = "//../../reports/reach.png"
+    bpy.ops.render.render(scene=scene.name, write_still=True)
+
+
+if __name__ == "__main__":
+    main()

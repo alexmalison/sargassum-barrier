@@ -18,3 +18,5 @@ data/incoming/*
 !data/incoming/README.md
 references/downloads/
 *.aux.xml
+*.blend[0-9]*
+*.blend@
