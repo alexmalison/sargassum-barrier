@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Waves at Half Moon Bay | Akumal</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bay: #061e33;
+        --shelf: #0c2b41;
+        --deep: #03182c;
+        --ink: #f3faff;
+        --mist: #b3cddd;
+        --rule: #284a60;
+        --mint: #65e7d5;
+        --sun: #ffd16a;
+        --marker: #ff894f;
+        font:
+          14px/1.5 Inter,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        background: var(--bay);
+        color: var(--ink);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      p,
+      h1,
+      h2,
+      figure {
+        margin: 0;
+      }
+      main {
+        width: min(1210px, 94%);
+        margin: auto;
+        padding: 27px 0 36px;
+      }
+      p {
+        color: var(--mist);
+        font-size: 13px;
+        max-width: 78ch;
+      }
+      h1,
+      h2 {
+        font-family: "Inter Display", "Avenir Next", Inter, "Segoe UI", system-ui, sans-serif;
+        letter-spacing: -0.025em;
+        line-height: 1.18;
+      }
+      h1 {
+        font-size: clamp(23px, 2.2vw, 31px);
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 19px;
+        font-weight: 600;
+        margin-bottom: 13px;
+      }
+      button,
+      input,
+      summary {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        border: 0;
+        background: none;
+        padding: 0;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      input:focus-visible,
+      #chart:focus-visible {
+        outline: 3px solid var(--mint);
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      a,
+      summary,
+      .jump {
+        color: var(--mint);
+        text-underline-offset: 3px;
+      }
+      .jump {
+        text-decoration: underline;
+        text-decoration-style: dotted;
+      }
+      .jump:hover {
+        text-decoration-style: solid;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header,
+      .brand,
+      #legend,
+      .line-key,
+      #probe,
+      .location,
+      .condition {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      #legend,
+      #probe {
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .brand {
+        gap: 14px;
+      }
+      .brand svg {
+        flex: none;
+        width: 46px;
+      }
+      .brand p {
+        margin-top: 4px;
+      }
+      #picker {
+        min-width: 415px;
+      }
+      #picker p {
+        font-weight: 500;
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+      #states {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+      }
+      .condition {
+        gap: 9px;
+        font-size: 13px;
+        border-radius: 6px;
+        padding: 9px 12px;
+        background: var(--shelf);
+        justify-content: center;
+        color: var(--mist);
+        white-space: nowrap;
+      }
+      .condition strong {
+        color: var(--ink);
+        font-size: 15px;
+      }
+      .condition:hover,
+      .location button:hover:not(:disabled) {
+        background: #19485e;
+      }
+      .condition[aria-pressed="true"] {
+        background: var(--mint);
+        color: var(--deep);
+      }
+      .condition[aria-pressed="true"] strong {
+        color: inherit;
+      }
+      #intro {
+        margin: 18px 0 19px;
+        max-width: none;
+        font-size: 14px;
+      }
+      figure {
+        background: var(--deep);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      #legend {
+        padding: 15px 22px 0;
+        flex-wrap: wrap;
+      }
+      #legend strong {
+        font-size: 15px;
+        font-weight: 550;
+      }
+      .line-key {
+        gap: 18px;
+        font-size: 13px;
+      }
+      .line-key label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        min-height: 32px;
+      }
+      .line-key input {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        accent-color: var(--mint);
+      }
+      #rough {
+        accent-color: var(--sun);
+      }
+      .line-key i {
+        display: inline-block;
+        width: 24px;
+        border-top: 3px solid var(--mint);
+      }
+      .line-key .dashed {
+        border-top: 3px dashed var(--sun);
+      }
+      #chart {
+        display: block;
+        width: 100%;
+        touch-action: pan-y;
+        cursor: crosshair;
+        outline-offset: -3px;
+      }
+      #chart:focus-visible {
+        outline-offset: -3px;
+      }
+      #chart text {
+        font-family: inherit;
+        pointer-events: none;
+      }
+      #probe {
+        padding: 13px 22px;
+        background: var(--shelf);
+        gap: 9px;
+      }
+      .location {
+        gap: 9px;
+      }
+      .location button {
+        border: 1px solid #42647a;
+        border-radius: 5px;
+        width: 34px;
+        height: 34px;
+        font-size: 19px;
+        line-height: 1;
+      }
+      #reset {
+        font-size: 12px;
+        width: auto;
+        padding: 0 10px;
+      }
+      #place {
+        font-size: 14px;
+        font-weight: 600;
+        min-width: 123px;
+        text-align: center;
+      }
+      .readout {
+        display: flex;
+        align-items: center;
+        gap: clamp(28px, 4.2vw, 75px);
+        padding-right: 12px;
+      }
+      .readout span {
+        display: block;
+        font-size: 12px;
+        color: var(--mist);
+      }
+      .readout strong {
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .readout small {
+        font-size: 11.5px;
+        display: block;
+        color: var(--mist);
+      }
+      .sand {
+        color: var(--mint);
+      }
+      .rough {
+        color: var(--sun);
+      }
+      #guide {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        color: var(--mist);
+        font-size: 12px;
+        margin: 10px 0 23px;
+      }
+      #results {
+        display: grid;
+        grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+        gap: 42px;
+      }
+      #results:has([hidden]) {
+        grid-template-columns: 1fr;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        text-align: right;
+        margin: 0 0 12px;
+      }
+      th {
+        color: var(--mist);
+        font-weight: 500;
+        font-size: 12px;
+        vertical-align: bottom;
+      }
+      td,
+      th {
+        padding: 6px 0 6px 8px;
+      }
+      td {
+        border-top: 1px solid var(--rule);
+      }
+      td:first-child,
+      th:first-child {
+        padding-left: 0;
+        text-align: left;
+      }
+      #regular {
+        margin-top: 7px;
+      }
+      #peaks {
+        display: grid;
+        row-gap: 12px;
+        margin: 17px 0;
+      }
+      .seed {
+        white-space: nowrap;
+        display: grid;
+        grid-template-columns: 55px minmax(35px, 1fr) 76px 98px;
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .seed strong {
+        font-weight: 600;
+        text-align: right;
+      }
+      .seed small {
+        font-size: 12px;
+        color: var(--mist);
+        text-align: right;
+      }
+      .track {
+        height: 7px;
+        background: #1c4056;
+        border-radius: 1px;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        background: #86c8ed;
+      }
+      details {
+        border-top: 1px solid var(--rule);
+        padding: 16px 0 0;
+        margin-top: 22px;
+      }
+      summary {
+        font-weight: 550;
+        font-size: 13px;
+      }
+      #method {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 13px 40px;
+        margin-top: 14px;
+      }
+      #method strong {
+        color: var(--ink);
+      }
+      @media (max-width: 970px) {
+        .brand svg {
+          width: 35px;
+        }
+        main {
+          width: 96%;
+          padding-top: 18px;
+        }
+        h1 {
+          font-size: 23px;
+        }
+        .condition {
+          padding: 8px 10px;
+        }
+        #picker {
+          min-width: 360px;
+        }
+        #results {
+          gap: 20px;
+        }
+        #guide {
+          margin-bottom: 19px;
+        }
+        #probe {
+          padding: 12px 16px;
+        }
+        .readout {
+          gap: 20px;
+          padding-right: 0;
+        }
+      }
+      @media (max-width: 810px) {
+        main {
+          width: 94%;
+        }
+        header {
+          display: block;
+        }
+        #picker {
+          min-width: 0;
+          margin-top: 12px;
+        }
+        .condition {
+          padding: 8px 3px;
+        }
+        #intro {
+          margin: 12px 0;
+          font-size: 13px;
+        }
+        #legend {
+          padding: 12px 12px 0;
+          gap: 6px 20px;
+        }
+        #legend strong {
+          font-size: 14px;
+        }
+        #results,
+        #method {
+          grid-template-columns: 1fr;
+        }
+        #results {
+          gap: 25px;
+        }
+        #probe {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 9px;
+        }
+        .location,
+        .readout {
+          justify-content: space-between;
+        }
+        .location {
+          justify-content: start;
+        }
+        #reset {
+          margin-left: auto;
+        }
+        .readout {
+          gap: 4px;
+        }
+        .readout strong {
+          font-size: 16px;
+        }
+        .readout span {
+          font-size: 11px;
+        }
+        .seed {
+          grid-template-columns: 55px minmax(24px, 1fr) 72px 94px;
+        }
+      }
+      @media (max-width: 520px) {
+        .condition {
+          flex-direction: column;
+          gap: 0;
+          font-size: 12px;
+        }
+        .brand {
+          gap: 10px;
+        }
+        .brand p {
+          font-size: 12px;
+        }
+        .brand svg {
+          width: 38px;
+        }
+        #picker p {
+          font-size: 12px;
+        }
+        #legend {
+          display: block;
+        }
+        .line-key {
+          margin-top: 2px;
+        }
+        #guide {
+          gap: 4px;
+          font-size: 11.5px;
+        }
+        #place {
+          min-width: 101px;
+          font-size: 12px;
+        }
+        #probe {
+          padding: 11px 12px;
+        }
+        .location {
+          gap: 5px;
+        }
+        #reset {
+          font-size: 12px;
+          padding: 0 8px;
+        }
+        table,
+        td,
+        th {
+          font-size: 12px;
+        }
+        td,
+        th {
+          padding-left: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <g stroke="#66e4d6" stroke-width="2.3" stroke-linecap="round">
+              <path
+                d="M4 14Q13 0 24 9T44 7M4 23Q13 9 24 18T44 16M4 32Q13 18 24 27T44 25M4 41Q13 27 24 36T44 34"
+              />
+            </g>
+            <path d="M11 41L36 6" stroke="#061e33" stroke-width="7" />
+            <path d="M11 41L36 6" stroke="#ff6937" stroke-width="3.5" stroke-linecap="round" />
+            <g fill="white">
+              <circle cx="11" cy="41" r="3" />
+              <circle cx="36" cy="6" r="3" />
+            </g>
+          </svg>
+          <div>
+            <h1>Waves at Half Moon Bay</h1>
+            <p id="scope"></p>
+          </div>
+        </div>
+        <div id="picker">
+          <p id="stateHeading">Local boundary inputs for significant height and peak period</p>
+          <div id="states" role="group" aria-labelledby="stateHeading"></div>
+        </div>
+      </header>
+      <p id="intro"></p>
+      <figure aria-label="Significant wave height and sampled depth across the bay">
+        <div id="legend">
+          <strong>Significant wave height, Hₛ (m)</strong>
+          <div class="line-key">
+            <label>
+              <input type="checkbox" id="bed" checked />
+              <i></i>
+              Sand friction
+            </label>
+            <label>
+              <input type="checkbox" id="rough" checked />
+              <i class="dashed"></i>
+              Rough bed
+            </label>
+          </div>
+        </div>
+        <svg
+          id="chart"
+          role="slider"
+          aria-label="Cross-section position, from seaward to shoreward. Use arrow keys to inspect each sample."
+          tabindex="0"
+          aria-valuemin="0"
+        ></svg>
+        <figcaption id="probe">
+          <div class="location">
+            <button id="back" aria-label="One sample seaward" title="One sample seaward">‹</button>
+            <span id="place"></span>
+            <button id="next" aria-label="One sample shoreward" title="One sample shoreward">›</button>
+            <button id="reset">To barrier</button>
+          </div>
+          <div class="readout">
+            <div>
+              <span>Water depth</span>
+              <strong id="sampleDepth"></strong>
+              <small id="sampleNumber"></small>
+            </div>
+            <div>
+              <span>Sand Hₛ</span>
+              <strong id="sampleSand" class="sand"></strong>
+              <small id="breakSand"></small>
+            </div>
+            <div>
+              <span>Rough Hₛ</span>
+              <strong id="sampleRough" class="rough"></strong>
+              <small id="breakRough"></small>
+            </div>
+          </div>
+        </figcaption>
+      </figure>
+      <div id="guide">
+        <span id="instructions"></span>
+        <span id="scales"></span>
+      </div>
+      <div id="results">
+        <section>
+          <h2>From the boundary to the barrier</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Friction</th>
+                <th>Starting Hₛ</th>
+                <th>At barrier</th>
+                <th>Change</th>
+                <th>First 1% breaking</th>
+              </tr>
+            </thead>
+            <tbody id="comparisons"></tbody>
+          </table>
+          <p id="spectrum"></p>
+          <p id="regular">
+            State D uses 2 m and 5 s to define a spectrum at the local boundary. Regular Case 1 applies one
+            repeating 2 m, 5 s wave directly at the barrier.
+          </p>
+        </section>
+        <section id="loads" hidden>
+          <h2>Simulated peak mooring tension</h2>
+          <div id="peaks"></div>
+          <p id="loadNote"></p>
+        </section>
+      </div>
+      <details>
+        <summary>How to read the model and its limits</summary>
+        <div id="method">
+          <p>
+            <strong>Boundary conditions.</strong>
+            Each state starts with a JONSWAP spectrum and 20° directional spread. Nominal inputs can differ
+            slightly from SWAN’s spectral Hₛ at the first sample. Changes in the table use that calculated
+            starting height. The curves show significant height over distance. The model averages over
+            individual waves.
+          </p>
+          <p>
+            <strong>Wave model.</strong>
+            The stationary one-dimensional SWAN run omits wind, currents, tide, surge, setup, whitecapping and
+            alongshore variation. The orange marker locates the barrier. SWAN includes no barrier structure,
+            so the shoreward curves cannot show its effect.
+          </p>
+          <p>
+            <strong>Bed friction.</strong>
+            Both runs include depth-induced breaking. Sand uses JONSWAP friction of 0.038 m²/s³. The rough bed
+            uses Madsen friction with 0.16 m roughness. Neither value has been measured here. The two examples
+            do not establish bounds.
+          </p>
+          <p>
+            <strong>Breaking fraction.</strong>
+            The table links to the first sample where SWAN’s fraction of breaking waves is at least 1%. This
+            threshold does not locate a permanent surf line. The model resolves no individual breaking wave.
+          </p>
+          <p id="orientation"></p>
+          <p>
+            <strong>Depth source.</strong>
+            CONABIO, Cerdeira-Estrada et al. (2022),
+            <a href="https://doi.org/10.6084/m9.figshare.17868773.v4">ArrecifeSAM v4</a>
+            ,
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+            . Depth increases downward from raster zero. The vertical datum and local observation date are
+            unspecified. Contiguous data end on both sides of the section.
+          </p>
+        </div>
+      </details>
+      <noscript>Enable JavaScript to inspect this offline cross-section.</noscript>
+    </main>
+    <script id="wave-data" type="application/json">
+      __WAVE_DATA__
+    </script>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const data = JSON.parse($("wave-data").textContent);
+      const { offset, depth, states, barrier, step } = data;
+      const chart = $("chart"),
+        last = offset.length - 1,
+        lengthM = offset[0] - offset[last];
+      const styles = getComputedStyle(document.documentElement);
+      const colour = (name) => styles.getPropertyValue("--" + name).trim();
+      const sea = colour("mint"),
+        gold = colour("sun"),
+        orange = colour("marker"),
+        ink = colour("ink"),
+        mist = colour("mist"),
+        navy = colour("deep");
+      const runs = ["bed", "rough"];
+      const heights = Object.values(states).flatMap((s) => runs.flatMap((k) => s[k].hs));
+      const heightLimit = Math.ceil(Math.max(...heights) * 2) / 2;
+      const depthLimit = Math.ceil(Math.max(...depth) / 4) * 4;
+      const maxPeak = Math.max(...Object.values(states).flatMap((s) => s.peaks.map((p) => p.newtons)), 1);
+      const metres = (v, places = 3) => v.toFixed(places) + " m";
+      const place = (i) =>
+        offset[i] === 0
+          ? "Barrier, 0 m"
+          : Math.abs(offset[i]) + (offset[i] > 0 ? " m seaward" : " m shoreward");
+      const signed = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
+      const percent = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(100 * n).toFixed(1) + "%";
+      let active = "d",
+        selected = barrier,
+        pinned = barrier,
+        left,
+        right,
+        topY,
+        baseY,
+        seaY,
+        bedY;
+      const sx = (i) => left + ((right - left) * i) / last;
+      const hy = (v) => baseY - ((baseY - topY) * v) / heightLimit;
+      const dy = (v) => seaY + ((bedY - seaY) * v) / depthLimit;
+      $("scope").textContent = `${lengthM} m SWAN transect in Akumal, México`;
+      $("intro").textContent =
+        `Continuous depth data end ${offset[0]} m seaward of the barrier. The 1D SWAN runs assume local waves there. They do not trace a storm from offshore.`;
+      $("instructions").textContent = `Use the arrows for ${step} m steps or tap the plot to pin a position.`;
+      $("orientation").textContent =
+        `The section crosses the midpoint of the 100 m test reach at a seaward grid bearing of ${data.bearing.toFixed(2)}°. Offsets are positive seaward. Each depth step represents one of ${depth.length} samples taken every ${step} m from the native satellite cells.`;
+      chart.setAttribute("aria-valuemax", last);
+      for (const [id, s] of Object.entries(states)) {
+        const b = document.createElement("button");
+        b.className = "condition";
+        b.id = "state-" + id;
+        const letter = document.createElement("strong");
+        letter.textContent = id.toUpperCase();
+        b.append(letter, `${s.forcing[0]} m / ${s.forcing[1]} s`);
+        b.setAttribute(
+          "aria-label",
+          `State ${id.toUpperCase()}, significant height ${s.forcing[0]} metres, peak period ${s.forcing[1]} seconds`,
+        );
+        b.onclick = () => choose(id);
+        $("states").append(b);
+      }
+      function node(tag, attributes, parent = chart) {
+        const n = document.createElementNS(chart.namespaceURI, tag);
+        for (const [key, val] of Object.entries(attributes)) n.setAttribute(key, val);
+        parent.append(n);
+        return n;
+      }
+      function label(x, y, text, anchor = "start", fill = mist, size = 12, weight = 450) {
+        node("text", {
+          x,
+          y,
+          fill,
+          "text-anchor": anchor,
+          "font-size": size,
+          "font-weight": weight,
+        }).textContent = text;
+      }
+      function line(x1, y1, x2, y2, stroke, width = 1, dash = "") {
+        return node("line", { x1, y1, x2, y2, stroke, "stroke-width": width, "stroke-dasharray": dash });
+      }
+      function draw() {
+        const s = states[active],
+          w = chart.clientWidth;
+        const mobile = w < 570;
+        left = mobile ? 32 : 49;
+        right = w - (mobile ? 17 : 29);
+        topY = mobile ? 38 : 43;
+        baseY = topY + (mobile ? 109 : 145);
+        seaY = baseY + (mobile ? 40 : 44);
+        bedY = seaY + (mobile ? 128 : 151);
+        const h = bedY + 39;
+        chart.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        chart.style.height = h + "px";
+        chart.replaceChildren();
+        const defs = node("defs", {});
+        const water = node(
+          "linearGradient",
+          { id: "water", gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: seaY, y2: bedY },
+          defs,
+        );
+        for (const [t, c] of [
+          [0, "#51d8c6"],
+          [0.32, "#119bbb"],
+          [0.67, "#135986"],
+          [1, "#113f6a"],
+        ])
+          node("stop", { offset: t, "stop-color": c }, water);
+        const pattern = node(
+          "pattern",
+          { id: "cut", width: 8, height: 8, patternUnits: "userSpaceOnUse" },
+          defs,
+        );
+        node("path", { d: "M0 8L8 0", stroke: "#1b3849", "stroke-width": 1 }, pattern);
+        const tick = mobile ? 11 : 12,
+          bx = sx(barrier);
+        label(left, 24, mobile ? "Boundary" : "Local boundary", "start", ink, tick, 550);
+        label(bx, 24, "Barrier", "middle", orange, tick, 650);
+        label(right, 24, mobile ? "Shoreward end" : "Shoreward data limit", "end", ink, tick, 550);
+        for (let m = 0; m <= heightLimit; m++) {
+          line(left, hy(m), right, hy(m), "#254156");
+          label(left - 10, hy(m) + 4, m, "end", mist, tick);
+        }
+        label(mobile ? 12 : 22, baseY + 27, "Water depth (m)", "start", ink, mobile ? 13 : 15, 550);
+        label(right - 32, baseY + 27, mobile ? "Shoreward" : "Wave travel toward shore", "end", mist, tick);
+        node("path", {
+          d: `M${right - 24} ${baseY + 23}h23l-5 -5m5 5l-5 5`,
+          stroke: mist,
+          fill: "none",
+          "stroke-width": 1.5,
+        });
+        const bottom =
+          "M" +
+          sx(0) +
+          " " +
+          dy(depth[0]) +
+          depth
+            .slice(1)
+            .map((d, i) => `H${sx(i + 0.5)}V${dy(d)}`)
+            .join("") +
+          "H" +
+          right;
+        node("path", { d: bottom + `V${bedY}H${left}Z`, fill: "url(#cut)" });
+        node("path", { d: bottom + `V${seaY}H${left}Z`, fill: "url(#water)" });
+        for (let m = 0; m <= depthLimit; m += 4) {
+          line(left, dy(m), right, dy(m), m === 0 ? "#a9fff1" : "#aac8d534");
+          label(left - 10, dy(m) + 4, m, "end", mist, tick);
+        }
+        node("path", { d: bottom, stroke: "#c4eae9", fill: "none", "stroke-width": 1.6 });
+        const ticks = [0, barrier, last];
+        if (w > 560)
+          for (let i = 1; i < last; i++) if (offset[i] !== 0 && offset[i] % 200 === 0) ticks.push(i);
+        for (const i of ticks) {
+          if (i !== barrier) {
+            line(sx(i), topY - 7, sx(i), baseY, "#8aaec354", 1, "3 4");
+            line(sx(i), seaY, sx(i), bedY, "#c2dbe54a", 1, "3 4");
+          }
+          label(
+            sx(i),
+            bedY + 23,
+            signed(offset[i]) + " m",
+            i === 0 ? "start" : i === last ? "end" : "middle",
+            i === barrier ? orange : mist,
+            tick,
+            i === barrier ? 650 : 500,
+          );
+        }
+        line(bx, topY - 9, bx, bedY + 6, orange, 1.8, "5 4");
+        for (const key of runs) {
+          if (!$(key).checked) continue;
+          const d = s[key].hs.map((v, i) => (i === 0 ? "M" : "L") + sx(i) + " " + hy(v)).join("");
+          const dash = key === "bed" ? "" : "8 6";
+          node("path", {
+            d,
+            fill: "none",
+            stroke: key === "bed" ? sea : gold,
+            "stroke-width": key === "bed" ? 3 : 2.4,
+            "stroke-linejoin": "round",
+            "stroke-dasharray": dash,
+          });
+        }
+        node("circle", { cx: bx, cy: seaY, r: 5, stroke: navy, fill: orange, "stroke-width": 1.5 });
+        const guide = node("g", { id: "cross", "pointer-events": "none" });
+        node(
+          "path",
+          {
+            id: "needle",
+            d: `M0 ${topY - 7}V${baseY}M0 ${seaY}V${bedY + 6}`,
+            stroke: ink,
+            "stroke-width": 1.3,
+          },
+          guide,
+        );
+        for (const [id, fill] of [
+          ["sandTip", sea],
+          ["roughTip", gold],
+          ["depthTip", ink],
+        ]) {
+          node(
+            "circle",
+            { id, cx: 0, cy: 0, r: id === "sandTip" ? 5.5 : 4, fill, stroke: navy, "stroke-width": 1.6 },
+            guide,
+          );
+        }
+        const ve = (h) => (h * lengthM) / (right - left);
+        $("scales").textContent =
+          `Vertical exaggeration   ·   Hₛ ${ve((baseY - topY) / heightLimit).toFixed(1)}×   ·   Depth ${ve((bedY - seaY) / depthLimit).toFixed(1)}×`;
+        probe(selected);
+      }
+      function probe(index, pin = false) {
+        selected = Math.max(0, Math.min(last, index));
+        if (pin) pinned = selected;
+        const i = selected,
+          s = states[active];
+        $("cross").setAttribute("transform", `translate(${sx(i)},0)`);
+        $("needle").style.opacity = i === barrier ? 0 : 1;
+        $("sandTip").setAttribute("cy", hy(s.bed.hs[i]));
+        $("roughTip").setAttribute("cy", hy(s.rough.hs[i]));
+        $("depthTip").setAttribute("cy", dy(depth[i]));
+        $("sandTip").style.display = $("bed").checked ? "" : "none";
+        $("roughTip").style.display = $("rough").checked ? "" : "none";
+        $("place").textContent = place(i);
+        $("back").disabled = i === 0;
+        $("next").disabled = i === last;
+        $("reset").disabled = i === barrier;
+        $("sampleDepth").textContent = metres(depth[i], 1);
+        $("sampleNumber").textContent = `Sample ${i + 1} of ${offset.length}`;
+        const fraction = (q) =>
+          (!q ? "0" : q < 0.0001 ? "<0.01" : (100 * q).toFixed(q < 0.01 ? 2 : 1)) + "% breaking";
+        $("breakSand").textContent = fraction(s.bed.qb[i]);
+        $("breakRough").textContent = fraction(s.rough.qb[i]);
+        $("sampleSand").textContent = metres(s.bed.hs[i]);
+        $("sampleRough").textContent = metres(s.rough.hs[i]);
+        chart.setAttribute("aria-valuenow", i);
+        chart.setAttribute(
+          "aria-valuetext",
+          `${place(i)}, depth ${metres(depth[i], 1)}, sand height ${metres(s.bed.hs[i])}, rough height ${metres(s.rough.hs[i])}`,
+        );
+      }
+      function atPointer(event) {
+        const x = event.clientX - chart.getBoundingClientRect().left;
+        return Math.round(((x - left) * last) / (right - left));
+      }
+      chart.onpointerdown = (e) => probe(atPointer(e), true);
+      chart.onpointermove = (e) => probe(atPointer(e), e.pointerType !== "mouse" || e.buttons === 1);
+      chart.onpointerleave = () => probe(pinned);
+      chart.onkeydown = (e) => {
+        const keys = {
+          Home: 0,
+          End: last,
+          ArrowLeft: selected - 1,
+          ArrowRight: selected + 1,
+          ArrowUp: selected + 1,
+          ArrowDown: selected - 1,
+          PageUp: selected + 10,
+          PageDown: selected - 10,
+          Escape: barrier,
+        };
+        if (Object.hasOwn(keys, e.key)) {
+          e.preventDefault();
+          probe(keys[e.key], true);
+        }
+      };
+      $("back").onclick = () => probe(selected - 1, true);
+      $("next").onclick = () => probe(selected + 1, true);
+      $("reset").onclick = () => probe(barrier, true);
+      for (const key of runs)
+        $(key).onchange = () => {
+          if (!$("bed").checked && !$("rough").checked) $(key === "bed" ? "rough" : "bed").checked = true;
+          draw();
+        };
+      function choose(id) {
+        active = id;
+        for (const key of Object.keys(states)) $("state-" + key).setAttribute("aria-pressed", key === id);
+        const s = states[id];
+        $("comparisons").replaceChildren();
+        for (const run of runs) {
+          const { hs, first } = s[run];
+          const row = $("comparisons").insertRow();
+          const tag = row.insertCell();
+          tag.textContent = run === "bed" ? "Sand" : "Rough";
+          tag.className = run === "bed" ? "sand" : "rough";
+          for (const text of [metres(hs[0]), metres(hs[barrier]), percent(hs[barrier] / hs[0] - 1)])
+            row.insertCell().textContent = text;
+          const cell = row.insertCell();
+          if (first == null) cell.textContent = "None";
+          else {
+            const b = document.createElement("button");
+            b.className = "jump";
+            b.textContent = place(first);
+            b.onclick = () => {
+              probe(first, true);
+              chart.focus({ preventScroll: true });
+              chart.scrollIntoView({ block: "nearest" });
+            };
+            cell.append(b);
+          }
+        }
+        $("spectrum").textContent =
+          `The sand spectrum at the barrier has ${s.components} components and peaks at ${s.peakPeriod.toFixed(2)} s. Its integrated Hₛ of ${metres(s.integrated, 4)} differs from SWAN by ${(Math.abs(s.integrated / s.bed.hs[barrier] - 1) * 100).toFixed(3)}%.`;
+        $("loads").hidden = !s.peaks.length;
+        $("peaks").replaceChildren();
+        for (const p of s.peaks) {
+          const row = document.createElement("div");
+          row.className = "seed";
+          const bar = document.createElement("div");
+          bar.className = "track";
+          const fill = document.createElement("i");
+          fill.style.width = (100 * p.newtons) / maxPeak + "%";
+          bar.append(fill);
+          const force = document.createElement("strong");
+          force.textContent = (p.newtons / 1000).toFixed(2) + " kN";
+          const detail = document.createElement("small");
+          detail.textContent = `${p.line} at ${p.time.toFixed(1)} s`;
+          row.append(`Seed ${p.seed}`, bar, force, detail);
+          $("peaks").append(row);
+        }
+        if (s.peaks.length)
+          $("loadNote").textContent =
+            `Each seed draws new phases and shifts frequencies within the sand spectrum’s bins. All ${s.peaks[0].duration} s runs impose a 1.5 m/s current and 15 m/s wind. Peaks at the upper connections are sampled from unvalidated simulations.`;
+        draw();
+      }
+      choose("d");
+      new ResizeObserver(draw).observe(chart);
+    </script>
+  </body>
+</html>

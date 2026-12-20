@@ -43,6 +43,9 @@ header p {color: var(--muted); font-size: 14px; margin-top: 6px}
 .case select {width: clamp(155px, 22vw, 300px); color: var(--ink); font-weight: 590; min-height: 40px}
 .conditions {justify-content: space-between; flex-wrap: wrap; gap: 6px 15px; color: var(--muted); font-size: 14px; padding: 10px 0 14px; border-top: 1px solid var(--line)}
 .conditions b {color: var(--ink); font-weight: 600; white-space: nowrap; margin-left: 3px}
+#excerpt {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 0 0 10px; color: var(--muted); font-size: 13px}
+#excerpt[hidden] {display: none}
+#excerpt strong {color: var(--sea); font-weight: 600}
 #workspace {background: var(--bay); border-radius: 12px; overflow: hidden}
 .model {display: grid; grid-template-columns: minmax(0,1fr) clamp(255px, 26%, 332px)}
 .stage {position: relative; min-width: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at center, #093552, var(--bay) 76%)}
@@ -141,7 +144,8 @@ details p {margin: 8px 0}
 }
 @media (max-width: 699px) {
   main {width: 100%; padding-top: 14px}
-  header, .conditions, .chart-heading, footer {margin-inline: 13px}
+  header, .conditions, #excerpt, .chart-heading, footer {margin-inline: 13px}
+  #excerpt {justify-content: flex-start; font-size: 12px}
   header {align-items: stretch; flex-direction: column; gap: 10px; margin-bottom: 10px}
   header p {font-size: 13px}
   .case {flex-direction: row; align-items: center; gap: 10px}
@@ -208,11 +212,17 @@ details p {margin: 8px 0}
   <div id="viewer" hidden>
     <div class="conditions">
       <span>Depth <b id="depth"></b></span>
-      <span>Wave height <b id="height"></b></span>
-      <span>Period <b id="period"></b></span>
+      <span><span id="height-label">Wave height</span> <b id="height"></b></span>
+      <span><span id="period-label">Period</span> <b id="period"></b></span>
       <span>Current <b id="current"></b></span>
       <span>Wind <b id="wind"></b></span>
       <span>Blocked depth <b id="blockage"></b></span>
+    </div>
+    <div id="excerpt" hidden>
+      <strong id="excerpt-label"></strong>
+      <span>Run time <span id="run-clock"></span> of <span id="run-duration"></span></span>
+      <span>Seed <span id="seed"></span></span>
+      <span>Approximate surface shading</span>
     </div>
     <section id="workspace" aria-label="Simulation replay">
       <div class="model">
@@ -278,7 +288,8 @@ details p {margin: 8px 0}
       <span>Max offset <b id="surge"></b></span>
     </div>
     <footer>
-      <p><strong>Illustrative model only.</strong> The short reach uses assumed anchor positions, a flat bed and a single regular wave. These samples cannot predict site loads or establish safe working limits.</p>
+      <p><strong>Illustrative model only.</strong> The short reach uses assumed anchor positions, a flat bed and <span id="wave-model">a single regular wave</span>. These samples cannot predict site loads or establish safe working limits.</p>
+      <p id="swan-note" hidden></p>
       <p><strong>Model assumptions.</strong> At the free ends of the reach, O1 and O5 each serve half the width of an interior station. <span id="slack"></span> The wave prescribes the screen’s vertical motion. Only the net receives direct wind and water drag.</p>
       <details>
         <summary>Reading the replay and using the controls</summary>
@@ -310,6 +321,7 @@ document.querySelector(".ramp").style.background = "linear-gradient(90deg," +
   colors.map(c => "rgb(" + c.join(",") + ")").join(",") + ")";
 
 let cases, run, frames, peaks, maximum, station = 0, step = 0;
+let directional, waveHeightLimit, waveGrid;
 let playing = false, lastTick = 0, playTime = 0, animation;
 const wide = matchMedia("(min-width: 700px)");
 const camera = {view: "3d"};
@@ -338,11 +350,34 @@ function setCase(index) {
   run = cases[index];
   frames = run.frames;
   const {wave, assumptions, numerics} = run;
+  directional = wave.kind === "directional";
+  waveGrid = null;
+  waveHeightLimit = directional ?
+    Math.max(1.3 * wave.hs_m, ...frames.map(f => Math.max(...f.boom.map(b => b[2])))) :
+    wave.amplitude_m;
   const boom = frames[0].boom;
   $("reach").textContent = fmt(boom.at(-1)[0] - boom[0][0]);
   $("depth").textContent = fmt(run.depth_m) + " m";
-  $("height").textContent = fmt(2 * wave.amplitude_m) + " m";
-  $("period").textContent = wave.amplitude_m && wave.omega_rad_s ? fmt(2 * Math.PI / wave.omega_rad_s) + " s" : "—";
+  $("height-label").textContent = directional ? "Local Hs" : "Wave height";
+  $("period-label").textContent = directional ? "Peak period" : "Period";
+  $("height").textContent = fmt(directional ? wave.hs_m : 2 * wave.amplitude_m) + " m";
+  $("period").textContent = directional ? fmt(wave.peak_period_s) + " s" :
+    wave.amplitude_m && wave.omega_rad_s ? fmt(2 * Math.PI / wave.omega_rad_s) + " s" : "—";
+  $("wave-model").textContent = directional ? "a seeded directional wave field" : "a single regular wave";
+  $("excerpt").hidden = $("swan-note").hidden = !directional;
+  if (directional) {
+    $("excerpt-label").textContent = fmt(finish() - origin()) + " s excerpt with peak load";
+    $("run-duration").textContent = fmt(run.full_duration_s) + " s";
+    $("seed").textContent = run.seed;
+    $("swan-note").textContent =
+      "Case 1 applies a single regular wave at the barrier. Here SWAN transforms an assumed " +
+      "spectrum from a boundary 356 m seaward along a mapped one-dimensional transect. " +
+      "Boundary significant height (Hs) is " + fmt(wave.boundary_hs_m) + " m and peak period is " +
+      fmt(wave.boundary_tp_s) + " s. The values above are local to the barrier. No measured waves were used. " +
+      "The net experiences linear wave velocities plus a uniform " + fmt(run.current_mps) +
+      " m/s current. The replay clock starts " + fmt(run.excerpt_start_s) +
+      " s into the " + fmt(run.full_duration_s) + " s run after warmup. Line peaks on the chart cover only this excerpt.";
+  }
   $("current").textContent = fmt(run.current_mps) + " m/s";
   $("wind").textContent = fmt(run.wind_mps) + " m/s";
   $("blockage").textContent = fmt(run.blocked_fraction * 100) + "%";
@@ -398,6 +433,7 @@ function paint() {
   $("time").value = step;
   $("time").setAttribute("aria-valuetext", frame.t_s.toFixed(2) + " seconds");
   $("now").textContent = frame.t_s.toFixed(2);
+  if (directional) $("run-clock").textContent = (run.excerpt_start_s + frame.t_s).toFixed(2) + " s";
   frame.lines.forEach((l, i) => {
     const button = $("stations").children[i];
     const fraction = l.tension_N / (maximum.load || 1);
@@ -572,7 +608,7 @@ function cameraFor(w, h) {
   const middle = (x0 + x1) / 2;
   const y1 = Math.max(run.assumptions.horizontal_offset_m, ...frames.map(f => f.max_surge_m)) + 4;
   const y0 = -y1;
-  const d = run.depth_m, crest = run.wave.amplitude_m + run.assumptions.freeboard_m;
+  const d = run.depth_m, crest = waveHeightLimit + run.assumptions.freeboard_m;
   const spanX = (x1 - x0) * Math.abs(C) + (y1 - y0) * Math.abs(S);
   const spanY = ((x1 - x0) * Math.abs(S) + (y1 - y0) * Math.abs(C)) * P + (d + crest) * Q;
   const scale = camera.zoom * Math.min((w - 32) / spanX, (h - 42) / spanY);
@@ -583,12 +619,80 @@ function cameraFor(w, h) {
   return {x0, x1, y0, y1, d, profile, top, scale, project, C, S, P};
 }
 
+// Separate the spatial phases so each frame needs one sine/cosine pair per component.
+function directionalGrid(view, sliceX) {
+  const {x0, x1, y0, y1} = view;
+  const components = run.wave.components;
+  const samples = (a, b, n) => Array.from({length:n + 1}, (_,i) => a + (b-a)*i/n);
+  const xs = sliceX === null ? samples(x0, x1, 44) : [sliceX];
+  const ys = samples(y0, y1, sliceX === null ? 48 : 96);
+  const size = components.length * 2;
+  function basis(distance, axis) {
+    const values = new Float64Array(size);
+    for (let i = 0; i < size; i += 2) {
+      const angle = components[i/2][axis] * distance;
+      values[i] = Math.cos(angle);
+      values[i+1] = Math.sin(angle);
+    }
+    return values;
+  }
+  const componentsOrigin = run.wave.origin_x_m ?? 2*run.assumptions.spacing_m;
+  const along = xs.map(x => basis(x-componentsOrigin, 1));
+  const across = ys.map(y => basis(y, 2));
+  const temporal = new Float64Array(size), row = new Float64Array(size);
+  const heights = ys.map(() => new Float64Array(xs.length));
+  let lastTime;
+  function at(time) {
+    if (time === lastTime) return heights;
+    for (let k = 0; k < size; k += 2) {
+      const [amplitude,,,omega,phase] = components[k/2];
+      const angle = phase - omega * time;
+      temporal[k] = amplitude * Math.cos(angle);
+      temporal[k+1] = amplitude * Math.sin(angle);
+    }
+    for (let j = 0; j < ys.length; j++) {
+      const y = across[j];
+      for (let k = 0; k < size; k += 2) {
+        row[k] = y[k]*temporal[k] - y[k+1]*temporal[k+1];
+        row[k+1] = y[k]*temporal[k+1] + y[k+1]*temporal[k];
+      }
+      for (let i = 0; i < xs.length; i++) {
+        const x = along[i];
+        let value = 0;
+        for (let k = 0; k < size; k += 2) value += x[k]*row[k] - x[k+1]*row[k+1];
+        heights[j][i] = value;
+      }
+    }
+    lastTime = time;
+    return heights;
+  }
+  return {xs, ys, sliceX, at};
+}
+
+function surfaceSamples(view, time) {
+  const {x0,x1,y0,y1,profile} = view;
+  const slice = profile ? frames[step].lines[station].nodes.at(-1)[0] : null;
+  if (directional) {
+    if (waveGrid?.sliceX !== slice) waveGrid = directionalGrid(view, slice);
+    return {xs: waveGrid.xs, ys: waveGrid.ys, z: waveGrid.at(time)};
+  }
+  const {amplitude_m: a, k_rad_m: k, omega_rad_s: omega} = run.wave;
+  const xs = slice === null ? [x0,x1] : [slice];
+  const ys = Array.from({length: 97}, (_,i) => y0 + (y1 - y0) * i / 96);
+  const z = ys.map(y => xs.map(() => a * Math.cos(k * y - omega * time)));
+  return {xs,ys,z};
+}
+
+const waveColors = Array.from({length: 65}, (_,i) => {
+  const level = i/64;
+  return "rgba(32,216,203," + (.1 + .37*level + .25*level**5) + ")";
+});
+
 function water(c, view, time) {
   const {x0, x1, y0, y1, d, project: p, C, S, profile, top} = view;
-  const {amplitude_m: a, k_rad_m: k, omega_rad_s: omega} = run.wave;
-  const z = y => a * Math.cos(k * y - omega * time);
-  const rows = Array.from({length: 97}, (_,i) => y0 + (y1 - y0) * i / 96);
-  const outer = x => rows.map(y => p(x, y, z(y)));
+  const {xs, ys, z} = surfaceSamples(view,time);
+  const rows = ys.map((y,j) => xs.map((x,i) => p(x,y,z[j][i])));
+  const column = i => rows.map(row => row[i]);
   const bottom = (x, y) => p(x, y, -d);
   const bed = [bottom(x0, y0), bottom(x1, y0), bottom(x1, y1), bottom(x0, y1)];
   const bedColor = c.createLinearGradient(...bed[0], ...bed[2]);
@@ -603,10 +707,11 @@ function water(c, view, time) {
     path(c, [bottom(x0, y), bottom(x1, y)], y % 20 === 0 ? "#c6f8ff64" : "#c6f8ff2c");
   }
 
-  const nearX = S > 0 ? x0 : x1, nearY = C > 0 ? y0 : y1;
+  const ix = S > 0 ? 0 : xs.length-1, iy = C > 0 ? 0 : ys.length-1;
+  const nearX = xs[ix], nearY = ys[iy];
   if (!top) {
-    const near = [bottom(x0, nearY), bottom(x1, nearY), p(x1,nearY,z(nearY)), p(x0,nearY,z(nearY))];
-    const side = [...outer(nearX), bottom(nearX, y1), bottom(nearX, y0)];
+    const near = [bottom(x0, nearY), ...rows[iy], bottom(x1, nearY)];
+    const side = [...column(ix), bottom(nearX, y1), bottom(nearX, y0)];
     const tint = c.createLinearGradient(...bottom(nearX, nearY), ...p(nearX, nearY, 1));
     tint.addColorStop(0, profile ? "#053857" : "#04618d88");
     tint.addColorStop(1, profile ? "#118d9f" : "#15bcb79a");
@@ -615,30 +720,45 @@ function water(c, view, time) {
   }
 
   if (profile) {
-    path(c, outer(nearX), "#6bf3e4", 2);
+    path(c, column(0), "#6bf3e4", 2);
     for (let y = Math.ceil(y0/5)*5; y <= y1; y += 5) {
-      path(c, [bottom(50,y), p(50,y,z(y))], "#bcf8ff26");
+      const j = Math.round((y-y0)/(y1-y0)*(ys.length-1));
+      path(c, [bottom(nearX,y), p(nearX,y,z[j][0])], "#bcf8ff26");
     }
     c.setLineDash([5, 4]);
-    path(c, [p(50,y0,0), p(50,y1,0)], "#c8f9ff88");
+    path(c, [p(nearX,y0,0), p(nearX,y1,0)], "#c8f9ff88");
     c.setLineDash([]);
-    path(c, [bottom(50,y0),bottom(50,y1)], "#d8ba86", 2.5);
+    path(c, [bottom(nearX,y0),bottom(nearX,y1)], "#d8ba86", 2.5);
     return;
   }
 
-  // Each strip follows the imposed sinusoid. Brightness follows its local slope.
-  for (let j = 0; j < rows.length - 1; j++) {
-    const y = rows[j], next = rows[j + 1];
-    const slope = a * Math.sin(k * (y + next) / 2 - omega * time);
-    const opacity = 0.14 + 0.14 * (1 + slope) + 0.1 * Math.pow(Math.max(0, slope), 6);
-    const band = [p(x0,y,z(y)), p(x1,y,z(y)), p(x1,next,z(next)), p(x0,next,z(next))];
-    path(c, band, "rgba(32,216,203," + opacity * .41 + ")", .8, "rgba(32,216,203," + opacity + ")");
-    if (j % 8 === 0) path(c, band.slice(0,2), "#c1fff93d", .8);
+  const {amplitude_m: a, k_rad_m: k, omega_rad_s: omega} = run.wave;
+  for (let j = 0; j < ys.length - 1; j++) {
+    const band = [...rows[j], ...rows[j+1].slice().reverse()];
+    if (directional) {
+      // One gradient per strip interpolates the slope shading between grid samples.
+      const shade = c.createLinearGradient(...rows[j][0], ...rows[j].at(-1));
+      for (let i = 0; i < xs.length; i++) {
+        const slope = (z[j][i] - z[j+1][i]) / (ys[j+1]-ys[j]);
+        const color = waveColors[clamp(Math.round(32 + 105*slope),0,64)];
+        shade.addColorStop(i/(xs.length-1), color);
+      }
+      path(c, band, shade, .5, shade);
+    } else {
+      const slope = a * Math.sin(k * (ys[j] + ys[j+1]) / 2 - omega * time);
+      const opacity = 0.14 + 0.14 * (1 + slope) + 0.1 * Math.pow(Math.max(0, slope), 6);
+      path(c, band, "rgba(32,216,203," + opacity * .41 + ")", .8, "rgba(32,216,203," + opacity + ")");
+    }
+    if (j % (directional ? 4 : 8) === 0) path(c, rows[j], "#c1fff93d", .8);
   }
-  for (let x = 0; x < x1; x += 10) path(c, outer(x), "#d1fff628", .8);
-  path(c, outer(x0), "#9dfff1bd", 1.2);
-  path(c, outer(x1), "#9dfff1bd", 1.2);
-  for (const y of [y0, y1]) path(c, [p(x0,y,z(y)),p(x1,y,z(y))], "#9dfff1bc", 1.3);
+  if (directional) {
+    for (let i = 2; i < xs.length; i += 4) path(c, column(i), "#d1fff628", .8);
+  } else {
+    for (let x = 0; x < x1; x += 10) path(c, ys.map((y,j) => p(x,y,z[j][0])), "#d1fff628", .8);
+  }
+  for (const edge of [column(0),column(xs.length-1),rows[0],rows.at(-1)]) {
+    path(c, edge, "#9dfff1bd", 1.2);
+  }
 }
 
 function drawScreen(c, view, frame) {
@@ -738,7 +858,7 @@ function drawLabels(c, view, frame, w, h) {
   c.fillText(meters + " m", (x0+w-18)/2,y0-13);
   if (view.profile) {
     const [x,y,z] = frame.lines[station].nodes.at(-1);
-    const [start,crest] = view.project(x,0,run.wave.amplitude_m + 1);
+    const [start,crest] = view.project(x,0,waveHeightLimit + 1);
     const [end,boomY] = view.project(x,y,z+run.assumptions.freeboard_m);
     const level = Math.max(22,crest-21);
     if (start > 0 && end < w && level + 12 < boomY) {

@@ -14,6 +14,7 @@ from scipy.optimize import brentq
 from .bed import Bed
 from .mooring import Moorings
 from .scene import SPEC
+from .spectrum import kinematics
 from .survey import MAIN, read_marks, reference_lines
 
 CONFIG = Path("data/illustrative-reach.json")
@@ -115,6 +116,9 @@ def simulate(
     duration: int = DURATION,
     max_line_step: float = 0.00026,
     intervals: int = INTERVALS,
+    directional_wave: dict | None = None,
+    top_trace: np.ndarray | None = None,
+    save_frames: bool = True,
 ) -> dict:
     if (
         warmup < 0
@@ -126,6 +130,10 @@ def simulate(
     ):
         raise ValueError("Invalid simulation interval")
     hz = FPS * substeps
+    if top_trace is not None and (
+        top_trace.shape != (duration * hz + 1, 6) or top_trace.dtype != np.float64
+    ):
+        raise ValueError("Expected a float64 row for each integration step and six moorings")
     dt = 1 / hz
     line_steps = math.ceil(dt / max_line_step)
     max_line_step = dt / line_steps
@@ -136,6 +144,9 @@ def simulate(
     draft = cfg["draft_m"]
     orbital = amplitude * omega * math.cosh(k * (depth - draft / 2)) / math.sinh(k * depth)
     x = np.linspace(0.0, cfg["spacing_m"] * 4, intervals + 1)
+    if directional_wave is not None:
+        directional_wave = {**directional_wave, "origin_x_m": float(x[-1] / 2)}
+    field = kinematics(directional_wave, x, depth, draft) if directional_wave is not None else None
     dx = float(x[1])
     width = np.full_like(x, dx)
     width[[0, -1]] = dx / 2
@@ -147,6 +158,7 @@ def simulate(
     y, v, z, vz = (np.zeros_like(x) for _ in range(4))
     step = intervals // 4
     reactions = np.zeros((5, 3))
+    speed = np.zeros_like(x)
     frames = []
     ramp_time = max(1, min(20, warmup))
     with (
@@ -158,12 +170,15 @@ def simulate(
             time = n / hz
             elapsed = time + warmup
             ramp = 0.5 - 0.5 * math.cos(math.pi * min(1.0, elapsed / ramp_time))
-            phase = k * y - omega * time
-            water_u = ramp * (cfg["current_mps"] + orbital * np.cos(phase))
+            if field is None:
+                speed = orbital * np.cos(k * y - omega * time)
+            water_u = ramp * (cfg["current_mps"] + speed)
             drag = screen_drag(water_u - v, width, wet_area_cd, cfg["seawater_kg_m3"])
             drag += screen_drag(ramp * cfg["wind_mps"] - v, width, dry_area_cd, cfg["air_kg_m3"])
             coupling, axial = internal_forces(y, z, v, vz, dx, net)
-            if n >= 0 and n % substeps == 0:
+            if n >= 0 and top_trace is not None:
+                top_trace[n] = moorings.top_tensions()
+            if save_frames and n >= 0 and n % substeps == 0:
                 frames.append(
                     {
                         "t_s": round(time, 6),
@@ -183,7 +198,11 @@ def simulate(
             v += dt * force / inertia
             y += dt * v
             ramp_next = 0.5 - 0.5 * math.cos(math.pi * min(1.0, (elapsed + dt) / ramp_time))
-            next_z = amplitude * ramp_next * np.cos(k * y - omega * (time + dt))
+            if field is None:
+                next_z = amplitude * ramp_next * np.cos(k * y - omega * (time + dt))
+            else:
+                elevation, speed = field(y, time + dt)
+                next_z = ramp_next * elevation
             vz = (next_z - z) / dt
             z = next_z
             next_pos = np.column_stack((x[::step], y[::step], z[::step]))
@@ -196,7 +215,7 @@ def simulate(
         "title": cfg["title"],
         "fps": FPS,
         "depth_m": depth,
-        "wave": wave,
+        "wave": wave if directional_wave is None else directional_wave,
         "current_mps": cfg["current_mps"],
         "wind_mps": cfg["wind_mps"],
         "blocked_fraction": fraction,

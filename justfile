@@ -27,6 +27,15 @@ transect:
 simulate case="":
     python -m barrier.simulate {{ if case == "" { "" } else { "--case " + quote(case) } }}
 
+# Drive mooring dynamics with seeded spectra from the bathymetric transect.
+irregular jobs="1":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.irregular --jobs {{ quote(jobs) }}
+    just replay
+
+# Rebuild the interactive cross-section from the transect and archived runs.
+waves:
+    python -m barrier.waves
+
 # Bundle the existing load histories into an offline 3D replay.
 replay:
     python -m barrier.replay
@@ -36,7 +45,7 @@ validate jobs="1":
     python -m barrier.validation --jobs {{ quote(jobs) }}
 
 # Rebuild the survey, weather and simulation reports without rendering.
-build: export map weather simulate replay
+build: export map weather simulate replay waves
 
 # Prepare metric coordinates and a texture for Blender.
 scene:
@@ -55,21 +64,40 @@ waterline: scene
     blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_waterline.py
     blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
 
+# Bake the irregular-wave excerpt with its directional water surface.
+irregular-blender: scene
+    BARRIER_WAVES=irregular blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_waterline.py
+    cp build/irregular-blender/waterline.blend models/irregular.blend
+    cp build/irregular-blender/waterline.png reports/irregular.png
+    BARRIER_WAVES=irregular blender -b models/irregular.blend --python-exit-code 1 --python scripts/check_waterline.py
+
 # Check all saved geometry and frame samples without rendering.
 verify-blender: scene
     blender -b models/half-moon-bay.blend --python-exit-code 1 --python scripts/check_blender.py
     blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
+    BARRIER_WAVES=irregular blender -b models/irregular.blend --python-exit-code 1 --python scripts/check_waterline.py
 
 # Render 240 frames of the saved animation and produce a portable H.264 movie.
 movie:
     blender -b models/waterline.blend --python-exit-code 1 --python scripts/render_replay.py
     just encode
 
+# Render the 20-second directional wave excerpt.
+movie-irregular:
+    blender -b models/irregular.blend --python-exit-code 1 --python scripts/render_replay.py
+    just encode-irregular
+
 encode:
-    test -s build/movie/0240.png
-    ffmpeg -loglevel error -y -framerate 24 -start_number 1 -i build/movie/%04d.png -frames:v 240 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart build/waterline.mp4
-    test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 build/waterline.mp4)" = 240
-    mv build/waterline.mp4 reports/waterline.mp4
+    just _encode movie waterline 240 16
+
+encode-irregular:
+    just _encode movie-irregular irregular 480 21
+
+_encode folder name frames quality:
+    test -s build/{{ folder }}/0{{ frames }}.png
+    ffmpeg -loglevel error -y -framerate 24 -start_number 1 -i build/{{ folder }}/%04d.png -frames:v {{ frames }} -c:v libx264 -crf {{ quality }} -pix_fmt yuv420p -movflags +faststart build/{{ name }}.mp4
+    test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 build/{{ name }}.mp4)" = {{ frames }}
+    mv build/{{ name }}.mp4 reports/{{ name }}.mp4
     just film
 
 # Refresh the synchronized trace for the matching rendered movie.
@@ -78,6 +106,9 @@ film:
 
 open-survey:
     blender models/half-moon-bay.blend
+
+open-irregular:
+    blender models/irregular.blend
 
 open-waterline:
     blender models/waterline.blend
@@ -109,8 +140,9 @@ lint:
     ruff check src scripts tests
     ty check src scripts tests
 
+[positional-arguments]
 test *selection:
-    python -m pytest -q {{ selection }}
+    python -m pytest -q "$@"
 
 smoke:
     python scripts/doctor.py --ci

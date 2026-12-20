@@ -106,6 +106,12 @@ class Moorings:
         )
         return np.asarray(values).reshape((5, 3))
 
+    def top_tensions(self) -> list[float]:
+        return [
+            math.hypot(*moordyn.GetLineNodeTen(rope, moordyn.GetLineN(rope)))
+            for _, rope in self.lines
+        ]
+
     def snapshot(self) -> list[dict]:
         output = []
         for name, (chain, rope) in zip(IDS, self.lines, strict=True):

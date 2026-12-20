@@ -1,6 +1,7 @@
-"""Render the case 1 waterline with a self-contained, baked Cycles replay."""
+"""Render a regular or directional waterline with a self-contained, baked Cycles replay."""
 
 import json
+import os
 import random
 import sys
 from math import cos, pi, radians, sin, tau
@@ -14,7 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_blender as art  # noqa: E402
 
 ROOT = art.ROOT
-HERO = 48
+IRREGULAR = os.environ.get("BARRIER_WAVES", "case1") == "irregular"
+SOURCE = "data/derived/irregular/replay.json" if IRREGULAR else "data/derived/sim/case1.json"
+DEFAULT_HERO = 48
 node, connect, mesh, attach, rgb = art.node, art.connect, art.mesh, art.attach, art.rgb
 
 
@@ -204,10 +207,57 @@ def boom(c, arm):
     bind(attach(c, data.name, data, m=weave), arm, [p[0] for p in pts])
 
 
+def regular_modes(w, coords, times):
+    parts = [(w["amplitude_m"], w["k_rad_m"], 0, w["omega_rad_s"])]
+    rng = np.random.default_rng(53)
+    for amplitude, length, angle in [
+        (0.023, 1.48, -0.64),
+        (0.014, 0.82, 1.24),
+        (0.013, 0.67, 0.27),
+        (0.006, 0.42, -1.1),
+    ]:
+        k = tau / length
+        parts.append((amplitude, k, angle, (9.81 * k) ** 0.5))
+    for i, (amp, k, angle, omega) in enumerate(parts):
+        phase = k * (coords[:, 0] * sin(angle) + coords[:, 1] * cos(angle))
+        spectrum = amp * np.exp(1j * phase)
+        if i:
+            spectrum *= 0.53
+            for extra in range(8):
+                a = angle + rng.normal(0, 0.85)
+                phase = k * (coords[:, 0] * sin(a) + coords[:, 1] * cos(a)) + rng.uniform(0, tau)
+                spectrum += amp * 0.31 * np.exp(1j * phase)
+        yield f"Wave {i} • cos", spectrum.real, np.cos(omega * times)
+        yield f"Wave {i} • sin", spectrum.imag, np.sin(omega * times)
+
+
+def directional_modes(w, x, y, times):
+    """Compress the time dependence of all bins before evaluating the spatial grid."""
+    amp, kx, ky, omega, phase = np.asarray(w["components"], dtype=float).T
+    time = times[:, None] * omega
+    signals = np.hstack((amp * np.cos(time), amp * np.sin(time)))
+    weights, singular, vectors = np.linalg.svd(signals, full_matrices=False)
+    cumulative = np.cumsum(singular**2)
+    rank = 1 + np.searchsorted(cumulative, (1 - 1e-12) * cumulative[-1])
+    mix = singular[:rank, None] * vectors[:rank]
+    print(f"Baking {len(amp)} directional components into {rank} shape keys")
+
+    # cos(k·x + phase - omega*t) separates into a sum of two products.
+    along = np.exp(1j * ((x[:, None] - w["origin_x_m"]) * kx + phase))
+    shoreward = np.exp(1j * y[:, None] * ky)
+    surfaces = np.empty((rank, len(y), len(x)), dtype="f")
+    for j in range(0, len(y), 12):
+        block = surfaces[:, j : j + 12]
+        field = (shoreward[j : j + 12, None, :] * along).reshape(-1, len(amp))
+        block[:] = (mix @ np.hstack((field.real, field.imag)).T).reshape(block.shape)
+    for i, surface in enumerate(surfaces):
+        yield f"SWAN • {i + 1:02d}", surface.ravel(), weights[:, i]
+
+
 def ocean(c, replay, center):
     x, y = center
     w = replay["wave"]
-    nx, ny = 288, 396
+    nx, ny = (320, 320) if IRREGULAR else (288, 396)
     xx, yy = np.meshgrid(np.linspace(x - 15, x + 23, nx), np.linspace(y - 9, y + 28, ny))
     coords = np.column_stack([xx.ravel(), yy.ravel(), np.zeros(nx * ny)]).astype("f")
     faces = [(i, i + 1, i + nx + 1, i + nx) for i in range(nx * (ny - 1)) if i % nx != nx - 1]
@@ -228,40 +278,29 @@ def ocean(c, replay, center):
     bump = node(m, "Bump", Height=ripples.outputs[0], Strength=0.4, Distance=0.038)
     connect(m, bump.outputs[0], glass.inputs["Normal"])
     connect(m, glass.outputs[0], m.node_tree.nodes.get("Material Output").inputs["Surface"])
-    water = attach(c, "Water • incident wave + wind ripples", data, m=m)
+    name = "Water • directional spectrum" if IRREGULAR else "Water • incident wave + wind ripples"
+    water = attach(c, name, data, m=m)
+    if IRREGULAR:
+        water["grid_shape"] = (ny, nx)
     water.visible_shadow = False
     water.shape_key_add(name="Mean surface")
-    parts = [(w["amplitude_m"], w["k_rad_m"], 0, w["omega_rad_s"])]
-    rng = np.random.default_rng(53)
-    for amplitude, length, angle in [
-        (0.023, 1.48, -0.64),
-        (0.014, 0.82, 1.24),
-        (0.013, 0.67, 0.27),
-        (0.006, 0.42, -1.1),
-    ]:
-        k = tau / length
-        parts.append((amplitude, k, angle, (9.81 * k) ** 0.5))
+    times = np.array([f["t_s"] for f in replay["frames"]])
+    if IRREGULAR:
+        modes = directional_modes(w, xx[0], yy[:, 0], times)
+    else:
+        modes = regular_modes(w, coords, times)
     waves = []
-    for i, (amp, k, angle, omega) in enumerate(parts):
-        phase = k * (coords[:, 0] * sin(angle) + coords[:, 1] * cos(angle))
-        spectrum = amp * np.exp(1j * phase)
-        if i:
-            spectrum *= 0.53
-            for extra in range(8):
-                a = angle + rng.normal(0, 0.85)
-                phase = k * (coords[:, 0] * sin(a) + coords[:, 1] * cos(a)) + rng.uniform(0, tau)
-                spectrum += amp * 0.31 * np.exp(1j * phase)
-        for fn, basis in [(np.cos, spectrum.real), (np.sin, spectrum.imag)]:
-            key = water.shape_key_add(name=f"Wave {i} • {fn.__name__}", from_mix=False)
-            key.slider_min = -1
-            coords[:, 2] = basis
-            key.data.foreach_set("co", coords.ravel())
-            factors = []
-            for frame, row in enumerate(replay["frames"], 1):
-                key.value = fn(omega * row["t_s"])
-                key.keyframe_insert(data_path="value", frame=frame)
-                factors.append(key.value)
-            waves.append((basis.reshape((ny, nx)), np.array(factors)))
+    for name, basis, weights in modes:
+        key = water.shape_key_add(name=name, from_mix=False)
+        key.slider_min = -1
+        coords[:, 2] = basis
+        key.data.foreach_set("co", coords.ravel())
+        factors = []
+        for frame, value in enumerate(weights, 1):
+            key.value = value
+            key.keyframe_insert(data_path="value", frame=frame)
+            factors.append(key.value)
+        waves.append((basis.reshape((ny, nx)), np.array(factors)))
 
     def elevation(u, v):
         a = (u - xx[0, 0]) / (xx[0, 1] - xx[0, 0])
@@ -459,7 +498,7 @@ def shot(scene, c, replay):
 def build(replay):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.name = "Half Moon Bay • Case 1"
+    scene.name = "Half Moon Bay • SWAN D" if IRREGULAR else "Half Moon Bay • Case 1"
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 36
     scene.render.use_persistent_data = True
@@ -479,21 +518,35 @@ def build(replay):
     drift(art.collection(scene, "Rafts • illustrative"), replay, height)
     moorings(art.collection(scene, "MoorDyn • six legs"), replay)
     shot(scene, art.collection(scene, "Camera"), replay)
-    scene.frame_set(HERO)
+    hero = DEFAULT_HERO
+    if IRREGULAR:
+        hero = max(
+            range(1, scene.frame_end + 1),
+            key=lambda i: max(line["tension_N"] for line in replay["frames"][i - 1]["lines"]),
+        )
+    scene.frame_set(hero)
     return scene
 
 
 def workspace(scene, replay):
-    scene["replay"] = "data/derived/sim/case1.json"
+    scene["replay"] = SOURCE
     scene["origin_utm16n_m"] = replay["reach"]["origin_utm16n_m"]
     scene["grid_bearing_deg"] = replay["reach"]["grid_bearing_deg"]
     scene["depth_m"] = replay["depth_m"]
-    scene["wave"] = replay["wave"]
+    scene["wave"] = {key: value for key, value in replay["wave"].items() if key != "components"}
+    if IRREGULAR:
+        scene["seed"] = replay["seed"]
+        scene["excerpt_start_s"] = replay["excerpt_start_s"]
+        scene["component_count"] = len(replay["wave"]["components"])
+        scene["full_duration_s"] = replay["full_duration_s"]
     scene["sample_start_s"] = replay["frames"][0]["t_s"]
     info = bpy.data.texts.new("ABOUT THIS REPLAY")
-    info.write("""HALF MOON BAY    /    AKUMAL     •     CASE 1
+    title = "SWAN D" if IRREGULAR else "CASE 1"
+    label = "directional SWAN D" if IRREGULAR else "case1"
+    water = "sum over all directional SWAN bins" if IRREGULAR else "prescribed regular wave"
+    info.write(f"""HALF MOON BAY    /    AKUMAL     •     {title}
 
-Play frames 1–240 at 24 fps. Frame 241 is the inclusive endpoint at 10 s.
+Play frames 1–{scene.frame_end - 1} at {scene.render.fps} fps. Frame {scene.frame_end} is the inclusive endpoint at {replay["frames"][-1]["t_s"]:g} s.
 F12 renders the current frame in Cycles. Use solid shading for navigation.
 The camera follows part of the central fairlead movement. The solid viewport
 shows an opaque surface. Use Rendered shading to inspect the skirt through it.
@@ -503,10 +556,10 @@ This is an uncalibrated 100 m interior reach of the main alignment.
 The local origin, reach bearing, depth and wave parameters are scene properties.
 All replay coordinates are baked into Blender. No external assets are needed.
 
-Motion uses the sampled case1 replay. Positions at the simulated stations drive
+Motion uses the sampled {label} replay. Positions at the simulated stations drive
 the screen by linear interpolation. The six leg centrelines follow MoorDyn
 node samples, with smooth cylinders representing rope and chain. The incident
-wave is the prescribed regular wave evaluated in space and time. The local
+wave is the {water} evaluated in space and time. The local
 screen stays upright, with the catalogue 0.5 m freeboard and 1 m draft
 relative to each support, nominal 18 mm mesh and 20 mm tension ropes.
 
@@ -520,6 +573,14 @@ Screen reference • Okeanis SP_01.1/PR_368.01 (17 July 2020)
 Reach depth • Cerdeira-Estrada et al. (2022), CONABIO ArrecifeSAM
 Alignment • Google My Maps GPS, April 2026
 """)
+    if IRREGULAR:
+        info.write(f"""
+Directionally spread SWAN D    /    Seed {scene["seed"]}
+The {scene["full_duration_s"]:g} s run is shown here from {scene["excerpt_start_s"]:.3f} s.
+Phase angles are relative to the start of the excerpt.
+The surface uses a temporal SVD of {scene["component_count"]} directional components.
+Wind ripples perturb the shading only. Peak fairlead tension occurs at frame {scene.frame_current}.
+""")
     for screen in bpy.data.screens:
         for area in screen.areas:
             for space in area.spaces:
@@ -531,9 +592,9 @@ Alignment • Google My Maps GPS, April 2026
                 if space.type == "VIEW_3D":
                     space.overlay.show_overlays = False
                     space.shading.color_type = "MATERIAL"
-                    space.region_3d.view_location = replay["frames"][HERO - 1]["boom"][
-                        len(replay["frames"][0]["boom"]) // 2
-                    ]
+                    space.region_3d.view_location = replay["frames"][scene.frame_current - 1][
+                        "boom"
+                    ][len(replay["frames"][0]["boom"]) // 2]
                     space.region_3d.view_distance = 6
                     space.region_3d.view_perspective = "CAMERA"
                     space.region_3d.view_camera_zoom = 18
@@ -559,16 +620,30 @@ Alignment • Google My Maps GPS, April 2026
 
 
 def main():
-    replay = json.loads((ROOT / "data/derived/sim/case1.json").read_text())
-    if replay["case"] != "case1":
-        raise ValueError("Expected the case1 replay")
+    if os.environ.get("BARRIER_WAVES", "case1") not in {"case1", "irregular"}:
+        raise ValueError("Set BARRIER_WAVES to case1 or irregular")
+    replay = json.loads((ROOT / SOURCE).read_text())
+    expected = "swan-d" if IRREGULAR else "case1"
+    if replay["case"] != expected:
+        raise ValueError(f"Expected the {expected} replay")
     scene = build(replay)
     workspace(scene, replay)
-    scene.render.filepath = "//../reports/waterline.png"
+    target = ROOT / ("build/irregular-blender" if IRREGULAR else "models")
+    target.mkdir(parents=True, exist_ok=True)
+    scene.render.filepath = (
+        "//../reports/irregular.png" if IRREGULAR else "//../reports/waterline.png"
+    )
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(
-        filepath=str(ROOT / "models/waterline.blend"), compress=True, relative_remap=False
+        filepath=str(target / "waterline.blend"), compress=True, relative_remap=False
     )
+    if IRREGULAR:
+        scene.render.filepath = "//waterline.png"
+    if IRREGULAR and os.environ.get("BARRIER_PREVIEW") == "0":
+        return
+    if IRREGULAR and os.environ.get("BARRIER_PREVIEW") == "1":
+        scene.render.resolution_percentage = 60
+        scene.cycles.samples = 14
     bpy.ops.render.render(write_still=True)
 
 
