@@ -70,6 +70,11 @@ encode:
     ffmpeg -loglevel error -y -framerate 24 -start_number 1 -i build/movie/%04d.png -frames:v 240 -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart build/waterline.mp4
     test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 build/waterline.mp4)" = 240
     mv build/waterline.mp4 reports/waterline.mp4
+    just film
+
+# Refresh the synchronized trace for the matching rendered movie.
+film:
+    python -m barrier.film
 
 open-survey:
     blender models/half-moon-bay.blend

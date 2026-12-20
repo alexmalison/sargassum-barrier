@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Waterline • Half Moon Bay</title>
+  <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      color: var(--foreground, #eaf8fc);
+      font: 15px/1.4 var(--font-sans, system-ui, sans-serif);
+    }
+    body {
+      background: #061b25;
+    }
+    main {
+      max-width: 990px;
+      margin: auto;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin: 0 0 13px;
+    }
+    h1 {
+      font-size: 21px;
+      letter-spacing: -0.025em;
+      margin: 0;
+    }
+    header span,
+    p {
+      font-size: 13px;
+      color: color-mix(in srgb, currentColor 72%, transparent);
+    }
+    figure {
+      margin: 0;
+      position: relative;
+    }
+    video {
+      width: 100%;
+      aspect-ratio: 1.6;
+      display: block;
+      object-fit: cover;
+      background: #073a4a;
+      border-radius: var(--radius, 12px);
+    }
+    .badge {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      pointer-events: none;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(4, 32, 44, 0.88);
+      color: white;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-weight: 580;
+      font-size: 12px;
+    }
+    .badge:before {
+      content: "";
+      display: block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff9e46;
+    }
+    footer {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 0 5px;
+    }
+    footer strong {
+      font-size: 14px;
+    }
+    button {
+      appearance: none;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+      font-weight: 620;
+      font-size: 13px;
+      border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+      border-radius: 7px;
+      background: transparent;
+      padding: 7px 10px;
+    }
+    button:hover {
+      background: color-mix(in srgb, currentColor 9%, transparent);
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #f99e53;
+      outline-offset: 3px;
+    }
+    #chart {
+      position: relative;
+      height: 100px;
+      background: #072d3f;
+      border-radius: var(--radius, 10px);
+      overflow: hidden;
+    }
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #needle {
+      position: absolute;
+      height: 100%;
+      width: 2px;
+      background: #fff;
+      top: 0;
+    }
+    #ball {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      transform: translate(-50%, -50%);
+      background: #ffaf55;
+      border: 2px solid white;
+      border-radius: 50%;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      margin: 0;
+      cursor: ew-resize;
+    }
+    #chart:focus-within {
+      outline: 2px solid #ffac66;
+    }
+    dl {
+      margin: 13px 0 6px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    dt {
+      font-size: 12px;
+      font-weight: 520;
+      opacity: 0.78;
+    }
+    dd {
+      margin: 1px 0 0;
+      font-size: clamp(17px, 3vw, 24px);
+      letter-spacing: -0.035em;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    #time {
+      font: 500 13px var(--font-mono, monospace);
+      font-variant-numeric: tabular-nums;
+    }
+    p {
+      margin: 10px 0 0;
+    }
+    #error {
+      padding: 12px;
+      color: #ffaf55;
+      background: #072d3f;
+    }
+    @media (max-width: 570px) {
+      main {
+        padding: 10px;
+      }
+      header {
+        display: block;
+      }
+      h1 {
+        font-size: 18px;
+      }
+      dl {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      #chart {
+        height: 74px;
+      }
+      footer {
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      footer strong {
+        font-size: 13px;
+      }
+      button {
+        font-size: 12px;
+      }
+      #time {
+        font-size: 12px;
+      }
+      .badge {
+        top: 8px;
+        left: 8px;
+        padding: 4px 8px;
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Half Moon Bay · Waterline</h1>
+      <span>Akumal, Mexico &nbsp; / &nbsp; Case 1</span>
+    </header>
+    <figure>
+      <video
+        id="movie"
+        controls
+        muted
+        playsinline
+        preload="auto"
+        aria-label="Blender render of the floating barrier, looking down at the central mooring"
+        src="waterline.mp4"
+      ></video>
+      <span class="badge">Simulated motion · 100 m reach</span>
+    </figure>
+    <div id="error" hidden>
+      Video unavailable. Save waterline.mp4 next to this file to play it. The
+      force history is still available below.
+    </div>
+    <footer>
+      <strong>O3 · Top tension</strong><output id="time"></output>
+      <button id="peak" type="button">Jump to peak</button>
+    </footer>
+    <div id="chart">
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#1b9ea0" stop-opacity=".65" />
+            <stop offset="100%" stop-color="#1b9ea0" stop-opacity=".05" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0 25H1000M0 50H1000M0 75H1000M250 0V100M500 0V100M750 0V100"
+          stroke="#365365"
+          stroke-dasharray="3 4"
+          fill="none"
+        />
+        <path id="area" fill="url(#wash)" />
+        <path
+          id="curve"
+          fill="none"
+          stroke="#66e7d6"
+          stroke-width="2.5"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <div id="needle"></div>
+      <div id="ball"></div>
+      <input
+        type="range"
+        id="scrub"
+        min="0"
+        max="239"
+        value="0"
+        step="1"
+        aria-label="Seek to a simulation frame"
+      />
+    </div>
+    <dl>
+      <div>
+        <dt>O3 · Top tension</dt>
+        <dd id="topLoad"></dd>
+      </div>
+      <div>
+        <dt>Anchor · Horizontal</dt>
+        <dd id="horizontal"></dd>
+      </div>
+      <div>
+        <dt>Anchor · Vertical</dt>
+        <dd id="vertical"></dd>
+      </div>
+      <div>
+        <dt>Largest boom offset</dt>
+        <dd id="surge"></dd>
+      </div>
+    </dl>
+    <p>
+      Drag the chart to seek. O3 is the middle offshore leg. Vertical force is
+      positive upward. The offset is the largest sideways motion anywhere along
+      the screen.
+    </p>
+    <p>
+      Illustrative rigging, a single regular wave and uncalibrated loads. The
+      seaweed and short ripples are visual details. These values cannot
+      establish working limits.
+    </p>
+  </main>
+  <script id="data" type="application/json">
+    __TIMELINE__
+  </script>
+  <script>
+    const get = (id) => document.getElementById(id);
+    const { fps, samples } = JSON.parse(get("data").textContent);
+    const video = get("movie"),
+      slider = get("scrub");
+    const last = samples.length - 1;
+    slider.max = last;
+    const peak = samples.reduce(
+      (best, v, i) => (v[0] > samples[best][0] ? i : best),
+      0,
+    );
+    const x = (i) => i / last;
+    const y = (i) => 92 - (84 * samples[i][0]) / samples[peak][0];
+    const path = samples
+      .map((v, i) => (i ? "L" : "M") + 1000 * x(i) + " " + y(i))
+      .join(" ");
+    get("curve").setAttribute("d", path);
+    get("area").setAttribute("d", path + " L1000 100 L0 100 Z");
+    get("peak").textContent =
+      "Jump to peak · " + (peak / fps).toFixed(2) + " s";
+    const kN = (n) => (n / 1000).toFixed(2) + " kN";
+    let shown = -1;
+    function show(i) {
+      i = Math.max(0, Math.min(last, i));
+      if (shown === i) return;
+      shown = i;
+      const [t, h, v, s] = samples[i];
+      slider.value = i;
+      get("topLoad").textContent = kN(t);
+      get("horizontal").textContent = kN(h);
+      get("vertical").textContent = kN(v);
+      get("surge").textContent = s.toFixed(2) + " m";
+      const pos = 100 * x(i) + "%";
+      get("needle").style.left = get("ball").style.left = pos;
+      get("ball").style.top = y(i) + "%";
+      get("time").textContent =
+        (i / fps).toFixed(2) + " / " + (samples.length / fps).toFixed(2) + " s";
+      slider.setAttribute(
+        "aria-valuetext",
+        (i / fps).toFixed(2) + " seconds, " + kN(t),
+      );
+    }
+    function seek(i) {
+      video.pause();
+      if (!video.error) video.currentTime = (i + 0.05) / fps;
+      show(i);
+    }
+    get("peak").onclick = () => seek(peak);
+    slider.oninput = () => seek(Number(slider.value));
+    const sync = () => show(Math.floor(video.currentTime * fps + 1e-4));
+    video.onseeked = sync;
+    video.onended = () => show(last);
+    video.onerror = () => (get("error").hidden = false);
+    if (video.error) video.onerror();
+    if ("requestVideoFrameCallback" in video) {
+      function update(now, meta) {
+        if (!video.seeking) show(Math.round(meta.mediaTime * fps));
+        video.requestVideoFrameCallback(update);
+      }
+      video.requestVideoFrameCallback(update);
+    } else {
+      function poll() {
+        if (!video.paused) sync();
+        requestAnimationFrame(poll);
+      }
+      requestAnimationFrame(poll);
+    }
+    show(0);
+  </script>
+</html>
