@@ -24,6 +24,10 @@ The project includes editable, self-contained Blender 5.3.1 files. Select the sc
 - [Irregular waves](models/irregular.blend) shows a 20 s excerpt of the SWAN D simulation. Frame 241 is the peak in the first three minutes of seed 17.
 - [Regular waves](models/waterline.blend) shows two cycles of a single 2 m, 5 s wave. The moving screen and moorings follow the solver output. The small ripples and floating sargassum are illustrative.
 
+## Try your own weather
+
+Copy [weather-cases.csv](data/examples/weather-cases.csv) into `data/incoming/` and edit the wave height and period, signed wind and current, and blocked fraction. Run `just scenarios data/incoming/my-weather.csv 60` in the development shell for a minute per case. Open the generated `replay.html` to compare rows or use `just custom-waterline` with a case JSON to make a new Blender animation. The [worked example](data/examples/README.md) explains each input and where to find the outputs. Use **local regular wave height** for this experiment. The SWAN runs use a separate spectral input.
+
 ## What the model represents
 
 The [reported layout](data/barrier-inputs.json) describes 750 m of Okean-Net 18/150 with 30 offshore and 10 inshore moorings. The [April map](https://www.google.com/maps/d/viewer?mid=1zK8bD0z9gLEyqiBr8nbf0XvWex69kWg) contains a 671.66 m main line and a separate 197.58 m extension. Of 58 possible anchor marks, **31 are more than 35 m horizontally from the relevant line**. That already exceeds the reported rope plus chain length before allowing for depth. The survey preserves every surface mark. The simulated legs have separate, hypothetical IDs.

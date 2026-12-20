@@ -4,6 +4,7 @@ import json
 import os
 import random
 import sys
+import tempfile
 from math import cos, pi, radians, sin, tau
 from pathlib import Path
 
@@ -13,9 +14,11 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_blender as art  # noqa: E402
+from custom_waterline import custom_input, display_name, peak_frame, validate_custom  # noqa: E402
 
+CUSTOM = custom_input()
 ROOT = art.ROOT
-IRREGULAR = os.environ.get("BARRIER_WAVES", "case1") == "irregular"
+IRREGULAR = CUSTOM is None and os.environ.get("BARRIER_WAVES", "case1") == "irregular"
 SOURCE = "data/derived/irregular/replay.json" if IRREGULAR else "data/derived/sim/case1.json"
 DEFAULT_HERO = 48
 node, connect, mesh, attach, rgb = art.node, art.connect, art.mesh, art.attach, art.rgb
@@ -219,6 +222,8 @@ def regular_modes(w, coords, times):
         k = tau / length
         parts.append((amplitude, k, angle, (9.81 * k) ** 0.5))
     for i, (amp, k, angle, omega) in enumerate(parts):
+        if CUSTOM and i:
+            break
         phase = k * (coords[:, 0] * sin(angle) + coords[:, 1] * cos(angle))
         spectrum = amp * np.exp(1j * phase)
         if i:
@@ -258,7 +263,11 @@ def ocean(c, replay, center):
     x, y = center
     w = replay["wave"]
     nx, ny = (320, 320) if IRREGULAR else (288, 396)
-    xx, yy = np.meshgrid(np.linspace(x - 15, x + 23, nx), np.linspace(y - 9, y + 28, ny))
+    first, last = y - 9, y + 28
+    if CUSTOM:
+        trace = [row["boom"][len(row["boom"]) // 2][1] for row in replay["frames"]]
+        first, last = min(trace) - 9, max(trace) + 28
+    xx, yy = np.meshgrid(np.linspace(x - 15, x + 23, nx), np.linspace(first, last, ny))
     coords = np.column_stack([xx.ravel(), yy.ravel(), np.zeros(nx * ny)]).astype("f")
     faces = [(i, i + 1, i + nx + 1, i + nx) for i in range(nx * (ny - 1)) if i % nx != nx - 1]
     data = mesh("Surface grid", coords.tolist(), faces)
@@ -276,11 +285,15 @@ def ocean(c, replay, center):
         ripples.inputs["W"].default_value = 0.85 * f["t_s"]
         ripples.inputs["W"].keyframe_insert(data_path="default_value", frame=i)
     bump = node(m, "Bump", Height=ripples.outputs[0], Strength=0.4, Distance=0.038)
+    if CUSTOM:
+        bump.inputs["Strength"].default_value *= min(1, abs(replay["wind_mps"]) / 15)
     connect(m, bump.outputs[0], glass.inputs["Normal"])
     connect(m, glass.outputs[0], m.node_tree.nodes.get("Material Output").inputs["Surface"])
     name = "Water • directional spectrum" if IRREGULAR else "Water • incident wave + wind ripples"
+    if CUSTOM:
+        name = "Water • regular wave"
     water = attach(c, name, data, m=m)
-    if IRREGULAR:
+    if IRREGULAR or CUSTOM:
         water["grid_shape"] = (ny, nx)
     water.visible_shadow = False
     water.shape_key_add(name="Mean surface")
@@ -491,7 +504,10 @@ def shot(scene, c, replay):
     target = np.asarray([row["boom"][len(row["boom"]) // 2] for row in replay["frames"]])
     center = target.mean(axis=0)
     for i, position in enumerate(target, 1):
-        view.location = Vector(center + (position - center) * (0.75, 0.52, 0.74)) + offset
+        focus = center + (position - center) * (0.75, 0.52, 0.74)
+        if CUSTOM:
+            focus = position + np.clip(focus - position, -0.45, 0.45)
+        view.location = Vector(focus) + offset
         view.keyframe_insert(data_path="location", frame=i)
 
 
@@ -499,6 +515,8 @@ def build(replay):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = "Half Moon Bay • SWAN D" if IRREGULAR else "Half Moon Bay • Case 1"
+    if CUSTOM:
+        scene.name = f"Half Moon Bay • {display_name(replay)}"
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 36
     scene.render.use_persistent_data = True
@@ -515,25 +533,30 @@ def build(replay):
     boom(art.collection(scene, "Okean-Net 18/150"), arm)
     center = np.mean([f["boom"][len(f["boom"]) // 2][:2] for f in replay["frames"]], axis=0)
     height = ocean(art.collection(scene, "Sea"), replay, center)
-    drift(art.collection(scene, "Rafts • illustrative"), replay, height)
+    if not CUSTOM or replay["blocked_fraction"] > 0:
+        drift(art.collection(scene, "Rafts • illustrative"), replay, height)
     moorings(art.collection(scene, "MoorDyn • six legs"), replay)
     shot(scene, art.collection(scene, "Camera"), replay)
-    hero = DEFAULT_HERO
-    if IRREGULAR:
-        hero = max(
-            range(1, scene.frame_end + 1),
-            key=lambda i: max(line["tension_N"] for line in replay["frames"][i - 1]["lines"]),
-        )
+    hero = peak_frame(replay) if CUSTOM or IRREGULAR else DEFAULT_HERO
     scene.frame_set(hero)
     return scene
 
 
 def workspace(scene, replay):
-    scene["replay"] = SOURCE
+    scene["replay"] = "Custom regular wave" if CUSTOM else SOURCE
     scene["origin_utm16n_m"] = replay["reach"]["origin_utm16n_m"]
     scene["grid_bearing_deg"] = replay["reach"]["grid_bearing_deg"]
     scene["depth_m"] = replay["depth_m"]
-    scene["wave"] = {key: value for key, value in replay["wave"].items() if key != "components"}
+    if CUSTOM:
+        scene["wave"] = {
+            key: float(replay["wave"][key]) for key in ("amplitude_m", "k_rad_m", "omega_rad_s")
+        }
+        for key in ("current_mps", "wind_mps", "blocked_fraction"):
+            scene[key] = float(replay[key])
+        scene["peak_frame"] = scene.frame_current
+        scene["case"] = display_name(replay)
+    else:
+        scene["wave"] = {key: value for key, value in replay["wave"].items() if key != "components"}
     if IRREGULAR:
         scene["seed"] = replay["seed"]
         scene["excerpt_start_s"] = replay["excerpt_start_s"]
@@ -544,6 +567,9 @@ def workspace(scene, replay):
     title = "SWAN D" if IRREGULAR else "CASE 1"
     label = "directional SWAN D" if IRREGULAR else "case1"
     water = "sum over all directional SWAN bins" if IRREGULAR else "prescribed regular wave"
+    if CUSTOM:
+        title = f"CUSTOM    /    {display_name(replay)}"
+        label = "custom regular wave"
     info.write(f"""HALF MOON BAY    /    AKUMAL     •     {title}
 
 Play frames 1–{scene.frame_end - 1} at {scene.render.fps} fps. Frame {scene.frame_end} is the inclusive endpoint at {replay["frames"][-1]["t_s"]:g} s.
@@ -580,6 +606,17 @@ The {scene["full_duration_s"]:g} s run is shown here from {scene["excerpt_start_
 Phase angles are relative to the start of the excerpt.
 The surface uses a temporal SVD of {scene["component_count"]} directional components.
 Wind ripples perturb the shading only. Peak fairlead tension occurs at frame {scene.frame_current}.
+""")
+    if CUSTOM:
+        sample = replay["frames"][scene.frame_current - 1]
+        peak = max(sample["lines"], key=lambda line: line["tension_N"])
+        info.write(f"""
+Wave height {2 * scene["wave"]["amplitude_m"]:g} m    /    Period {tau / scene["wave"]["omega_rad_s"]:g} s
+Current {scene["current_mps"]:g} m/s    /    Wind {scene["wind_mps"]:g} m/s    /    Blockage {scene["blocked_fraction"]:.1%}
+Peak sampled fairlead tension at {peak["id"]} reaches {peak["tension_N"] / 1000:.3f} kN
+at frame {scene.frame_current} ({sample["t_s"]:g} s).
+The regular surface follows the simulation. Wind ripples affect shading only.
+The amount of visible sargassum is schematic. Clean runs omit the rafts.
 """)
     for screen in bpy.data.screens:
         for area in screen.areas:
@@ -622,29 +659,39 @@ Wind ripples perturb the shading only. Peak fairlead tension occurs at frame {sc
 def main():
     if os.environ.get("BARRIER_WAVES", "case1") not in {"case1", "irregular"}:
         raise ValueError("Set BARRIER_WAVES to case1 or irregular")
-    replay = json.loads((ROOT / SOURCE).read_text())
+    replay = json.loads((CUSTOM or ROOT / SOURCE).read_text())
     expected = "swan-d" if IRREGULAR else "case1"
-    if replay["case"] != expected:
+    if CUSTOM:
+        validate_custom(replay)
+    elif replay["case"] != expected:
         raise ValueError(f"Expected the {expected} replay")
     scene = build(replay)
     workspace(scene, replay)
-    target = ROOT / ("build/irregular-blender" if IRREGULAR else "models")
-    target.mkdir(parents=True, exist_ok=True)
-    scene.render.filepath = (
-        "//../reports/irregular.png" if IRREGULAR else "//../reports/waterline.png"
-    )
+    if CUSTOM:
+        parent = ROOT / "build/custom-waterline"
+        parent.mkdir(parents=True, exist_ok=True)
+        target = Path(tempfile.mkdtemp(dir=parent, prefix="run-"))
+        scene.render.filepath = "//waterline.png"
+    else:
+        target = ROOT / ("build/irregular-blender" if IRREGULAR else "models")
+        target.mkdir(parents=True, exist_ok=True)
+        scene.render.filepath = (
+            "//../reports/irregular.png" if IRREGULAR else "//../reports/waterline.png"
+        )
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(
         filepath=str(target / "waterline.blend"), compress=True, relative_remap=False
     )
     if IRREGULAR:
         scene.render.filepath = "//waterline.png"
-    if IRREGULAR and os.environ.get("BARRIER_PREVIEW") == "0":
-        return
-    if IRREGULAR and os.environ.get("BARRIER_PREVIEW") == "1":
-        scene.render.resolution_percentage = 60
-        scene.cycles.samples = 14
-    bpy.ops.render.render(write_still=True)
+    preview = os.environ.get("BARRIER_PREVIEW") if CUSTOM or IRREGULAR else None
+    if preview == "1":
+        scene.render.resolution_percentage = 45 if CUSTOM else 60
+        scene.cycles.samples = 8 if CUSTOM else 14
+    if preview != "0":
+        bpy.ops.render.render(write_still=True)
+    if CUSTOM:
+        print(f"CUSTOM_WATERLINE={target.relative_to(ROOT)}/waterline.blend")
 
 
 if __name__ == "__main__":

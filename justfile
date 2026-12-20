@@ -27,6 +27,10 @@ transect:
 simulate case="":
     python -m barrier.simulate {{ if case == "" { "" } else { "--case " + quote(case) } }}
 
+# Compare custom regular wave, wind, current and blockage cases locally.
+scenarios csv="data/examples/weather-cases.csv" seconds="10":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.scenarios {{ quote(csv) }} --duration {{ quote(seconds) }}
+
 # Drive mooring dynamics with seeded spectra from the bathymetric transect.
 irregular jobs="1":
     OPENBLAS_NUM_THREADS=1 python -m barrier.irregular --jobs {{ quote(jobs) }}
@@ -63,6 +67,18 @@ blender: scene
 waterline: scene
     blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_waterline.py
     blender -b models/waterline.blend --python-exit-code 1 --python scripts/check_waterline.py
+
+# Build and verify a fresh Blender file for one custom regular scenario.
+custom-waterline source: scene
+    #!/usr/bin/env bash
+    set -euo pipefail
+    log="$(mktemp)"
+    trap 'rm -f "$log"' EXIT
+    blender -b --factory-startup -noaudio --python-exit-code 1 --python scripts/build_waterline.py -- {{ quote(source) }} | tee "$log"
+    model="$(sed -n 's/^CUSTOM_WATERLINE=//p' "$log")"
+    test -s "$model"
+    blender -b "$model" --python-exit-code 1 --python scripts/check_waterline.py -- {{ quote(source) }}
+    echo "$model"
 
 # Bake the irregular-wave excerpt with its directional water surface.
 irregular-blender: scene

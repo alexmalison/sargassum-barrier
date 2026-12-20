@@ -1,0 +1,5 @@
+name,wave_height_m,wave_period_s,current_mps,wind_mps,blocked_fraction
+Case 1,2,5,1.5,15,0.2
+Light weather,0.5,5,0.2,5,0.2
+Heavier blockage,2,5,1.5,15,0.6
+Weak seaward flow,0.5,5,-0.2,-5,0.2
