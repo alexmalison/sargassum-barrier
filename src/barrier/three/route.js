@@ -1,6 +1,8 @@
 /* global THREE */
 "use strict";
-// A whole-route run outside its detailed 100 m section: the screen, post floats and every other leg.
+// Contiguous 750 m Okean-Net barrier outside the Blender-skinned 100 m section:
+// matching 18 mm mesh weave, 1 m vertical posts, double post floats and both continuous
+// 16-ton (20 mm) top and bottom longitudinal tension lines from start to end.
 function createRoute(scene, run) {
   const T = THREE;
   const spec = run.assumptions;
@@ -11,53 +13,115 @@ function createRoute(scene, run) {
   const nodes = first.boom.length;
   const legs = first.lines.length;
   const along = legs ? first.lines[0].nodes.length : 0;
-  const outside = (i) => i < start || i >= end;
+  const outsideSeg = (i) => i < start || i >= end;
   const root = new T.Group();
   root.name = "Whole barrier";
 
+  // Matching 18 mm Okean-Net weave from -0.96 m to +0.49 m (1.45 m panel height).
   const strip = new T.BufferGeometry();
   const ribbon = new Float32Array(nodes * 6);
-  const tint = new Float32Array(nodes * 8);
+  const uv = new Float32Array(nodes * 4);
   const faces = [];
-  const rim = [];
+  const topRim = [];
+  const botRim = [];
+  const segIndices = [];
   for (let i = 0; i < nodes; i++) {
-    tint.set([0.75, 0.2, 0.06, 0.34, 0.1, 0.09, 0.11, 0.42], i * 8);
-    if (i + 1 < nodes && outside(i)) {
+    uv.set([i, 0.0, i, 1.45], i * 4);
+    if (i + 1 < nodes && outsideSeg(i)) {
       const a = 2 * i;
       faces.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      rim.push(a, a + 2);
+      topRim.push(a, a + 2);
+      botRim.push(a + 1, a + 3);
+      segIndices.push(i);
     }
   }
   strip.setAttribute("position", new T.BufferAttribute(ribbon, 3));
-  strip.setAttribute("color", new T.BufferAttribute(tint, 4));
+  strip.setAttribute("uv", new T.BufferAttribute(uv, 2));
   strip.setIndex(faces);
   const screen = new T.Mesh(
     strip,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      transparent: true,
+    new T.ShaderMaterial({
       side: T.DoubleSide,
-      roughness: 0.9,
+      transparent: true,
       depthWrite: false,
+      forceSinglePass: true,
+      vertexShader: `
+        varying vec2 phase;
+        void main(){
+          vec2 tex=vec2(uv.x,uv.y*.65)/.018;
+          phase=vec2(tex.x+tex.y,tex.x-tex.y);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader: `
+        varying vec2 phase;
+        const float strand=.123;
+        vec2 integral(vec2 u){return floor(u)*strand+min(fract(u),vec2(strand));}
+        void main(){
+          vec2 w=max(fwidth(phase),vec2(.0001));
+          vec2 u=fract(phase);
+          vec2 c=(integral(u+.5*w)-integral(u-.5*w))/w;
+          c=mix(c,vec2(strand),smoothstep(vec2(.62),vec2(1.15),w));
+          float coverage=1.-(1.-c.x)*(1.-c.y);
+          gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
     }),
   );
-  const edge = new T.BufferGeometry();
-  edge.setAttribute("position", strip.getAttribute("position"));
-  edge.setIndex(rim);
-  const top = new T.LineSegments(
-    edge,
-    new T.LineBasicMaterial({ color: 0xff6a1f, fog: false }),
+  screen.renderOrder = -1;
+
+  // Centrelines for BOTH continuous 16-ton longitudinal lines (top +0.49 m, bottom -0.96 m).
+  const topEdge = new T.BufferGeometry();
+  topEdge.setAttribute("position", strip.getAttribute("position"));
+  topEdge.setIndex(topRim);
+  const topLine = new T.LineSegments(
+    topEdge,
+    new T.LineBasicMaterial({ color: 0xf53806, fog: false }),
+  );
+  const botEdge = new T.BufferGeometry();
+  botEdge.setAttribute("position", strip.getAttribute("position"));
+  botEdge.setIndex(botRim);
+  const botLine = new T.LineSegments(
+    botEdge,
+    new T.LineBasicMaterial({ color: 0x29232a, fog: false }),
   );
 
-  // One float stack every 2.5 m, as on the detailed posts.
-  const posts = [];
-  for (let at = start % 2.5; at <= nodes - 1; at += 2.5)
-    if (at < start || at > end) posts.push(at);
-  const floats = new T.InstancedMesh(
-    new T.SphereGeometry(0.15, 10, 8),
-    new T.MeshStandardMaterial({ color: 0xf2600f, roughness: 0.55 }),
-    posts.length,
+  // Real 3D cylindrical cables (20 mm diameter) along both top and bottom longitudinal lines.
+  const cableGeo = new T.CylinderGeometry(1, 1, 1, 8);
+  const topCables = new T.InstancedMesh(
+    cableGeo,
+    new T.MeshStandardMaterial({ color: 0xf53806, roughness: 0.62 }),
+    segIndices.length,
   );
+  const botCables = new T.InstancedMesh(
+    cableGeo,
+    new T.MeshStandardMaterial({ color: 0x29232a, roughness: 0.68 }),
+    segIndices.length,
+  );
+
+  // Every 1 m post outside the Blender-skinned 100 m section gets a vertical shaft + double floats.
+  const postNodes = [];
+  for (let i = 0; i < nodes; i++)
+    if (i < start || i > end) postNodes.push(i);
+  const postHeight = spec.freeboard_m + spec.draft_m;
+  const postCenterZ = (spec.freeboard_m - spec.draft_m) / 2;
+  const shafts = new T.InstancedMesh(
+    new T.CylinderGeometry(0.02, 0.02, postHeight, 8),
+    new T.MeshStandardMaterial({ color: 0xe85a12, roughness: 0.55 }),
+    postNodes.length,
+  );
+  const floatGeo = new T.SphereGeometry(1, 10, 8);
+  const lowerFloats = new T.InstancedMesh(
+    floatGeo,
+    new T.MeshStandardMaterial({ color: 0xf2600f, roughness: 0.55 }),
+    postNodes.length,
+  );
+  const upperFloats = new T.InstancedMesh(
+    floatGeo,
+    new T.MeshStandardMaterial({ color: 0xff6a1f, roughness: 0.55 }),
+    postNodes.length,
+  );
+
   const squash = (2 * rig.float_height_m) / rig.float_diameter_m;
   const grey = new T.Color(0x50505a),
     tan = new T.Color(0xaf9567),
@@ -93,41 +157,102 @@ function createRoute(scene, run) {
       new T.LineBasicMaterial({ color: 0xfe711b }),
     );
   }
-  for (const part of [screen, top, floats, buoys, lines, bridles]) {
+  for (const part of [
+    screen,
+    topLine,
+    botLine,
+    topCables,
+    botCables,
+    shafts,
+    lowerFloats,
+    upperFloats,
+    buoys,
+    lines,
+    bridles,
+  ]) {
     if (!part) continue;
     part.frustumCulled = false;
     root.add(part);
   }
 
   const matrix = new T.Matrix4();
+  const up = new T.Vector3(0, 1, 0);
+  const axis = new T.Vector3();
+  const mid = new T.Vector3();
+  const scale = new T.Vector3();
+  const rot = new T.Quaternion();
   const put = (array, at, [x, y, z], lift = 0) => {
     array[at] = x;
     array[at + 1] = z + lift;
     array[at + 2] = -y;
   };
+  function placeCable(mesh, k, a, b, lift, radius) {
+    const ax = a[0],
+      ay = a[2] + lift,
+      az = -a[1];
+    const dx = b[0] - ax,
+      dy = b[2] + lift - ay,
+      dz = -b[1] - az;
+    axis.set(dx, dy, dz);
+    const len = axis.length();
+    if (len < 1e-7) return;
+    rot.setFromUnitVectors(up, axis.multiplyScalar(1 / len));
+    mid.set(ax + dx / 2, ay + dy / 2, az + dz / 2);
+    scale.set(radius, len, radius);
+    mesh.setMatrixAt(k, matrix.compose(mid, rot, scale));
+  }
+
   function update(frame, { hidden = new Set(), solo = false, gauge } = {}) {
     const state = frame.route;
     for (let i = 0; i < nodes; i++) {
-      put(ribbon, i * 6, state.boom[i], spec.freeboard_m);
-      put(ribbon, i * 6 + 3, state.boom[i], -spec.draft_m);
+      put(ribbon, i * 6, state.boom[i], 0.49);
+      put(ribbon, i * 6 + 3, state.boom[i], -0.96);
     }
     strip.getAttribute("position").needsUpdate = true;
-    posts.forEach((at, k) => {
-      const a = state.boom[Math.floor(at)],
-        b = state.boom[Math.ceil(at)],
-        f = at % 1;
-      floats.setMatrixAt(
+
+    const netShare = gauge?.net;
+    const cableRadius =
+      netShare == null ? 0.012 : Math.max(0.012, gauge.width(0.012, netShare));
+    const topHex = netShare == null ? 0xf53806 : gauge.color(netShare);
+    const botHex = netShare == null ? 0x29232a : gauge.color(netShare);
+    topLine.material.color.setHex(topHex);
+    botLine.material.color.setHex(botHex);
+    topCables.material.color.setHex(topHex);
+    botCables.material.color.setHex(botHex);
+
+    for (let k = 0; k < segIndices.length; k++) {
+      const i = segIndices[k];
+      const a = state.boom[i],
+        b = state.boom[i + 1];
+      placeCable(topCables, k, a, b, 0.49, cableRadius);
+      placeCable(botCables, k, a, b, -0.96, cableRadius);
+    }
+    topCables.instanceMatrix.needsUpdate = true;
+    botCables.instanceMatrix.needsUpdate = true;
+
+    for (let k = 0; k < postNodes.length; k++) {
+      const p = state.boom[postNodes[k]];
+      shafts.setMatrixAt(
+        k,
+        matrix.makeTranslation(p[0], p[2] + postCenterZ, -p[1]),
+      );
+      lowerFloats.setMatrixAt(
         k,
         matrix
-          .makeScale(1, 1.6, 1)
-          .setPosition(
-            a[0] + f * (b[0] - a[0]),
-            a[2] + f * (b[2] - a[2]) + 0.28,
-            -a[1] - f * (b[1] - a[1]),
-          ),
+          .makeScale(0.14, 0.08, 0.14)
+          .setPosition(p[0], p[2] - 0.001, -p[1]),
       );
-    });
-    floats.instanceMatrix.needsUpdate = true;
+      upperFloats.setMatrixAt(
+        k,
+        matrix
+          .makeScale(0.108, 0.066, 0.108)
+          .setPosition(p[0], p[2] + 0.145, -p[1]),
+      );
+    }
+    shafts.instanceMatrix.needsUpdate = true;
+    lowerFloats.instanceMatrix.needsUpdate = true;
+    upperFloats.instanceMatrix.needsUpdate = true;
+
     if (legs) {
       state.lines.forEach((leg, k) => {
         const [x, y, z] = leg.buoy;
@@ -141,7 +266,6 @@ function createRoute(scene, run) {
           const at = (k * (along - 1) + j) * 6;
           put(rope, at, leg.nodes[j]);
           put(rope, at + 3, leg.nodes[j + 1]);
-          // Thinned nodes: the chain ends a third of the way up each leg.
           const c = share != null ? load : j < (along - 1) / 3 ? grey : tan;
           c.toArray(shade, at);
           c.toArray(shade, at + 3);
@@ -160,12 +284,14 @@ function createRoute(scene, run) {
       lines.visible = !solo && !(hidden.has("rope") && hidden.has("chain"));
       bridles.visible = !solo && !(hidden.has("upper") && hidden.has("lower"));
     }
-    top.material.color.setHex(
-      gauge?.net == null ? 0xff6a1f : gauge.color(gauge.net),
-    );
     screen.visible = !hidden.has("net");
-    top.visible = !hidden.has("edge");
-    floats.visible = !hidden.has("floats");
+    topLine.visible =
+      botLine.visible =
+      topCables.visible =
+      botCables.visible =
+        !hidden.has("edge");
+    shafts.visible = !hidden.has("posts");
+    lowerFloats.visible = upperFloats.visible = !hidden.has("floats");
   }
   function dispose() {
     scene.remove(root);

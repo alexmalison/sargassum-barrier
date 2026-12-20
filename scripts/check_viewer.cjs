@@ -162,7 +162,7 @@ async function whole(page) {
   await page.check("#loads");
   assert.match(
     await page.locator("#load-worst").textContent(),
-    /^[A-Za-z0-9.]+ (leg|anchor) · \d+% of 58\.84 kN$/,
+    /^([A-Za-z0-9.]+ (leg|anchor) · \d+% of 58\.84 kN|Net ropes · \d+% of 156\.91 kN)$/,
   );
   await page.uncheck("#loads");
   await page.click("#close-layers");

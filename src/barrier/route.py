@@ -587,7 +587,7 @@ def simulate(
     frames = []
     peak = {
         key: np.zeros(len(legs))
-        for key in ("tension_N", "anchor_N", "bridle_upper_N", "bridle_lower_N")
+        for key in ("tension_N", "anchor_N", "bridle_upper_N", "bridle_lower_N", "net_axial_N")
     }
     peak_axial = 0.0
     ramp_time = max(1, min(20, warmup))
@@ -626,18 +626,23 @@ def simulate(
                 # End tensioners anchor the longitudinal pretension along the barrier end tangents.
                 coupling[0, 1] -= ramp * pretension * end_ty_south
                 coupling[-1, 1] += ramp * pretension * end_ty_north
+            leg_axial = np.maximum(
+                axial[np.maximum(station - 1, 0)],
+                axial[np.minimum(station, len(axial) - 1)],
+            )
             if n >= 0:
                 peak_axial = max(peak_axial, float(axial.max()))
                 peak["tension_N"] = np.maximum(peak["tension_N"], moorings.top_tensions())
                 peak["anchor_N"] = np.maximum(
                     peak["anchor_N"], [math.hypot(h, u) for h, u in moorings.anchor_components()]
                 )
+                peak["net_axial_N"] = np.maximum(peak["net_axial_N"], leg_axial)
                 for j, key in enumerate(("bridle_upper_N", "bridle_lower_N")):
                     peak[key] = np.maximum(peak[key], rig.tension[:, j])
             if n >= 0 and n % substeps == 0:
                 boom = place.round(3)
                 lines = moorings.snapshot()
-                annotate(rig, cfg, lines, boom, buoy_surface)
+                annotate(rig, cfg, lines, boom, buoy_surface, leg_axial)
                 frames.append(
                     {
                         "t_s": round(time, 6),
@@ -720,7 +725,14 @@ def simulate(
     }
 
 
-def annotate(rig: Buoys, cfg: dict, lines: list[dict], boom: np.ndarray, surface: np.ndarray):
+def annotate(
+    rig: Buoys,
+    cfg: dict,
+    lines: list[dict],
+    boom: np.ndarray,
+    surface: np.ndarray,
+    leg_axial: np.ndarray | None = None,
+):
     c = cfg["bridle"]
     immersion = immersed_fraction(
         surface - rig.eye[:, 2] - c["eye_below_center_m"], c["float_height_m"]
@@ -734,6 +746,8 @@ def annotate(rig: Buoys, cfg: dict, lines: list[dict], boom: np.ndarray, surface
         line["immersed_fraction"] = round(float(immersion[i]), 4)
         line["buoy_surface_z_m"] = round(float(surface[i]), 4)
         line["contact_N"] = round(float(rig.contact[i]), 1)
+        if leg_axial is not None:
+            line["net_axial_N"] = round(float(leg_axial[i]), 1)
         for j, key in enumerate(("bridle_upper", "bridle_lower")):
             post = [float(x), float(y), round(float(z + rig.attached_z[j]), 3)]
             fitting = [*eye[:2], round(eye[2] + rig.span, 3)] if j == 0 else eye
@@ -830,6 +844,7 @@ def summary(result: dict) -> list[dict]:
         "anchor_N",
         "bridle_upper_N",
         "bridle_lower_N",
+        "net_axial_N",
     )
     rows = []
     for leg in result["route"]["legs"]:

@@ -90,6 +90,8 @@ def test_each_leg_keeps_its_own_bed_and_buoy(short):
             assert nodes[0, 2] == pytest.approx(-leg["depth_m"], abs=0.002)
             assert nodes[:, 2].min() > -leg["depth_m"] - 0.05
             assert line["bridle_upper"][0][:2] == frame["boom"][leg["node"]][:2]
+            assert line["net_axial_N"] > 0
+    assert all(leg["net_axial_N"] > 0 for leg in legs)
 
 
 def test_section_reads_as_a_pilot_case(short, tmp_path):

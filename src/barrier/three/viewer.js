@@ -199,14 +199,17 @@ const metrics = {
   lower: ["bridle_lower_N", "Lower bridle"],
   anchor: ["anchor_N", "Anchor pull"],
   rope: ["tension_N", "Rope tension"],
+  net: ["net_axial_N", "Top + bottom lines (16 Tn)"],
 };
 let metric = "rope",
   eventPoint = null,
   measuring = false;
+const lineNetAxial = (f, l) => l?.net_axial_N ?? f.max_net_axial_N ?? 0;
 const selection = () =>
-  run.frames.map(
-    (f) => f.lines.find((l) => l.id === chosen)[metrics[metric][0]],
-  );
+  run.frames.map((f) => {
+    const l = f.lines.find((item) => item.id === chosen);
+    return metric === "net" ? lineNetAxial(f, l) : l[metrics[metric][0]];
+  });
 function selectedMetric(key) {
   metric = key;
   document
@@ -232,6 +235,7 @@ function freeboardAt(f, n) {
 // The last saved frame with the chain still attached.
 const releaseFrame = (r) => Math.floor(r.t_s * run.fps + 1e-6);
 function referenceLoad() {
+  if (metric === "net") return limits.net;
   const own =
     metric === "anchor"
       ? limits.anchor
@@ -802,12 +806,20 @@ function paint() {
       const y = clamp(at.y, 92, Math.max(92, canvas.clientHeight - 28));
       callout.style.left = x + "px";
       callout.style.top = y + "px";
+      const axialN = lineNetAxial(frame, leg);
+      const axialPct = limits.net
+        ? " (" + Math.round((100 * axialN) / limits.net) + "% of 16 Tn)"
+        : "";
       callout.innerHTML =
         "<b>" +
         leg.id +
         " · " +
         where +
-        "</b><span>Rope " +
+        "</b><span>Top+Bot lines " +
+        kN(axialN) +
+        " kN" +
+        axialPct +
+        "</span><span>Rope " +
         kN(leg.tension_N) +
         " kN · Anchor " +
         kN(leg.anchor_N) +
@@ -1173,6 +1185,7 @@ function show(i) {
   el("upper").textContent = kN(leg.bridle_upper_N);
   el("lower").textContent = kN(leg.bridle_lower_N);
   el("anchor").textContent = kN(leg.anchor_N);
+  el("net").textContent = kN(lineNetAxial(frame, leg));
   siteNote(leg);
   el("rope").textContent = kN(leg.tension_N);
   el("timeText").textContent = kN(series[index]) + " kN";
@@ -1368,7 +1381,9 @@ async function acceptBarrierCase(id, data) {
         ? q.get("view")
         : run.failure
           ? "reach"
-          : view,
+          : run.route && initializing
+            ? "bay"
+            : view,
       true,
       q.get("measure") === "1",
     );
@@ -1830,7 +1845,9 @@ try {
   bind();
   const id = Object.hasOwn(catalog, query.get("case"))
     ? query.get("case")
-    : "case1";
+    : Object.hasOwn(catalog, "route-case1")
+      ? "route-case1"
+      : "case1";
   el("loading").querySelector("a").href = fallbackLink(id);
   look();
   pickCase(id);
