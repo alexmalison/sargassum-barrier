@@ -116,6 +116,10 @@ _encode folder name frames quality:
     mv build/{{ name }}.mp4 reports/{{ name }}.mp4
     just film
 
+# Decode both films and check sample counts and cadence.
+verify-movies:
+    python scripts/verify_movies.py
+
 # Refresh the synchronized trace for the matching rendered movie.
 film:
     python -m barrier.film

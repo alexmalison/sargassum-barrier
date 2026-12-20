@@ -10,6 +10,7 @@ A survey, a wave model and a time-domain mooring experiment for Bahía de la Med
 
 | Open | What to try |
 | --- | --- |
+| [Irregular-wave film](reports/irregular.html) · [MP4](reports/irregular.mp4) | Jump to the strongest recorded pull in the first three minutes of SWAN D, seed 17. The 20 s excerpt is centred on this event. |
 | [3D replay](reports/replay.html) | Orbit below the water, switch between five regular cases and the irregular example, and inspect individual lines. |
 | [Waterline film](reports/waterline.html) · [MP4](reports/waterline.mp4) | Scrub ten seconds of regular waves with the centre line's top tension and anchor components. |
 | [Bathymetry and GPS](reports/site.html) | Compare the April 2026 surface marks, alignment profiles, echo soundings and satellite data. |
@@ -59,6 +60,7 @@ Alternatively run `nix develop` from a checkout. The full shell includes Python 
 | `just blender`, `just waterline`, `just irregular-blender` | Rebuild the respective Blender files from the saved outputs. |
 | `just verify-blender` | Reopen and check the packed scenes, animation frames and water surface. |
 | `just movie`, `just movie-irregular` | Render the regular or directional sequence and encode H.264. Rendering can take considerable time and disk space. |
+| `just verify-movies` | Decode the two films and compare frame counts and timing with the numerical records. |
 | `just register` | Make a private copy of the 68-row field register. |
 | `just laboratory` | Reproduce the [drag and stiffness comparisons](data/laboratory/README.md) from the experimental data and catalogues. |
 | `just references` | Download original diagrams, reports, supplier sheets and photographs from their public sources. |
