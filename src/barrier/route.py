@@ -957,13 +957,33 @@ def summary(result: dict) -> list[dict]:
     return rows
 
 
-def run(name: str = "case1", destination: Path = DESTINATION) -> Path:
-    result = simulate(case_config(name))
+def run(
+    name: str = "case1",
+    destination: Path = DESTINATION,
+    *,
+    height_m: float | None = None,
+    warmup: int = 80,
+    duration: int = DURATION,
+) -> Path:
+    cfg = case_config(name)
+    stem = name
+    if height_m is not None:
+        tag = int(round(height_m)) if math.isclose(height_m, round(height_m)) else height_m
+        if not math.isclose(height_m, cfg["height_m"]):
+            stem = f"{name}-h{tag}"
+            cfg["case"] = stem
+            cfg["height_m"] = float(height_m)
+            cfg["title"] = (
+                f"{tag} m wave · {cfg['current_mps']} m/s current"
+                if height_m > 0
+                else f"0 m wave (flat water) · {cfg['current_mps']} m/s current"
+            )
+    result = simulate(cfg, warmup=warmup, duration=duration)
     destination.mkdir(parents=True, exist_ok=True)
-    path = destination / f"{name}.json"
+    path = destination / f"{stem}.json"
     path.write_text(json.dumps(section(result), allow_nan=False, separators=(",", ":")) + "\n")
     rows = summary(result)
-    with (destination / f"{name}-legs.csv").open("w", newline="") as handle:
+    with (destination / f"{stem}-legs.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
@@ -973,7 +993,18 @@ def run(name: str = "case1", destination: Path = DESTINATION) -> Path:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", nargs="?", default="case1")
-    print(run(parser.parse_args().case))
+    parser.add_argument(
+        "--heights",
+        type=float,
+        nargs="+",
+        help="Optional wave heights in metres (e.g. 0 1 3 4 5) using 60 s warmup and 5 s clips",
+    )
+    args = parser.parse_args()
+    if args.heights:
+        for height in args.heights:
+            print(run(args.case, height_m=height, warmup=60, duration=5))
+    else:
+        print(run(args.case))
 
 
 if __name__ == "__main__":

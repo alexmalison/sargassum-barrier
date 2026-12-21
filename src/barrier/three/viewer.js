@@ -144,6 +144,33 @@ function loadKey() {
   el("load-worst").classList.toggle("over", top?.share >= 1);
 }
 let customWater = query.has("water");
+let keepCamera = null;
+const waveHeightCases = {
+  0: "route-case1-h0",
+  1: "route-case1-h1",
+  2: "route-case1",
+  3: "route-case1-h3",
+  4: "route-case1-h4",
+  5: "route-case1-h5",
+};
+function syncWaveMenu() {
+  const wrap = el("wave-control");
+  const select = el("wave-height");
+  if (!wrap || !select) return;
+  const available = Object.values(waveHeightCases).some((id) =>
+    Object.hasOwn(catalog, id),
+  );
+  wrap.hidden = !available;
+  if (!available) return;
+  for (const opt of select.options) {
+    if (opt.value === "") continue;
+    opt.disabled = !Object.hasOwn(catalog, waveHeightCases[opt.value]);
+  }
+  const match = Object.entries(waveHeightCases).find(
+    ([, id]) => id === preset,
+  );
+  select.value = match ? match[0] : "";
+}
 const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
 const kN = (f) => (f / 1000).toFixed(2);
 let scene,
@@ -1361,6 +1388,7 @@ function pickCase(id) {
   el("loading").querySelector("a").textContent = fallback + " ↗";
   el("canvas-link").textContent = fallback;
   el("case").value = id;
+  syncWaveMenu();
   el("canvas-link").href = el("loading").querySelector("a").href =
     fallbackLink(id);
   busy = true;
@@ -1472,6 +1500,8 @@ async function acceptBarrierCase(id, data) {
           ? "anchor"
           : metric,
     );
+    const preserved = keepCamera;
+    keepCamera = null;
     const asked = Number(q.get("frame"));
     const hero =
       id === "case1"
@@ -1492,9 +1522,16 @@ async function acceptBarrierCase(id, data) {
           : run.route && initializing
             ? "bay"
             : view,
-      true,
+      !preserved,
       q.get("measure") === "1",
     );
+    if (preserved) {
+      camera.position.copy(preserved.pos);
+      controls.target.copy(preserved.target);
+      controls.update();
+      water = preserved.water;
+      labels = preserved.labels;
+    }
     if (q.has("water") && waterNames[+q.get("water")]) water = +q.get("water");
     if (q.has("labels")) labels = q.get("labels") === "1";
     const state = (q.get("camera") || "").split(",").map(Number);
@@ -1519,9 +1556,11 @@ async function acceptBarrierCase(id, data) {
     if (q.get("event") === "1" && eventPoint) inspectEvent();
     else
       play(
-        !q.has("frame") &&
-          !run.peak_240hz_line &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches,
+        preserved
+          ? preserved.playing
+          : !q.has("frame") &&
+              !run.peak_240hz_line &&
+              !matchMedia("(prefers-reduced-motion: reduce)").matches,
       );
     initializing = false;
   } catch (err) {
@@ -1860,6 +1899,22 @@ function bind() {
     groups.get(group).append(new Option(title, id));
   }
   el("case").onchange = (e) => pickCase(e.target.value);
+  if (el("wave-height"))
+    el("wave-height").onchange = (e) => {
+      const targetId = waveHeightCases[e.target.value];
+      if (!targetId || !Object.hasOwn(catalog, targetId) || targetId === preset)
+        return;
+      if (run?.route && camera && controls)
+        keepCamera = {
+          pos: camera.position.clone(),
+          target: controls.target.clone(),
+          water,
+          labels,
+          playing,
+        };
+      pickCase(targetId);
+    };
+  syncWaveMenu();
   el("station").onchange = (e) => {
     if (busy) return;
     chosen = e.target.value;

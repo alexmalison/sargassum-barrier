@@ -138,7 +138,11 @@ def catalog(*, include_peaks: bool = True) -> dict[str, dict[str, str]]:
             if case["case"] != key:
                 raise ValueError(f"{regular[key]}: case ID differs from filename")
             add(key, "Regular waves", case)
-    for path in sorted(ROUTE.glob("*.json")):
+
+    def route_order(path: Path) -> tuple[int, str]:
+        return (0 if path.stem == "case1" else 1, path.stem)
+
+    for path in sorted(ROUTE.glob("*.json"), key=route_order):
         case = replay._read_case(path)
         if case["case"] != f"route-{path.stem}" or "route" not in case:
             raise ValueError(f"{path}: expected a whole-route section of {path.stem}")

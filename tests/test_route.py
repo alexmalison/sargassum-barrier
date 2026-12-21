@@ -111,3 +111,12 @@ def test_section_reads_as_a_pilot_case(short, tmp_path):
     assert frame["route"]["lines"] == []
     first = case["route"]["section_first_node"]
     assert np.allclose(frame["route"]["boom"][first], frame["boom"][0], atol=0.006)
+
+
+def test_wave_height_override_writes_named_route_case(tmp_path):
+    path = route.run("case1", tmp_path, height_m=0.0, warmup=2, duration=1)
+    assert path.name == "case1-h0.json"
+    case = replay._read_case(path)
+    assert case["case"] == "route-case1-h0"
+    assert case["wave"]["amplitude_m"] == 0.0
+    assert (tmp_path / "case1-h0-legs.csv").is_file()

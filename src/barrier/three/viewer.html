@@ -178,7 +178,7 @@
         color: white;
       }
       .case-select {
-        width: min(33vw, 410px);
+        width: min(44vw, 520px);
         margin-right: auto;
       }
       #stage {
@@ -1510,6 +1510,36 @@
       .case-select {
         min-width: 0;
       }
+      .case-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .case-row > .select {
+        flex: 1 1 auto;
+      }
+      .wave-select {
+        flex: 0 0 auto;
+        min-width: 112px;
+      }
+      .wave-select[hidden] {
+        display: none;
+      }
+      .wave-select select {
+        padding-inline: 10px 28px;
+      }
+      @media (max-width: 620px) {
+        .case-row {
+          gap: 6px;
+        }
+        .wave-select {
+          min-width: 96px;
+        }
+        .wave-select select {
+          padding-inline: 8px 24px;
+        }
+      }
       #weather {
         color: var(--dim);
         font-size: 11.5px;
@@ -1733,10 +1763,26 @@
           Moon Bay</a
         >
         <div class="case-select">
-          <label class="select">
-            <select id="case" aria-label="Simulation"></select>
-            <svg><use href="#down" /></svg>
-          </label>
+          <div class="case-row">
+            <label class="select">
+              <select id="case" aria-label="Simulation"></select>
+              <svg><use href="#down" /></svg>
+            </label>
+            <div class="wave-select" id="wave-control" hidden>
+              <label class="select">
+                <select id="wave-height" aria-label="Wave height">
+                  <option value="">Wave: —</option>
+                  <option value="0">Wave: 0 m</option>
+                  <option value="1">Wave: 1 m</option>
+                  <option value="2">Wave: 2 m</option>
+                  <option value="3">Wave: 3 m</option>
+                  <option value="4">Wave: 4 m</option>
+                  <option value="5">Wave: 5 m</option>
+                </select>
+                <svg><use href="#down" /></svg>
+              </label>
+            </div>
+          </div>
           <div id="weather"></div>
         </div>
         <div class="headtools">
