@@ -109,7 +109,7 @@ def test_each_leg_keeps_its_own_bed_and_buoy(short):
     assert by_id["32"]["node"] == 750 and by_id["63"]["node"] == 750
     assert by_id["79F"]["node"] == 0 and by_id["77F"]["node"] == 0
     for end_id in ("32", "63", "79F", "77F"):
-        assert by_id[end_id]["tension_N"] > 20_000
+        assert by_id[end_id]["tension_N"] > 10_000
 
 
 def test_section_reads_as_a_pilot_case(short, tmp_path):
@@ -133,10 +133,15 @@ def test_wave_height_override_writes_named_route_case(tmp_path):
     assert case["case"] == "route-case1-h0"
     assert case["wave"]["amplitude_m"] == 0.0
     assert (tmp_path / "case1-h0-legs.csv").is_file()
-    # With no wave action, all 45 ropes stay taut and lifted clear of the seabed.
+    # With no wave action, all 45 ropes stay lifted clear of the seabed and inshore chains rest on bed.
     legs = case["route"]["legs"]
     last = case["frames"][-1]["lines"]
+    inshore_touch = 0
     for leg, line in zip(legs, last, strict=True):
-        assert line["tension_N"] > 1000.0
+        assert line["tension_N"] > 200.0
         rope_zs = [p[2] for p in line["nodes"][line["chain_end"] + 1 :]]
         assert min(rope_zs) > -leg["depth_m"] + 0.4
+        chain_zs = [p[2] for p in line["nodes"][1 : line["chain_end"] + 1]]
+        if leg["side"] == "inshore" and min(chain_zs) <= -leg["depth_m"] + 0.15:
+            inshore_touch += 1
+    assert inshore_touch >= 5

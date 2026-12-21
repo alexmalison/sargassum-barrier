@@ -178,7 +178,7 @@
         color: white;
       }
       .case-select {
-        width: min(44vw, 520px);
+        width: min(54vw, 660px);
         margin-right: auto;
       }
       #stage {
@@ -1513,15 +1513,19 @@
       .case-row {
         display: flex;
         align-items: center;
-        gap: 8px;
+        flex-wrap: wrap;
+        gap: 6px 8px;
         min-width: 0;
       }
       .case-row > .select {
-        flex: 1 1 auto;
+        flex: 1 1 210px;
       }
       .wave-select {
         flex: 0 0 auto;
-        min-width: 112px;
+        min-width: 108px;
+      }
+      #tension-control {
+        min-width: 152px;
       }
       .wave-select[hidden] {
         display: none;
@@ -1531,10 +1535,17 @@
       }
       @media (max-width: 620px) {
         .case-row {
-          gap: 6px;
+          gap: 5px;
+        }
+        .case-row > .select {
+          flex: 1 0 100%;
         }
         .wave-select {
+          flex: 1 1 0;
           min-width: 96px;
+        }
+        #tension-control {
+          min-width: 120px;
         }
         .wave-select select {
           padding-inline: 8px 24px;
@@ -1768,6 +1779,15 @@
               <select id="case" aria-label="Simulation"></select>
               <svg><use href="#down" /></svg>
             </label>
+            <div class="wave-select" id="tension-control" hidden>
+              <label class="select">
+                <select id="tension-mode" aria-label="Tension profile">
+                  <option value="optimized">Tension: Optimized</option>
+                  <option value="high">Tension: High</option>
+                </select>
+                <svg><use href="#down" /></svg>
+              </label>
+            </div>
             <div class="wave-select" id="wave-control" hidden>
               <label class="select">
                 <select id="wave-height" aria-label="Wave height">

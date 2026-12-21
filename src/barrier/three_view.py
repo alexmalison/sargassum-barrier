@@ -140,7 +140,11 @@ def catalog(*, include_peaks: bool = True) -> dict[str, dict[str, str]]:
             add(key, "Regular waves", case)
 
     def route_order(path: Path) -> tuple[int, str]:
-        return (0 if path.stem == "case1" else 1, path.stem)
+        if path.stem == "case1":
+            return (0, path.stem)
+        if "-high-" in path.stem:
+            return (2, path.stem)
+        return (1, path.stem)
 
     for path in sorted(ROUTE.glob("*.json"), key=route_order):
         case = replay._read_case(path)

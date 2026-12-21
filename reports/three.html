@@ -178,7 +178,7 @@
         color: white;
       }
       .case-select {
-        width: min(44vw, 520px);
+        width: min(54vw, 660px);
         margin-right: auto;
       }
       #stage {
@@ -1513,15 +1513,19 @@
       .case-row {
         display: flex;
         align-items: center;
-        gap: 8px;
+        flex-wrap: wrap;
+        gap: 6px 8px;
         min-width: 0;
       }
       .case-row > .select {
-        flex: 1 1 auto;
+        flex: 1 1 210px;
       }
       .wave-select {
         flex: 0 0 auto;
-        min-width: 112px;
+        min-width: 108px;
+      }
+      #tension-control {
+        min-width: 152px;
       }
       .wave-select[hidden] {
         display: none;
@@ -1531,10 +1535,17 @@
       }
       @media (max-width: 620px) {
         .case-row {
-          gap: 6px;
+          gap: 5px;
+        }
+        .case-row > .select {
+          flex: 1 0 100%;
         }
         .wave-select {
+          flex: 1 1 0;
           min-width: 96px;
+        }
+        #tension-control {
+          min-width: 120px;
         }
         .wave-select select {
           padding-inline: 8px 24px;
@@ -1768,6 +1779,15 @@
               <select id="case" aria-label="Simulation"></select>
               <svg><use href="#down" /></svg>
             </label>
+            <div class="wave-select" id="tension-control" hidden>
+              <label class="select">
+                <select id="tension-mode" aria-label="Tension profile">
+                  <option value="optimized">Tension: Optimized</option>
+                  <option value="high">Tension: High</option>
+                </select>
+                <svg><use href="#down" /></svg>
+              </label>
+            </div>
             <div class="wave-select" id="wave-control" hidden>
               <label class="select">
                 <select id="wave-height" aria-label="Wave height">
@@ -2393,7 +2413,7 @@
       <input type="text" id="copy" aria-label="View link" readonly />
     </dialog>
     <script id="catalog" type="application/json">
-      {"case1":{"title":"Case 1","group":"Regular waves"},"calm":{"title":"Light weather","group":"Regular waves"},"shorter":{"title":"Shorter moorings","group":"Regular waves"},"clean":{"title":"Clean mesh","group":"Regular waves"},"blocked":{"title":"Heavy blockage","group":"Regular waves"},"route-case1":{"title":"Whole barrier \u00b7 Case 1","group":"Whole barrier"},"route-case1-h0":{"title":"Whole barrier \u00b7 0 m wave (flat water) \u00b7 1.5 m/s current","group":"Whole barrier"},"route-case1-h1":{"title":"Whole barrier \u00b7 1 m wave \u00b7 1.5 m/s current","group":"Whole barrier"},"route-case1-h3":{"title":"Whole barrier \u00b7 3 m wave \u00b7 1.5 m/s current","group":"Whole barrier"},"route-case1-h4":{"title":"Whole barrier \u00b7 4 m wave \u00b7 1.5 m/s current","group":"Whole barrier"},"route-case1-h5":{"title":"Whole barrier \u00b7 5 m wave \u00b7 1.5 m/s current","group":"Whole barrier"},"swan-d":{"title":"Irregular \u00b7 SWAN","group":"Directional waves"},"heave-case1":{"title":"Case 1 \u00b7 Free heave","group":"Free heave"},"swan-d-rig":{"title":"Buoy close-up \u00b7 Irregular SWAN","group":"Directional waves"},"a-17":{"title":"Sea A \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"a-29":{"title":"Sea A \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"a-43":{"title":"Sea A \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"b-17":{"title":"Sea B \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"b-29":{"title":"Sea B \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"b-43":{"title":"Sea B \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"c-17":{"title":"Sea C \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"c-29":{"title":"Sea C \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"c-43":{"title":"Sea C \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"d-17":{"title":"Sea D \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"d-29":{"title":"Sea D \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"d-43":{"title":"Sea D \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"anchor-combined-above":{"title":"Combined \u00b7 20% blocked \u00b7 crossing 1.43125\u00d7","group":"Anchor load"},"anchor-combined-below":{"title":"Combined \u00b7 20% blocked \u00b7 below 1.4125\u00d7","group":"Anchor load"},"anchor-combined_blocked-above":{"title":"Combined \u00b7 60% blocked \u00b7 crossing 1.15\u00d7","group":"Anchor load"},"anchor-combined_blocked-below":{"title":"Combined \u00b7 60% blocked \u00b7 below 1.125\u00d7","group":"Anchor load"},"anchor-current-above":{"title":"Shoreward current \u00b7 crossing 2.5625 m/s","group":"Anchor load"},"anchor-current-below":{"title":"Shoreward current \u00b7 below 2.5 m/s","group":"Anchor load"},"anchor-height_T5-above":{"title":"5 s waves \u00b7 crossing 4.4375 m","group":"Anchor load"},"anchor-height_T5-below":{"title":"5 s waves \u00b7 below 4.375 m","group":"Anchor load"},"anchor-height_T8-above":{"title":"8 s waves \u00b7 crossing 3.9375 m","group":"Anchor load"},"anchor-height_T8-below":{"title":"8 s waves \u00b7 below 3.875 m","group":"Anchor load"},"anchor-opposing_current-above":{"title":"Opposing current \u00b7 crossing -1.4375 m/s","group":"Anchor load"},"anchor-opposing_current-below":{"title":"Opposing current \u00b7 below -1.375 m/s","group":"Anchor load"},"anchor-reverse_current-above":{"title":"Seaward current alone \u00b7 crossing -1.6875 m/s","group":"Anchor load"},"anchor-reverse_current-below":{"title":"Seaward current alone \u00b7 below -1.625 m/s","group":"Anchor load"},"freeboard-heavy_blockage-above":{"title":"1 m waves \u00b7 60% blocked \u00b7 submerged 1.34375 m/s","group":"Freeboard"},"freeboard-heavy_blockage-below":{"title":"1 m waves \u00b7 60% blocked \u00b7 clear 1.3125 m/s","group":"Freeboard"},"freeboard-no_waves-above":{"title":"No waves \u00b7 submerged 1.96875 m/s","group":"Freeboard"},"freeboard-no_waves-below":{"title":"No waves \u00b7 clear 1.9375 m/s","group":"Freeboard"},"freeboard-one_metre-above":{"title":"1 m waves \u00b7 submerged 1.78125 m/s","group":"Freeboard"},"freeboard-one_metre-below":{"title":"1 m waves \u00b7 clear 1.75 m/s","group":"Freeboard"},"freeboard-reverse-above":{"title":"Seaward current \u00b7 submerged -1.21875 m/s","group":"Freeboard"},"freeboard-reverse-below":{"title":"Seaward current \u00b7 clear -1.1875 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-above":{"title":"2 m \u00b7 30 m sketch rope \u00b7 submerged 1.625 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-below":{"title":"2 m \u00b7 30 m sketch rope \u00b7 clear 1.59375 m/s","group":"Freeboard"},"freeboard-two_metres-above":{"title":"2 m \u00b7 25 m written rope \u00b7 submerged 1.4375 m/s","group":"Freeboard"},"freeboard-two_metres-below":{"title":"2 m \u00b7 25 m written rope \u00b7 clear 1.40625 m/s","group":"Freeboard"},"release-b-43":{"title":"Sea B \u00b7 43 \u00b7 first release","group":"Anchor release what-if"},"release-c-17":{"title":"Sea C \u00b7 17 \u00b7 first release","group":"Anchor release what-if"},"release-c-29":{"title":"Sea C \u00b7 29 \u00b7 first release","group":"Anchor release what-if"},"release-c-43":{"title":"Sea C \u00b7 43 \u00b7 first release","group":"Anchor release what-if"},"release-combined":{"title":"Combined \u00b7 20% blocked \u00b7 1.43125\u00d7","group":"Anchor release what-if"},"release-combined_blocked":{"title":"Combined \u00b7 60% blocked \u00b7 1.15\u00d7","group":"Anchor release what-if"},"release-current":{"title":"Shoreward current \u00b7 2.5625 m/s","group":"Anchor release what-if"},"release-height_T5":{"title":"5 s waves \u00b7 4.4375 m","group":"Anchor release what-if"},"release-height_T8":{"title":"8 s waves \u00b7 3.9375 m","group":"Anchor release what-if"},"release-opposing_current":{"title":"Opposing current \u00b7 -1.4375 m/s","group":"Anchor release what-if"},"release-reverse_current":{"title":"Seaward current alone \u00b7 -1.6875 m/s","group":"Anchor release what-if"}}
+      {"case1":{"title":"Case 1","group":"Regular waves"},"calm":{"title":"Light weather","group":"Regular waves"},"shorter":{"title":"Shorter moorings","group":"Regular waves"},"clean":{"title":"Clean mesh","group":"Regular waves"},"blocked":{"title":"Heavy blockage","group":"Regular waves"},"route-case1":{"title":"Whole barrier \u00b7 Case 1 \u00b7 Optimized tension","group":"Whole barrier"},"route-case1-h0":{"title":"Whole barrier \u00b7 Optimized tension \u00b7 0 m wave (flat water)","group":"Whole barrier"},"route-case1-h1":{"title":"Whole barrier \u00b7 Optimized tension \u00b7 1 m wave","group":"Whole barrier"},"route-case1-h3":{"title":"Whole barrier \u00b7 Optimized tension \u00b7 3 m wave","group":"Whole barrier"},"route-case1-h4":{"title":"Whole barrier \u00b7 Optimized tension \u00b7 4 m wave","group":"Whole barrier"},"route-case1-h5":{"title":"Whole barrier \u00b7 Optimized tension \u00b7 5 m wave","group":"Whole barrier"},"route-case1-high-h0":{"title":"Whole barrier \u00b7 High tension \u00b7 0 m wave (flat water)","group":"Whole barrier"},"route-case1-high-h1":{"title":"Whole barrier \u00b7 High tension \u00b7 1 m wave","group":"Whole barrier"},"route-case1-high-h2":{"title":"Whole barrier \u00b7 High tension \u00b7 2 m wave","group":"Whole barrier"},"route-case1-high-h3":{"title":"Whole barrier \u00b7 High tension \u00b7 3 m wave","group":"Whole barrier"},"route-case1-high-h4":{"title":"Whole barrier \u00b7 High tension \u00b7 4 m wave","group":"Whole barrier"},"route-case1-high-h5":{"title":"Whole barrier \u00b7 High tension \u00b7 5 m wave","group":"Whole barrier"},"swan-d":{"title":"Irregular \u00b7 SWAN","group":"Directional waves"},"heave-case1":{"title":"Case 1 \u00b7 Free heave","group":"Free heave"},"swan-d-rig":{"title":"Buoy close-up \u00b7 Irregular SWAN","group":"Directional waves"},"a-17":{"title":"Sea A \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"a-29":{"title":"Sea A \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"a-43":{"title":"Sea A \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"b-17":{"title":"Sea B \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"b-29":{"title":"Sea B \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"b-43":{"title":"Sea B \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"c-17":{"title":"Sea C \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"c-29":{"title":"Sea C \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"c-43":{"title":"Sea C \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"d-17":{"title":"Sea D \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"d-29":{"title":"Sea D \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"d-43":{"title":"Sea D \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"anchor-combined-above":{"title":"Combined \u00b7 20% blocked \u00b7 crossing 1.43125\u00d7","group":"Anchor load"},"anchor-combined-below":{"title":"Combined \u00b7 20% blocked \u00b7 below 1.4125\u00d7","group":"Anchor load"},"anchor-combined_blocked-above":{"title":"Combined \u00b7 60% blocked \u00b7 crossing 1.15\u00d7","group":"Anchor load"},"anchor-combined_blocked-below":{"title":"Combined \u00b7 60% blocked \u00b7 below 1.125\u00d7","group":"Anchor load"},"anchor-current-above":{"title":"Shoreward current \u00b7 crossing 2.5625 m/s","group":"Anchor load"},"anchor-current-below":{"title":"Shoreward current \u00b7 below 2.5 m/s","group":"Anchor load"},"anchor-height_T5-above":{"title":"5 s waves \u00b7 crossing 4.4375 m","group":"Anchor load"},"anchor-height_T5-below":{"title":"5 s waves \u00b7 below 4.375 m","group":"Anchor load"},"anchor-height_T8-above":{"title":"8 s waves \u00b7 crossing 3.9375 m","group":"Anchor load"},"anchor-height_T8-below":{"title":"8 s waves \u00b7 below 3.875 m","group":"Anchor load"},"anchor-opposing_current-above":{"title":"Opposing current \u00b7 crossing -1.4375 m/s","group":"Anchor load"},"anchor-opposing_current-below":{"title":"Opposing current \u00b7 below -1.375 m/s","group":"Anchor load"},"anchor-reverse_current-above":{"title":"Seaward current alone \u00b7 crossing -1.6875 m/s","group":"Anchor load"},"anchor-reverse_current-below":{"title":"Seaward current alone \u00b7 below -1.625 m/s","group":"Anchor load"},"freeboard-heavy_blockage-above":{"title":"1 m waves \u00b7 60% blocked \u00b7 submerged 1.34375 m/s","group":"Freeboard"},"freeboard-heavy_blockage-below":{"title":"1 m waves \u00b7 60% blocked \u00b7 clear 1.3125 m/s","group":"Freeboard"},"freeboard-no_waves-above":{"title":"No waves \u00b7 submerged 1.96875 m/s","group":"Freeboard"},"freeboard-no_waves-below":{"title":"No waves \u00b7 clear 1.9375 m/s","group":"Freeboard"},"freeboard-one_metre-above":{"title":"1 m waves \u00b7 submerged 1.78125 m/s","group":"Freeboard"},"freeboard-one_metre-below":{"title":"1 m waves \u00b7 clear 1.75 m/s","group":"Freeboard"},"freeboard-reverse-above":{"title":"Seaward current \u00b7 submerged -1.21875 m/s","group":"Freeboard"},"freeboard-reverse-below":{"title":"Seaward current \u00b7 clear -1.1875 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-above":{"title":"2 m \u00b7 30 m sketch rope \u00b7 submerged 1.625 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-below":{"title":"2 m \u00b7 30 m sketch rope \u00b7 clear 1.59375 m/s","group":"Freeboard"},"freeboard-two_metres-above":{"title":"2 m \u00b7 25 m written rope \u00b7 submerged 1.4375 m/s","group":"Freeboard"},"freeboard-two_metres-below":{"title":"2 m \u00b7 25 m written rope \u00b7 clear 1.40625 m/s","group":"Freeboard"},"release-b-43":{"title":"Sea B \u00b7 43 \u00b7 first release","group":"Anchor release what-if"},"release-c-17":{"title":"Sea C \u00b7 17 \u00b7 first release","group":"Anchor release what-if"},"release-c-29":{"title":"Sea C \u00b7 29 \u00b7 first release","group":"Anchor release what-if"},"release-c-43":{"title":"Sea C \u00b7 43 \u00b7 first release","group":"Anchor release what-if"},"release-combined":{"title":"Combined \u00b7 20% blocked \u00b7 1.43125\u00d7","group":"Anchor release what-if"},"release-combined_blocked":{"title":"Combined \u00b7 60% blocked \u00b7 1.15\u00d7","group":"Anchor release what-if"},"release-current":{"title":"Shoreward current \u00b7 2.5625 m/s","group":"Anchor release what-if"},"release-height_T5":{"title":"5 s waves \u00b7 4.4375 m","group":"Anchor release what-if"},"release-height_T8":{"title":"8 s waves \u00b7 3.9375 m","group":"Anchor release what-if"},"release-opposing_current":{"title":"Opposing current \u00b7 -1.4375 m/s","group":"Anchor release what-if"},"release-reverse_current":{"title":"Seaward current alone \u00b7 -1.6875 m/s","group":"Anchor release what-if"}}
     </script>
     <script id="comparison-loads" type="application/json">
       {"anchor":58839.9,"net":156906.4}
@@ -4499,31 +4519,57 @@ function loadKey() {
 }
 let customWater = query.has("water");
 let keepCamera = null;
-const waveHeightCases = {
-  0: "route-case1-h0",
-  1: "route-case1-h1",
-  2: "route-case1",
-  3: "route-case1-h3",
-  4: "route-case1-h4",
-  5: "route-case1-h5",
+const tensionWaveCases = {
+  optimized: {
+    0: "route-case1-h0",
+    1: "route-case1-h1",
+    2: "route-case1",
+    3: "route-case1-h3",
+    4: "route-case1-h4",
+    5: "route-case1-h5",
+  },
+  high: {
+    0: "route-case1-high-h0",
+    1: "route-case1-high-h1",
+    2: "route-case1-high-h2",
+    3: "route-case1-high-h3",
+    4: "route-case1-high-h4",
+    5: "route-case1-high-h5",
+  },
 };
+function currentTensionWave() {
+  for (const [mode, map] of Object.entries(tensionWaveCases))
+    for (const [h, id] of Object.entries(map))
+      if (id === preset) return { mode, h };
+  return null;
+}
 function syncWaveMenu() {
-  const wrap = el("wave-control");
-  const select = el("wave-height");
-  if (!wrap || !select) return;
-  const available = Object.values(waveHeightCases).some((id) =>
-    Object.hasOwn(catalog, id),
+  const waveWrap = el("wave-control");
+  const waveSel = el("wave-height");
+  const tenWrap = el("tension-control");
+  const tenSel = el("tension-mode");
+  if (!waveWrap || !waveSel) return;
+  const match = currentTensionWave();
+  const mode = match ? match.mode : "optimized";
+  const map = tensionWaveCases[mode];
+  const anyWave = Object.values(tensionWaveCases).some((m) =>
+    Object.values(m).some((id) => Object.hasOwn(catalog, id)),
   );
-  wrap.hidden = !available;
-  if (!available) return;
-  for (const opt of select.options) {
-    if (opt.value === "") continue;
-    opt.disabled = !Object.hasOwn(catalog, waveHeightCases[opt.value]);
+  waveWrap.hidden = !anyWave;
+  if (anyWave) {
+    for (const opt of waveSel.options) {
+      if (opt.value === "") continue;
+      opt.disabled = !Object.hasOwn(catalog, map[opt.value]);
+    }
+    waveSel.value = match ? match.h : "";
   }
-  const match = Object.entries(waveHeightCases).find(
-    ([, id]) => id === preset,
-  );
-  select.value = match ? match[0] : "";
+  if (tenWrap && tenSel) {
+    const hasHigh = Object.values(tensionWaveCases.high).some((id) =>
+      Object.hasOwn(catalog, id),
+    );
+    tenWrap.hidden = !hasHigh;
+    if (hasHigh) tenSel.value = mode;
+  }
 }
 const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
 const kN = (f) => (f / 1000).toFixed(2);
@@ -6253,20 +6299,29 @@ function bind() {
     groups.get(group).append(new Option(title, id));
   }
   el("case").onchange = (e) => pickCase(e.target.value);
+  function switchRouteVariant(mode, h) {
+    const targetId = tensionWaveCases[mode]?.[h];
+    if (!targetId || !Object.hasOwn(catalog, targetId) || targetId === preset)
+      return;
+    if (run?.route && camera && controls)
+      keepCamera = {
+        pos: camera.position.clone(),
+        target: controls.target.clone(),
+        water,
+        labels,
+        playing,
+      };
+    pickCase(targetId);
+  }
   if (el("wave-height"))
     el("wave-height").onchange = (e) => {
-      const targetId = waveHeightCases[e.target.value];
-      if (!targetId || !Object.hasOwn(catalog, targetId) || targetId === preset)
-        return;
-      if (run?.route && camera && controls)
-        keepCamera = {
-          pos: camera.position.clone(),
-          target: controls.target.clone(),
-          water,
-          labels,
-          playing,
-        };
-      pickCase(targetId);
+      const mode = el("tension-mode")?.value || "optimized";
+      switchRouteVariant(mode, e.target.value);
+    };
+  if (el("tension-mode"))
+    el("tension-mode").onchange = (e) => {
+      const h = el("wave-height")?.value || "2";
+      switchRouteVariant(e.target.value, h);
     };
   syncWaveMenu();
   el("station").onchange = (e) => {

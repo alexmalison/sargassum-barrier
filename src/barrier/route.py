@@ -116,9 +116,19 @@ def _anchor_centerline(
     return np.vstack([arm(0.0, -1, south_nodes), mid_pts, arm(SECTION_M, +1, north_nodes)])
 
 
-def course(cfg: dict) -> dict:
+def course(cfg: dict, *, tension: str | None = None) -> dict:
     """Evenly spaced nodes on the mapped main route, in the pilot reach's local axes."""
     plan = json.loads(CONFIG.read_text())
+    if tension is not None:
+        profiles = plan.get("tension_profiles", {})
+        if tension not in profiles:
+            raise ValueError(
+                f"Unknown tension profile {tension!r}; expected one of {sorted(profiles)}"
+            )
+        plan.update(profiles[tension])
+        plan["tension_profile"] = tension
+    else:
+        plan.setdefault("tension_profile", "optimized")
     marks = read_marks()
     include_south = bool(plan.get("include_south_section", False))
     line = barrier_line(marks, include_south_section=include_south)
@@ -689,6 +699,7 @@ def simulate(
     substeps: int = 10,
     duration: int = DURATION,
     max_line_step: float = 0.00026,
+    tension: str | None = None,
 ) -> dict:
     """Advance every post along the pilot's shoreward axis. Posts do not slide along the route.
 
@@ -700,7 +711,7 @@ def simulate(
     dt = 1 / hz
     line_steps = math.ceil(dt / max_line_step)
     max_line_step = dt / line_steps
-    path = course(cfg)
+    path = course(cfg, tension=tension)
     legs = layout(cfg, path)
     rest, normal, depth = path["rest"], path["normal"], path["depth"]
     count = len(rest)
@@ -888,7 +899,9 @@ def simulate(
             "target_surge_m": path["plan"].get("target_surge_m")
             if path["plan"].get("use_mapped_anchors") and not path["plan"].get("moorings")
             else None,
+            "tension_profile": path["plan"].get("tension_profile", "optimized"),
             "longitudinal_pretension_N": pretension,
+            "inshore_pretension_N": float(path["plan"].get("inshore_pretension_N", 0.0)),
             "length_m": round(float(path["chainage"][-1] - path["chainage"][0]), 3),
             "node_spacing_m": path["plan"]["node_spacing_m"],
             "first_chainage_m": round(float(path["chainage"][0]), 3),
@@ -1043,23 +1056,26 @@ def run(
     destination: Path = DESTINATION,
     *,
     height_m: float | None = None,
+    tension: str = "optimized",
     warmup: int = 80,
     duration: int = DURATION,
 ) -> Path:
     cfg = case_config(name)
-    stem = name
-    if height_m is not None:
-        tag = int(round(height_m)) if math.isclose(height_m, round(height_m)) else height_m
-        if not math.isclose(height_m, cfg["height_m"]):
-            stem = f"{name}-h{tag}"
-            cfg["case"] = stem
-            cfg["height_m"] = float(height_m)
-            cfg["title"] = (
-                f"{tag} m wave · {cfg['current_mps']} m/s current"
-                if height_m > 0
-                else f"0 m wave (flat water) · {cfg['current_mps']} m/s current"
-            )
-    result = simulate(cfg, warmup=warmup, duration=duration)
+    h = float(cfg["height_m"] if height_m is None else height_m)
+    tag = int(round(h)) if math.isclose(h, round(h)) else h
+    default_run = tension == "optimized" and math.isclose(h, cfg["height_m"])
+    if default_run:
+        stem = name
+        cfg["title"] = f"{cfg['title']} · Optimized tension"
+    else:
+        prefix = f"{name}-{tension}" if tension != "optimized" else name
+        stem = f"{prefix}-h{tag}"
+        cfg["case"] = stem
+        cfg["height_m"] = h
+        label = "High tension" if tension == "high" else "Optimized tension"
+        wave_text = f"{tag} m wave" if h > 0 else "0 m wave (flat water)"
+        cfg["title"] = f"{label} · {wave_text}"
+    result = simulate(cfg, warmup=warmup, duration=duration, tension=tension)
     destination.mkdir(parents=True, exist_ok=True)
     path = destination / f"{stem}.json"
     path.write_text(json.dumps(section(result), allow_nan=False, separators=(",", ":")) + "\n")
@@ -1075,6 +1091,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", nargs="?", default="case1")
     parser.add_argument(
+        "--tension",
+        choices=("optimized", "high"),
+        default="optimized",
+        help="Tension profile from data/illustrative-route.json",
+    )
+    parser.add_argument(
         "--heights",
         type=float,
         nargs="+",
@@ -1083,9 +1105,9 @@ def main():
     args = parser.parse_args()
     if args.heights:
         for height in args.heights:
-            print(run(args.case, height_m=height, warmup=60, duration=5))
+            print(run(args.case, height_m=height, tension=args.tension, warmup=60, duration=5))
     else:
-        print(run(args.case))
+        print(run(args.case, tension=args.tension))
 
 
 if __name__ == "__main__":

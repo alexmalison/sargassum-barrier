@@ -145,31 +145,57 @@ function loadKey() {
 }
 let customWater = query.has("water");
 let keepCamera = null;
-const waveHeightCases = {
-  0: "route-case1-h0",
-  1: "route-case1-h1",
-  2: "route-case1",
-  3: "route-case1-h3",
-  4: "route-case1-h4",
-  5: "route-case1-h5",
+const tensionWaveCases = {
+  optimized: {
+    0: "route-case1-h0",
+    1: "route-case1-h1",
+    2: "route-case1",
+    3: "route-case1-h3",
+    4: "route-case1-h4",
+    5: "route-case1-h5",
+  },
+  high: {
+    0: "route-case1-high-h0",
+    1: "route-case1-high-h1",
+    2: "route-case1-high-h2",
+    3: "route-case1-high-h3",
+    4: "route-case1-high-h4",
+    5: "route-case1-high-h5",
+  },
 };
+function currentTensionWave() {
+  for (const [mode, map] of Object.entries(tensionWaveCases))
+    for (const [h, id] of Object.entries(map))
+      if (id === preset) return { mode, h };
+  return null;
+}
 function syncWaveMenu() {
-  const wrap = el("wave-control");
-  const select = el("wave-height");
-  if (!wrap || !select) return;
-  const available = Object.values(waveHeightCases).some((id) =>
-    Object.hasOwn(catalog, id),
+  const waveWrap = el("wave-control");
+  const waveSel = el("wave-height");
+  const tenWrap = el("tension-control");
+  const tenSel = el("tension-mode");
+  if (!waveWrap || !waveSel) return;
+  const match = currentTensionWave();
+  const mode = match ? match.mode : "optimized";
+  const map = tensionWaveCases[mode];
+  const anyWave = Object.values(tensionWaveCases).some((m) =>
+    Object.values(m).some((id) => Object.hasOwn(catalog, id)),
   );
-  wrap.hidden = !available;
-  if (!available) return;
-  for (const opt of select.options) {
-    if (opt.value === "") continue;
-    opt.disabled = !Object.hasOwn(catalog, waveHeightCases[opt.value]);
+  waveWrap.hidden = !anyWave;
+  if (anyWave) {
+    for (const opt of waveSel.options) {
+      if (opt.value === "") continue;
+      opt.disabled = !Object.hasOwn(catalog, map[opt.value]);
+    }
+    waveSel.value = match ? match.h : "";
   }
-  const match = Object.entries(waveHeightCases).find(
-    ([, id]) => id === preset,
-  );
-  select.value = match ? match[0] : "";
+  if (tenWrap && tenSel) {
+    const hasHigh = Object.values(tensionWaveCases.high).some((id) =>
+      Object.hasOwn(catalog, id),
+    );
+    tenWrap.hidden = !hasHigh;
+    if (hasHigh) tenSel.value = mode;
+  }
 }
 const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
 const kN = (f) => (f / 1000).toFixed(2);
@@ -1899,20 +1925,29 @@ function bind() {
     groups.get(group).append(new Option(title, id));
   }
   el("case").onchange = (e) => pickCase(e.target.value);
+  function switchRouteVariant(mode, h) {
+    const targetId = tensionWaveCases[mode]?.[h];
+    if (!targetId || !Object.hasOwn(catalog, targetId) || targetId === preset)
+      return;
+    if (run?.route && camera && controls)
+      keepCamera = {
+        pos: camera.position.clone(),
+        target: controls.target.clone(),
+        water,
+        labels,
+        playing,
+      };
+    pickCase(targetId);
+  }
   if (el("wave-height"))
     el("wave-height").onchange = (e) => {
-      const targetId = waveHeightCases[e.target.value];
-      if (!targetId || !Object.hasOwn(catalog, targetId) || targetId === preset)
-        return;
-      if (run?.route && camera && controls)
-        keepCamera = {
-          pos: camera.position.clone(),
-          target: controls.target.clone(),
-          water,
-          labels,
-          playing,
-        };
-      pickCase(targetId);
+      const mode = el("tension-mode")?.value || "optimized";
+      switchRouteVariant(mode, e.target.value);
+    };
+  if (el("tension-mode"))
+    el("tension-mode").onchange = (e) => {
+      const h = el("wave-height")?.value || "2";
+      switchRouteVariant(e.target.value, h);
     };
   syncWaveMenu();
   el("station").onchange = (e) => {

@@ -1,5 +1,5 @@
 {
-  "description": "Full 750 m main barrier (30 x 25 m sections, 751 posts at 1 m, excluding the northern extension) on a smooth, slightly offshore-convex alignment centered between the offshore and inshore coordinates of all 45 distinct anchors from the April 2026 HMB Barrier Anchors layer (31 offshore at 25 m section joints and 14 inshore, excluding the Anclajes Abril 2026 title pin and duplicate 86F, 1.9 m from 86.0). Chain length is fixed at 10 m, each mooring rope length is adjusted so the working barrier sits along the anchor centerline with elastic stretch compensated, and 100 kN longitudinal pretension keeps each 25 m section tensioned straight.",
+  "description": "Full 750 m main barrier (30 x 25 m sections, 751 posts at 1 m, excluding the northern extension) on a smooth, slightly offshore-convex alignment centered between the offshore and inshore coordinates of all 45 distinct anchors from the April 2026 HMB Barrier Anchors layer (31 offshore at 25 m section joints and 14 inshore, excluding the Anclajes Abril 2026 title pin and duplicate 86F, 1.9 m from 86.0). Chain length is fixed at 10 m, each mooring rope length is adjusted so the working barrier sits along the anchor centerline with elastic stretch compensated. Default optimized tension uses 25 kN longitudinal and 0.4 kN inshore pretension so inshore chains rest partially on the seabed while all 45 ropes stay lifted clear and end anchor loads stay below 6 Tn even in 5 m waves; a high-tension profile (100 kN / 5 kN) is also available.",
   "node_spacing_m": 1.0,
   "section_spacing_m": 25,
   "offshore_spacing_m": 25,
@@ -11,7 +11,19 @@
   "use_mapped_anchors": true,
   "exclude_anchor_labels": ["86F"],
   "target_surge_m": 6.0,
-  "inshore_pretension_N": 5000.0,
-  "longitudinal_pretension_N": 100000.0,
+  "inshore_pretension_N": 400.0,
+  "longitudinal_pretension_N": 25000.0,
+  "tension_profiles": {
+    "optimized": {
+      "label": "Optimized tension",
+      "longitudinal_pretension_N": 25000.0,
+      "inshore_pretension_N": 400.0
+    },
+    "high": {
+      "label": "High tension",
+      "longitudinal_pretension_N": 100000.0,
+      "inshore_pretension_N": 5000.0
+    }
+  },
   "moorings": []
 }
