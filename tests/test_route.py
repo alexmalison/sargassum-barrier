@@ -92,6 +92,11 @@ def test_each_leg_keeps_its_own_bed_and_buoy(short):
             assert line["bridle_upper"][0][:2] == frame["boom"][leg["node"]][:2]
             assert line["net_axial_N"] > 0
     assert all(leg["net_axial_N"] > 0 for leg in legs)
+    by_id = {leg["id"]: leg for leg in legs}
+    assert by_id["32"]["node"] == 750 and by_id["63"]["node"] == 750
+    assert by_id["79F"]["node"] == 0 and by_id["77F"]["node"] == 0
+    for end_id in ("32", "63", "79F", "77F"):
+        assert by_id[end_id]["tension_N"] > 20_000
 
 
 def test_section_reads_as_a_pilot_case(short, tmp_path):

@@ -349,11 +349,16 @@ def bundle() -> dict:
     routes = []
     for mark in marks:
         if not mark.is_point:
-            main = mark.layer == MAIN and mark.label == "Main Barrier"
+            if mark.layer != MAIN:
+                role = "extension"
+            elif mark.label == "Main Barrier":
+                role = "main"
+            else:
+                role = "auxiliary"
             routes.append(
                 {
                     "name": mark.label or "Extension",
-                    "role": "main" if main else "auxiliary" if mark.label else "extension",
+                    "role": role,
                     "xy": _flat(np.column_stack(frame.local(*np.array(mark.xy).T))),
                 }
             )
@@ -361,7 +366,14 @@ def bundle() -> dict:
     for fix in surface_fixes(marks, bed):
         x, y = frame.local(fix.easting_m, fix.northing_m)
         fixes.append(
-            [fix.label, fix.role, round(float(x), 1), round(float(y), 1), fix.satellite_depth_m]
+            [
+                fix.label,
+                fix.role,
+                round(float(x), 1),
+                round(float(y), 1),
+                fix.satellite_depth_m,
+                int(fix.layer != MAIN),
+            ]
         )
     echo = []
     for row in soundings(bed):

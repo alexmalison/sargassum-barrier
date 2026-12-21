@@ -535,14 +535,15 @@ function createSite(scene, site, ripples) {
     canopy.add(grove);
   }
 
-  // The April surface positions and drawn alignments. Only 100 m of the main line is simulated.
+  // The April surface positions and drawn main-barrier alignments. Extension is omitted for now.
   const route = group("Mapped barrier route");
   {
-    const shades = { main: 0xff6a1f, extension: 0xffb347, auxiliary: 0xcfe2e8 };
-    const floats = { main: [], extension: [] };
+    const shades = { main: 0xff6a1f, auxiliary: 0xcfe2e8 };
+    const floats = { main: [] };
     // The simulated screen stands in for the mapped line along its own 100 m.
     const modelled = (p) => p.x > -1 && p.x < 101 && Math.abs(p.z) < 4;
     for (const { name, role, xy } of site.routes) {
+      if (role === "extension") continue;
       const line = [];
       for (let k = 0; k < xy.length; k += 2)
         line.push(new T.Vector3(xy[k], 0.3, -xy[k + 1]));
@@ -592,12 +593,13 @@ function createSite(scene, site, ripples) {
       beads.userData.role = role;
       route.add(beads);
     }
+    const mainFixes = site.fixes.filter((f) => !f[5]);
     const marks = new T.InstancedMesh(
       new T.SphereGeometry(0.3, 10, 8),
       new T.MeshStandardMaterial({ color: 0xfff6e8, roughness: 0.5 }),
-      site.fixes.length,
+      mainFixes.length,
     );
-    site.fixes.forEach(([, , x, y], k) =>
+    mainFixes.forEach(([, , x, y], k) =>
       marks.setMatrixAt(k, matrix.setPosition(x, 0.14, -y)),
     );
     marks.frustumCulled = false;
@@ -687,7 +689,9 @@ function createSite(scene, site, ripples) {
     );
   }
   function nearFix(x, y) {
-    const fix = site.fixes.find((f) => Math.hypot(f[2] - x, f[3] - y) < 5);
+    const fix = site.fixes.find(
+      (f) => !f[5] && Math.hypot(f[2] - x, f[3] - y) < 5,
+    );
     return fix ? fix[0] : null;
   }
 
@@ -723,9 +727,9 @@ function createSite(scene, site, ripples) {
       ground.visible = !(hidden.has("bed") && hidden.has("land"));
       town.visible = canopy.visible = !hidden.has("land");
       route.visible = !hidden.has("route");
-      // A whole-route run draws its own moving screen in place of the mapped main barrier.
+      // A whole-route run draws its own moving 750 m screen and end moorings in place of the KML lines.
       for (const part of route.children)
-        if (part.userData.role === "main" || part.userData.name === "Line 20")
+        if (part.userData.role === "main" || part.userData.role === "auxiliary")
           part.visible = !whole;
       checks.visible = !hidden.has("soundings");
     },

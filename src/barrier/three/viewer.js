@@ -123,8 +123,10 @@ function highest() {
 }
 function loadKey() {
   const tabs = document.querySelector(".tabs");
+  const ends = el("end-tensions");
   const key = el("load-key");
-  key.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  const anchorEl = ends && !ends.hidden ? ends : tabs;
+  key.style.top = anchorEl.offsetTop + anchorEl.offsetHeight + 8 + "px";
   key.style.left = tabs.offsetLeft + "px";
   const top = highest();
   const loose = frame.lines.filter((l) => l.anchor_site).length;
@@ -721,6 +723,7 @@ function paint() {
     bold = sleeve;
     pose();
   }
+  updateEndTensions();
   if (stress) loadKey();
   if (Math.abs(near - camera.near) > 0.05 * camera.near) {
     camera.near = near;
@@ -893,6 +896,111 @@ function onScreen(p) {
     y: (1 - s.y) * 0.5 * canvas.clientHeight,
     visible: s.z < 1 && Math.abs(s.x) < 1 && Math.abs(s.y) < 1,
   };
+}
+let endHudKey = "";
+function endGroups() {
+  if (!run?.route?.legs?.length) return [];
+  const lastNode = run.frames[0].route.boom.length - 1;
+  const byId = new Map(frame.lines.map((l) => [l.id, l]));
+  const pick = (node, label) => {
+    const meta = run.route.legs.filter((l) => l.node === node);
+    const lines = meta.map((m) => byId.get(m.id)).filter(Boolean);
+    if (!lines.length) return null;
+    lines.sort((a, b) => Number(isInshore(a)) - Number(isInshore(b)));
+    return {
+      node,
+      label,
+      lines,
+      post: frame.route.boom[node],
+      axialN: Math.max(...lines.map((l) => lineNetAxial(frame, l))),
+    };
+  };
+  return [pick(lastNode, "North end"), pick(0, "South end")].filter(Boolean);
+}
+function updateEndTensions() {
+  const box = el("end-tensions");
+  const northTag = el("north-end-tag");
+  const southTag = el("south-end-tag");
+  const groups = endGroups();
+  box.hidden = !groups.length;
+  if (!groups.length) {
+    northTag.hidden = southTag.hidden = true;
+    endHudKey = "";
+    return;
+  }
+  const tabs = document.querySelector(".tabs");
+  box.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  box.style.left = tabs.offsetLeft + "px";
+  const key =
+    run.case +
+    "|" +
+    chosen +
+    "|" +
+    groups
+      .map(
+        (g) =>
+          g.lines.map((l) => l.id + ":" + kN(l.tension_N)).join(",") +
+          ":" +
+          kN(g.axialN),
+      )
+      .join(";");
+  if (key !== endHudKey) {
+    endHudKey = key;
+    box.replaceChildren();
+    for (const g of groups) {
+      const row = document.createElement("div");
+      row.className = "end-row";
+      const title = document.createElement("span");
+      title.className = "end-title";
+      title.textContent = g.label;
+      row.append(title);
+      for (const l of g.lines) {
+        const btn = document.createElement("button");
+        btn.textContent = l.id + " " + kN(l.tension_N) + " kN";
+        btn.setAttribute("aria-pressed", String(l.id === chosen));
+        btn.title = "Inspect " + g.label.toLowerCase() + " line " + l.id;
+        btn.onclick = () => {
+          if (busy) return;
+          chosen = l.id;
+          el("station").value = chosen;
+          loadSeries();
+          anchor = null;
+          setView(view, false);
+          show(index);
+        };
+        row.append(btn);
+      }
+      const net = document.createElement("span");
+      net.className = "end-net";
+      net.textContent = "Top+Bot " + kN(g.axialN) + " kN";
+      row.append(net);
+      box.append(row);
+    }
+  }
+  const tags = [northTag, southTag];
+  groups.forEach((g, idx) => {
+    const tag = tags[idx];
+    const hasSelected = g.lines.some((l) => l.id === chosen);
+    const showTag = !measuring && !(labels && hasSelected);
+    if (!showTag) {
+      tag.hidden = true;
+      return;
+    }
+    const at = onScreen(point(g.post).add(new THREE.Vector3(0, 1.8, 0)));
+    tag.hidden = !at.visible;
+    if (!at.visible) return;
+    const padX = 95;
+    tag.style.left =
+      clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX)) + "px";
+    tag.style.top =
+      clamp(at.y, 82, Math.max(82, canvas.clientHeight - 28)) + "px";
+    tag.innerHTML =
+      "<b>" +
+      g.label +
+      "</b><span>" +
+      g.lines.map((l) => l.id + " " + kN(l.tension_N) + " kN").join(" · ") +
+      "</span>";
+  });
 }
 const depthText = (h) =>
   h < 0 ? (-h).toFixed(1) + " m deep" : h.toFixed(1) + " m above the sea";

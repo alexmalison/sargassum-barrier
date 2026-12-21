@@ -797,9 +797,87 @@
       #anchors,
       #places,
       #dipLabel,
-      #leg-tension {
+      #leg-tension,
+      .end-tag {
         pointer-events: none;
         position: absolute;
+      }
+      #end-tensions {
+        position: absolute;
+        left: 16px;
+        top: 66px;
+        display: grid;
+        gap: 4px;
+        padding: 7px 10px;
+        font-size: 11.5px;
+        line-height: 1.3;
+        z-index: 3;
+      }
+      #end-tensions[hidden] {
+        display: none;
+      }
+      #end-tensions .end-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px 7px;
+      }
+      #end-tensions .end-title {
+        color: var(--warm);
+        font-weight: 660;
+        min-width: 70px;
+      }
+      #end-tensions button {
+        border: 1px solid #ffffff36;
+        background: #0b3446;
+        border-radius: 5px;
+        padding: 2px 6px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #effafd;
+      }
+      #end-tensions button[aria-pressed="true"] {
+        background: var(--sea);
+        color: var(--navy);
+        border-color: var(--sea);
+      }
+      #end-tensions .end-net {
+        color: var(--dim);
+        font-size: 11px;
+      }
+      .end-tag {
+        padding: 5px 8px;
+        font-size: 11px;
+        line-height: 1.3;
+        transform: translate(-50%, -125%);
+        white-space: nowrap;
+        z-index: 2;
+      }
+      .end-tag b {
+        display: block;
+        color: var(--warm);
+        font-size: 11.5px;
+        font-weight: 650;
+      }
+      .end-tag span {
+        display: block;
+        color: #effafd;
+      }
+      @media (max-width: 620px) {
+        #end-tensions {
+          left: 8px;
+          right: 60px;
+          top: 56px;
+          padding: 5px 7px;
+          font-size: 10.5px;
+        }
+        #end-tensions button {
+          font-size: 10.5px;
+          padding: 1px 5px;
+        }
+        #end-tensions .end-title {
+          min-width: 54px;
+        }
       }
       #places {
         inset: 0;
@@ -1729,6 +1807,14 @@
         </div>
         <div id="dipLabel" class="hud" hidden></div>
         <div id="leg-tension" class="hud" aria-live="polite" hidden></div>
+        <div id="north-end-tag" class="hud end-tag" aria-hidden="true" hidden></div>
+        <div id="south-end-tag" class="hud end-tag" aria-hidden="true" hidden></div>
+        <div
+          id="end-tensions"
+          class="hud"
+          aria-label="North and south end line tensions"
+          hidden
+        ></div>
         <div id="pins" aria-hidden="true">
           <div class="pin" id="top-pin"><i></i><b>Upper eye</b></div>
           <div class="pin" id="foot-pin"><i></i><b>Lower eye</b></div>
@@ -3229,14 +3315,15 @@ function createSite(scene, site, ripples) {
     canopy.add(grove);
   }
 
-  // The April surface positions and drawn alignments. Only 100 m of the main line is simulated.
+  // The April surface positions and drawn main-barrier alignments. Extension is omitted for now.
   const route = group("Mapped barrier route");
   {
-    const shades = { main: 0xff6a1f, extension: 0xffb347, auxiliary: 0xcfe2e8 };
-    const floats = { main: [], extension: [] };
+    const shades = { main: 0xff6a1f, auxiliary: 0xcfe2e8 };
+    const floats = { main: [] };
     // The simulated screen stands in for the mapped line along its own 100 m.
     const modelled = (p) => p.x > -1 && p.x < 101 && Math.abs(p.z) < 4;
     for (const { name, role, xy } of site.routes) {
+      if (role === "extension") continue;
       const line = [];
       for (let k = 0; k < xy.length; k += 2)
         line.push(new T.Vector3(xy[k], 0.3, -xy[k + 1]));
@@ -3286,12 +3373,13 @@ function createSite(scene, site, ripples) {
       beads.userData.role = role;
       route.add(beads);
     }
+    const mainFixes = site.fixes.filter((f) => !f[5]);
     const marks = new T.InstancedMesh(
       new T.SphereGeometry(0.3, 10, 8),
       new T.MeshStandardMaterial({ color: 0xfff6e8, roughness: 0.5 }),
-      site.fixes.length,
+      mainFixes.length,
     );
-    site.fixes.forEach(([, , x, y], k) =>
+    mainFixes.forEach(([, , x, y], k) =>
       marks.setMatrixAt(k, matrix.setPosition(x, 0.14, -y)),
     );
     marks.frustumCulled = false;
@@ -3381,7 +3469,9 @@ function createSite(scene, site, ripples) {
     );
   }
   function nearFix(x, y) {
-    const fix = site.fixes.find((f) => Math.hypot(f[2] - x, f[3] - y) < 5);
+    const fix = site.fixes.find(
+      (f) => !f[5] && Math.hypot(f[2] - x, f[3] - y) < 5,
+    );
     return fix ? fix[0] : null;
   }
 
@@ -3417,9 +3507,9 @@ function createSite(scene, site, ripples) {
       ground.visible = !(hidden.has("bed") && hidden.has("land"));
       town.visible = canopy.visible = !hidden.has("land");
       route.visible = !hidden.has("route");
-      // A whole-route run draws its own moving screen in place of the mapped main barrier.
+      // A whole-route run draws its own moving 750 m screen and end moorings in place of the KML lines.
       for (const part of route.children)
-        if (part.userData.role === "main" || part.userData.name === "Line 20")
+        if (part.userData.role === "main" || part.userData.role === "auxiliary")
           part.visible = !whole;
       checks.visible = !hidden.has("soundings");
     },
@@ -4341,8 +4431,10 @@ function highest() {
 }
 function loadKey() {
   const tabs = document.querySelector(".tabs");
+  const ends = el("end-tensions");
   const key = el("load-key");
-  key.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  const anchorEl = ends && !ends.hidden ? ends : tabs;
+  key.style.top = anchorEl.offsetTop + anchorEl.offsetHeight + 8 + "px";
   key.style.left = tabs.offsetLeft + "px";
   const top = highest();
   const loose = frame.lines.filter((l) => l.anchor_site).length;
@@ -4939,6 +5031,7 @@ function paint() {
     bold = sleeve;
     pose();
   }
+  updateEndTensions();
   if (stress) loadKey();
   if (Math.abs(near - camera.near) > 0.05 * camera.near) {
     camera.near = near;
@@ -5111,6 +5204,111 @@ function onScreen(p) {
     y: (1 - s.y) * 0.5 * canvas.clientHeight,
     visible: s.z < 1 && Math.abs(s.x) < 1 && Math.abs(s.y) < 1,
   };
+}
+let endHudKey = "";
+function endGroups() {
+  if (!run?.route?.legs?.length) return [];
+  const lastNode = run.frames[0].route.boom.length - 1;
+  const byId = new Map(frame.lines.map((l) => [l.id, l]));
+  const pick = (node, label) => {
+    const meta = run.route.legs.filter((l) => l.node === node);
+    const lines = meta.map((m) => byId.get(m.id)).filter(Boolean);
+    if (!lines.length) return null;
+    lines.sort((a, b) => Number(isInshore(a)) - Number(isInshore(b)));
+    return {
+      node,
+      label,
+      lines,
+      post: frame.route.boom[node],
+      axialN: Math.max(...lines.map((l) => lineNetAxial(frame, l))),
+    };
+  };
+  return [pick(lastNode, "North end"), pick(0, "South end")].filter(Boolean);
+}
+function updateEndTensions() {
+  const box = el("end-tensions");
+  const northTag = el("north-end-tag");
+  const southTag = el("south-end-tag");
+  const groups = endGroups();
+  box.hidden = !groups.length;
+  if (!groups.length) {
+    northTag.hidden = southTag.hidden = true;
+    endHudKey = "";
+    return;
+  }
+  const tabs = document.querySelector(".tabs");
+  box.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  box.style.left = tabs.offsetLeft + "px";
+  const key =
+    run.case +
+    "|" +
+    chosen +
+    "|" +
+    groups
+      .map(
+        (g) =>
+          g.lines.map((l) => l.id + ":" + kN(l.tension_N)).join(",") +
+          ":" +
+          kN(g.axialN),
+      )
+      .join(";");
+  if (key !== endHudKey) {
+    endHudKey = key;
+    box.replaceChildren();
+    for (const g of groups) {
+      const row = document.createElement("div");
+      row.className = "end-row";
+      const title = document.createElement("span");
+      title.className = "end-title";
+      title.textContent = g.label;
+      row.append(title);
+      for (const l of g.lines) {
+        const btn = document.createElement("button");
+        btn.textContent = l.id + " " + kN(l.tension_N) + " kN";
+        btn.setAttribute("aria-pressed", String(l.id === chosen));
+        btn.title = "Inspect " + g.label.toLowerCase() + " line " + l.id;
+        btn.onclick = () => {
+          if (busy) return;
+          chosen = l.id;
+          el("station").value = chosen;
+          loadSeries();
+          anchor = null;
+          setView(view, false);
+          show(index);
+        };
+        row.append(btn);
+      }
+      const net = document.createElement("span");
+      net.className = "end-net";
+      net.textContent = "Top+Bot " + kN(g.axialN) + " kN";
+      row.append(net);
+      box.append(row);
+    }
+  }
+  const tags = [northTag, southTag];
+  groups.forEach((g, idx) => {
+    const tag = tags[idx];
+    const hasSelected = g.lines.some((l) => l.id === chosen);
+    const showTag = !measuring && !(labels && hasSelected);
+    if (!showTag) {
+      tag.hidden = true;
+      return;
+    }
+    const at = onScreen(point(g.post).add(new THREE.Vector3(0, 1.8, 0)));
+    tag.hidden = !at.visible;
+    if (!at.visible) return;
+    const padX = 95;
+    tag.style.left =
+      clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX)) + "px";
+    tag.style.top =
+      clamp(at.y, 82, Math.max(82, canvas.clientHeight - 28)) + "px";
+    tag.innerHTML =
+      "<b>" +
+      g.label +
+      "</b><span>" +
+      g.lines.map((l) => l.id + " " + kN(l.tension_N) + " kN").join(" · ") +
+      "</span>";
+  });
 }
 const depthText = (h) =>
   h < 0 ? (-h).toFixed(1) + " m deep" : h.toFixed(1) + " m above the sea";
