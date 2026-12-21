@@ -36,6 +36,19 @@ def test_mapped_main_barrier_covers_all_750m_sections_and_anchors():
             "satellite at anchor",
         }
     assert sum(leg["depth_source"] == "2025 echo sounding at anchor" for leg in legs) >= 40
+    # Working barrier sits roughly along the center line between offshore and inshore anchors.
+    target = path["plan"]["target_surge_m"]
+    work_y = path["rest"][:, 1] + target
+    ox = np.array([leg["anchor"][0] for leg in offshore])
+    oy = np.array([leg["anchor"][1] for leg in offshore])
+    ix = np.array([leg["anchor"][0] for leg in inshore])
+    iy = np.array([leg["anchor"][1] for leg in inshore])
+    order_o, order_i = np.argsort(ox), np.argsort(ix)
+    xs = path["rest"][:, 0]
+    mid_y = 0.5 * (
+        np.interp(xs, ox[order_o], oy[order_o]) + np.interp(xs, ix[order_i], iy[order_i])
+    )
+    assert float(np.sqrt(np.mean((work_y - mid_y) ** 2))) < 2.0
 
 
 def test_synthetic_rule_still_repeats_the_pilot_pattern(tmp_path, monkeypatch):
@@ -120,3 +133,10 @@ def test_wave_height_override_writes_named_route_case(tmp_path):
     assert case["case"] == "route-case1-h0"
     assert case["wave"]["amplitude_m"] == 0.0
     assert (tmp_path / "case1-h0-legs.csv").is_file()
+    # With no wave action, all 45 ropes stay taut and lifted clear of the seabed.
+    legs = case["route"]["legs"]
+    last = case["frames"][-1]["lines"]
+    for leg, line in zip(legs, last, strict=True):
+        assert line["tension_N"] > 1000.0
+        rope_zs = [p[2] for p in line["nodes"][line["chain_end"] + 1 :]]
+        assert min(rope_zs) > -leg["depth_m"] + 0.4

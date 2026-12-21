@@ -68,6 +68,54 @@ def _smooth_convex_arm(
     return np.column_stack((SECTION_M + pts[:, 0], pts[:, 1]))
 
 
+def _anchor_centerline(
+    marks: list[Mark],
+    line: LineString,
+    origin: np.ndarray,
+    axes: np.ndarray,
+    x_span: tuple[float, float],
+    south_nodes: int,
+    mid_count: int,
+    north_nodes: int,
+    spacing: float,
+    excluded: set[str],
+) -> np.ndarray:
+    """Smooth offshore-convex 750 m curve centered between offshore and inshore anchor coordinates."""
+    off_pts, in_pts = [], []
+    for mark in marks:
+        if (
+            mark.layer == MAIN
+            and mark.is_point
+            and mark.role == "candidate"
+            and mark.label not in excluded
+        ):
+            east, north = mark.xy[0]
+            ax, ay = (np.array([east, north]) - origin) @ axes.T
+            foot = np.array(line.interpolate(line.project(Point(east, north))).coords[0])
+            _, fy = (foot - origin) @ axes.T
+            (in_pts if ay > fy else off_pts).append((float(ax), float(ay)))
+    off_pts.sort()
+    in_pts.sort()
+    ox, oy = np.array([p[0] for p in off_pts]), np.array([p[1] for p in off_pts])
+    ix, iy = np.array([p[0] for p in in_pts]), np.array([p[1] for p in in_pts])
+    xs = np.linspace(x_span[0], x_span[1], 300)
+    mid_y = 0.5 * (np.interp(xs, ox, oy) + np.interp(xs, ix, iy))
+    a, b, c = np.polyfit(xs, mid_y, 2)
+    a = max(float(a), 1e-6)
+
+    def arm(x0: float, direction: int, count: int) -> np.ndarray:
+        span = count * spacing * 1.15
+        u = np.linspace(x0, x0 + direction * span, 6000)
+        y = a * u**2 + b * u + c
+        curve = LineString(np.column_stack((u, y)))
+        pts = np.array([curve.interpolate(i * spacing).coords[0] for i in range(1, count + 1)])
+        return pts[::-1] if direction < 0 else pts
+
+    mid_x = np.arange(mid_count + 1, dtype=float) * spacing
+    mid_pts = np.column_stack((mid_x, a * mid_x**2 + b * mid_x + c))
+    return np.vstack([arm(0.0, -1, south_nodes), mid_pts, arm(SECTION_M, +1, north_nodes)])
+
+
 def course(cfg: dict) -> dict:
     """Evenly spaced nodes on the mapped main route, in the pilot reach's local axes."""
     plan = json.loads(CONFIG.read_text())
@@ -92,13 +140,33 @@ def course(cfg: dict) -> dict:
     rest = (utm - frame["origin_utm16n_m"]) @ axes.T
     if include_south and plan.get("smooth_convex"):
         mid_count = round(SECTION_M / spacing)
-        north_len = (len(rest) - 1 - south_nodes - mid_count) * spacing
-        south_pts = _smooth_convex_arm(float(rest[0, 1]), south_nodes * spacing, spacing, -1)
-        mid_pts = np.column_stack(
-            (np.arange(mid_count + 1, dtype=float) * spacing, np.zeros(mid_count + 1))
-        )
-        north_pts = _smooth_convex_arm(float(rest[-1, 1]), north_len, spacing, +1)
-        rest = np.vstack([south_pts, mid_pts, north_pts])
+        north_nodes = len(rest) - 1 - south_nodes - mid_count
+        if (
+            plan.get("center_between_anchors")
+            and plan.get("use_mapped_anchors")
+            and not plan.get("moorings")
+        ):
+            work = _anchor_centerline(
+                marks,
+                line,
+                np.asarray(frame["origin_utm16n_m"]),
+                axes,
+                (float(rest[0, 0]), float(rest[-1, 0])),
+                south_nodes,
+                mid_count,
+                north_nodes,
+                spacing,
+                set(plan.get("exclude_anchor_labels", [])),
+            )
+            target_surge = float(plan.get("target_surge_m", 6.0))
+            rest = np.column_stack((work[:, 0], work[:, 1] - target_surge))
+        else:
+            south_pts = _smooth_convex_arm(float(rest[0, 1]), south_nodes * spacing, spacing, -1)
+            mid_pts = np.column_stack(
+                (np.arange(mid_count + 1, dtype=float) * spacing, np.zeros(mid_count + 1))
+            )
+            north_pts = _smooth_convex_arm(float(rest[-1, 1]), north_nodes * spacing, spacing, +1)
+            rest = np.vstack([south_pts, mid_pts, north_pts])
         chainage = np.arange(len(rest), dtype=float) * spacing
         utm = frame["origin_utm16n_m"] + rest @ axes
         line = LineString(utm)
@@ -252,12 +320,18 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
                 end_tensions[lo["id"]] = float(t_o)
                 end_tensions[li["id"]] = float(t_i)
 
-    for leg in legs:
+    centered = bool(plan.get("center_between_anchors"))
+    inshore_pretension = float(plan.get("inshore_pretension_N", 5000.0))
+    inshore_fy_by_node: dict[int, float] = {}
+    ordered = sorted(legs, key=lambda leg: leg["side"] != "inshore")
+    for leg in ordered:
         px, py = rest[leg["node"]]
         ax, ay = leg["anchor"]
         sign = leg["sign"]
         is_end_v = leg["id"] in end_tensions
-        surge = target_surge if (leg["side"] == "offshore" or is_end_v) else -target_surge
+        surge = (
+            target_surge if (leg["side"] == "offshore" or is_end_v or centered) else -target_surge
+        )
         post_w = np.array([px, py + surge])
         hvec = leg["anchor"] - post_w
         hdist = float(np.linalg.norm(hvec))
@@ -268,10 +342,17 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
         rope = slant - leg["chain_m"]
         if is_end_v:
             rope -= end_tensions[leg["id"]] * rope / ea_rope
+        elif leg["side"] == "inshore" and centered:
+            # Keep every interior inshore line taut enough to lift the rope cleanly off the seabed.
+            rope -= inshore_pretension * rope / ea_rope
+            inshore_fy_by_node[leg["node"]] = (
+                inshore_pretension * abs(eye_w[1] - ay) / max(slant, 1.0)
+            )
         elif leg["side"] == "offshore":
-            # Compensate elastic rope stretch at nominal Case 1 working drag so every joint aligns.
+            # Compensate elastic rope stretch at nominal working drag + opposing inshore pretension.
             dy = abs(eye_w[1] - ay)
-            t_est = 16000.0 * slant / max(dy, 1.0)
+            fy = 16000.0 + inshore_fy_by_node.get(leg["node"], 0.0)
+            t_est = fy * slant / max(dy, 1.0)
             rope -= t_est * rope / ea_rope
         rope = round(rope, 2)
         if rope <= 0:
