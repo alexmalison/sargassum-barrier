@@ -80,12 +80,14 @@ function verify(file, model) {
   ];
   const high = mesh("Upper bridle"),
     low = mesh("Lower bridle");
-  const top = mesh("upper pin"),
-    foot = mesh("lower pin");
-  for (const m of [top, foot, mesh("eye"), mesh("upper eye")]) {
+  const foot = mesh("lower pin");
+  for (const m of [foot, mesh("eye")]) {
     m.geometry.computeBoundingBox();
     assert.equal(m.count, 6);
   }
+  // Both bridles share the one eye below the floats.
+  for (const name of ["upper pin", "upper eye"])
+    assert(!scene.getObjectByName(name), `${name} should not exist`);
   const rope = mesh("Mooring rope");
   const links = mesh("Chain");
   const anchor = mesh("Bed attachment points • indicative");
@@ -150,9 +152,8 @@ function verify(file, model) {
       assert(post);
       center(foot, i, nodes.at(-1));
       center(foot, i, lower[1]);
-      center(top, i, upper[1]);
+      center(foot, i, upper[1]);
       center(mesh("eye"), i, lower[1]);
-      center(mesh("upper eye"), i, upper[1]);
       segment(high, i, ...upper);
       segment(low, i, ...lower);
       instance(high, i, -0.5, post, 0.5);
@@ -220,7 +221,8 @@ async function main() {
   );
   const model = await page.loadBlenderModel();
   assert.equal(model.bones.length, 101);
-  assert.equal(model.buoy.length, 12);
+  // Eye, pin, stem, cap, base, nut, two rings and two seams. No upper eye or pin.
+  assert.equal(model.buoy.length, 10);
   assert(model.drift.length > 0);
   for (const replay of ["sim/case1", "irregular/replay", "freeboard/case1"]) {
     verify(`data/derived/${replay}.json`, model);

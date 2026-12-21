@@ -18,12 +18,12 @@ Chainage starts at the south end of each drawn line. Offset is the shortest hori
 | Map choice | Horizontal comparison | Candidates over |
 | --- | --- | --- |
 | Original | 25 m rope + 10 m chain to the buoy eye, excluding the bridle | 31 of 58 over 35 m |
-| Written + eye | Written lengths + 1.17 m neutral horizontal bridle reach | 26 of 58 over 36.17 m |
-| Sketch + eye | 30 m rope + 10 m chain + 1.17 m neutral horizontal bridle reach | 14 of 58 over 41.17 m |
+| Written + eye | Written lengths + 1.85 m neutral horizontal bridle reach | 25 of 58 over 36.85 m |
+| Sketch + eye | 30 m rope + 10 m chain + 1.85 m neutral horizontal bridle reach | 14 of 58 over 41.85 m |
 
 The register preserves the original `reported_leg_m` and `candidate_over_length` columns. A blank flag means the mark has another role. The [written account](../barrier-inputs.json) takes precedence. The sketch gives a different rope length to check in the field.
 
-Each comparison assumes the surface fix is directly above the bottom point and the post stands at the nearest point on the drawn route. For the [assumed bridle](../illustrative-reach.json), two equal 1.25 m branches connect the two ends of a 1.50 m post to two buoy eyes 0.62 m apart. Each spans 0.44 m vertically and 1.17 m horizontally. Count the shared horizontal reach once. The two bridle cases give upper bounds at zero depth difference between eye and bottom point, with rope and chain straight and the eye toward the mark. The comparisons ignore movement, stretch and slack. Neither a high nor a low offset establishes an installed connection or diagnoses a fault.
+Each comparison assumes the surface fix is directly above the bottom point and the post stands at the nearest point on the drawn route. For the [assumed bridle](../illustrative-reach.json), two equal 2 m branches connect the two ends of a 1.50 m post to one buoy eye, which also holds the mooring rope. Each spans 0.75 m vertically and 1.85 m horizontally. Count the shared horizontal reach once. The two bridle cases give upper bounds at zero depth difference between eye and bottom point, with rope and chain straight and the eye toward the mark. The comparisons ignore movement, stretch and slack. Neither a high nor a low offset establishes an installed connection or diagnoses a fault.
 
 ## Field entries
 
@@ -35,10 +35,9 @@ The [cross-section](../../reports/cutaway.png) distinguishes the post floats fro
 
 | Optional column | What to record |
 | --- | --- |
-| `field_bridle_upper_m` | Length along the upper branch from the net post top to the upper buoy eye, in metres |
-| `field_bridle_lower_m` | Length along the lower branch from the post foot to the lower buoy eye, in metres |
-| `field_eye_to_stack_midpoint_m` | Distance from the lower eye centre to the midpoint of the float stack along its stem, in metres |
-| `field_upper_eye_to_stack_midpoint_m` | Distance from the upper eye centre to the float stack midpoint, in metres |
+| `field_bridle_upper_m` | Length along the upper branch from the net post top to the buoy eye, in metres |
+| `field_bridle_lower_m` | Length along the lower branch from the post foot to the same buoy eye, in metres |
+| `field_eye_to_stack_midpoint_m` | Distance from the eye centre, where both bridles and the rope attach, to the midpoint of the float stack along its stem, in metres |
 | `field_buoy_displacement_L` | Combined displacement of the rings on that one buoy, in litres. Record immersion or the rated condition in the notes |
 | `field_post_flotation_L_per_m` | Displacement of the net-post floats per metre of barrier, excluding separate mooring buoys. Document post spacing, immersion and measurement basis |
 | `field_rigging_evidence_ref` | Photo, test record, measurement sheet or supplier reference supporting the measurements. If one source covers the row, `field_evidence_ref` suffices |

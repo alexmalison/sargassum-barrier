@@ -361,13 +361,12 @@ def buoy(c, prefix, parts, azimuth):
     return eye
 
 
-def neutral_eyes(bridle):
-    """Symmetric, unstretched branches with the eye midpoint at mid-post."""
+def neutral_eye(bridle):
+    """Symmetric, unstretched branches meeting at one eye level with mid-post."""
     top, foot = SITE["sketch"]["freeboard_m"], -SITE["sketch"]["draft_m"]
-    separation = bridle["eye_above_center_m"] + bridle["eye_below_center_m"]
-    rise = (top - foot - separation) / 2
+    rise = (top - foot) / 2
     reach = sqrt(bridle["length_m"] ** 2 - rise**2)
-    return reach, foot + rise, top - rise
+    return reach, foot + rise
 
 
 def connection(detail, net, edge, post):
@@ -375,7 +374,7 @@ def connection(detail, net, edge, post):
     bridle = spec["bridle"]
     parts = buoy_parts(bridle)
     top, foot = SITE["sketch"]["freeboard_m"], -SITE["sketch"]["draft_m"]
-    reach, lower, upper = neutral_eyes(bridle)
+    reach, lower = neutral_eye(bridle)
     c = collection(detail, "Section • net and post")
     screen(c, {"xy": [(0, 0), (5, 0)], "name": "Section"}, net, edge, post, first_batten=False)
     curve(c, "Section • net post", [[(0, 0, foot), (0, 0, top)]], edge, 0.025, 5)
@@ -402,11 +401,12 @@ def connection(detail, net, edge, post):
         eye.location = (0, side * reach, lower)
         eye["assumed_combined_volume_L"] = 1000 * bridle["float_volume_m3"]
         eye["centre_above_eye_m"] = bridle["eye_below_center_m"]
-        for branch, start_z, end_z in (("bridle_upper", top, upper), ("bridle_lower", foot, lower)):
+        # Both branches and the long rope share the one eye below the floats.
+        for branch, start_z in (("bridle_upper", top), ("bridle_lower", foot)):
             curve(
                 c,
                 prefix + " • " + branch,
-                [[(0, 0, start_z), (0, side * reach, end_z)]],
+                [[(0, 0, start_z), (0, side * reach, lower)]],
                 gold,
                 bridle["diameter_m"] / 2,
                 4,
@@ -420,8 +420,8 @@ def connection(detail, net, edge, post):
             4,
         )
     detail["interpretation"] = (
-        "Neutral, symmetric layout in metres. The top branch joins each upper buoy eye. "
-        "The bottom branch and long rope share each lower eye. The full post lies in the net. "
+        "Neutral, symmetric layout in metres. The top and bottom branches and the long rope "
+        "share one eye below each buoy's floats. The full post lies in the net. "
         "Assumed dimensions. No GPS or surveyed mooring assignments."
     )
     return bridle
@@ -619,8 +619,12 @@ def labels(scene, overview):
         )
 
 
+SECTION_WIDTH_M = 6.4
+PX = 2000 / SECTION_WIDTH_M
+
+
 def cross_section(scene, cam, bridle):
-    """An end-on plate at 400 pixels per metre, with local +Y toward shore."""
+    """An end-on plate at PX pixels per metre, with local +Y toward shore."""
     c = collection(scene, "Section • cross-section notes")
     ink = material("Section • ink", WHITE, flat=True)
     mint = material("Section • aqua", MINT, flat=True)
@@ -629,8 +633,8 @@ def cross_section(scene, cam, bridle):
 
     def place(obj, x, y, depth=2):
         obj.parent = cam
-        obj.location = ((x - 1000) / 400, (600 - y) / 400, -depth)
-        obj.scale = (1 / 400,) * 3
+        obj.location = ((x - 1000) / PX, (600 - y) / PX, -depth)
+        obj.scale = (1 / PX,) * 3
         obj.visible_glossy = obj.visible_diffuse = obj.visible_shadow = False
         return obj
 
@@ -652,53 +656,64 @@ def cross_section(scene, cam, bridle):
         obj = attach(c, "Section • backdrop", mesh("Panel", pts, [(0, 1, 2, 3)]), m=m)
         place(obj, 0, 0, 15.55)
 
-    panel(-10, 500, NAVY, "123951")
-    panel(500, 1050, "07536a", NAVY)
+    def y_at(z):
+        # The end-on camera centres on mid-post, 0.25 m below the waterline.
+        return 600 - (z + 0.25) * PX
+
+    sea = y_at(0)
+    panel(-10, sea, NAVY, "123951")
+    panel(sea, 1050, "07536a", NAVY)
     panel(1050, 1210, NAVY, NAVY)
     leader((65, 198), (1935, 198), m=material("Rule", "47677a", flat=True), width=0.8)
-    leader((0, 500), (2000, 500), m=mint, width=1.2, depth=15.45)
+    leader((0, sea), (2000, sea), m=mint, width=1.2, depth=15.45)
     label(65, 65, "H A L F   M O O N   B A Y     /     A K U M A L", 24, mint)
     label(61, 148, "Two buoys, one net post", 72)
     label(1935, 87, "Okean-Net   18/150", 36, ink, "RIGHT")
     label(
         1935, 139, "Illustrative cross-section   /   Looking along the barrier", 28, muted, "RIGHT"
     )
-    reach, lower, upper = neutral_eyes(bridle)
-    left, right = 1000 - 400 * reach, 1000 + 400 * reach
+    reach, lower = neutral_eye(bridle)
+    left, right = 1000 - PX * reach, 1000 + PX * reach
     top, foot = SITE["sketch"]["freeboard_m"], -SITE["sketch"]["draft_m"]
-    upper_y, lower_y = 500 - 400 * upper, 500 - 400 * lower
-    angle = degrees(atan2(top - upper, reach))
+    top_y, foot_y, eye_y = y_at(top), y_at(foot), y_at(lower)
+    angle = degrees(atan2(top - lower, reach))
     label(65, 273, "I1    /    SHOREWARD", 25, mint)
     label(65, 327, "Inner buoy", 46)
     label(1935, 273, "O3    /    SEAWARD", 25, mint, "RIGHT")
     label(1935, 327, "Outer buoy", 46, ink, "RIGHT")
-    label(1000, 258, f"Net post top   +{top:.2f} m", 28, ink, "CENTER")
-    label(1000, 954, f"Post foot   −{abs(foot):.2f} m", 28, ink, "CENTER")
-    label(788, 481, "Waterline   0 m", 27, muted, "CENTER")
-    for text, y, z in (("Upper eye", upper_y, upper), ("Lower eye", lower_y, lower)):
-        label(65, y - 56, text, 36)
-        label(65, y - 14, f"{z:+.2f} m".replace("-", "−"), 30, muted)
-        leader((267, y - 65), (left - 155, y - 65), (left - 90, y), (left - 24, y))
-    label(1935, 441, "Two ring floats", 36, ink, "RIGHT")
-    leader((1665, 430), (right + 146, 430), (right + 87, 489), (right + 87, 513))
-    label(1935, 732, "Mooring rope", 36, ink, "RIGHT")
-    leader((1688, 721), (right + 162, 721), (right + 137, lower_y + 49))
+    label(1000, top_y - 42, f"Net post top   +{top:.2f} m", 28, ink, "CENTER")
+    label(1000, foot_y + 54, f"Post foot   −{abs(foot):.2f} m", 28, ink, "CENTER")
+    label(1000 - 0.53 * PX, sea - 19, "Waterline   0 m", 27, muted, "CENTER")
+    label(65, eye_y + 40, "Shared eye", 36)
+    label(65, eye_y + 82, f"{lower:+.2f} m".replace("-", "−"), 30, muted)
+    leader((290, eye_y + 31), (left - 80, eye_y + 31), (left - 20, eye_y + 4))
+    ring_y = y_at(lower + bridle["eye_below_center_m"])
+    ring_edge = right + bridle["float_diameter_m"] / 2 * PX
+    # The label sits right beside the outer rings, so it needs no leader.
+    label(ring_edge + 24, ring_y + 12, "Two ring floats", 32, ink)
+    label(1935, eye_y + 300, "Mooring rope", 36, ink, "RIGHT")
+    leader((1685, eye_y + 290), (right + 61, eye_y + 290), (right + 61, eye_y + 50))
     mid = (left + 1000) / 2
-    label(mid - 7, (upper_y + 300) / 2 - 19, "Upper bridle", 31, gold, "CENTER", angle)
-    label(mid - 12, (lower_y + 900) / 2 + 37, "Lower bridle", 31, gold, "CENTER", -angle)
-    label(1112, 589, "Post floats", 30)
-    leader((1098, 579), (1083, 579), (1083, 477), (1057, 477))
+    label(mid, (top_y + eye_y) / 2 - 19, "Upper bridle", 31, gold, "CENTER", angle)
+    label(mid, (foot_y + eye_y) / 2 + 37, "Lower bridle", 31, gold, "CENTER", -angle)
+    label(1000 + 0.28 * PX, y_at(-0.2225), "Post floats", 30)
+    leader(
+        (1000 + 0.245 * PX, y_at(-0.1975)),
+        (1000 + 0.2075 * PX, y_at(-0.1975)),
+        (1000 + 0.2075 * PX, y_at(0.0575)),
+        (1000 + 0.1425 * PX, y_at(0.0575)),
+    )
     for a, b in ((left, 1000), (1000, right)):
         leader((a, 985), (a, 1005), (b, 1005), (b, 985), m=mint)
         label((a + b) / 2, 986, f"{reach:.2f} m", 28, mint, "CENTER")
-    label(65, 1104, "Each lower eye joins the bottom bridle and mooring rope.", 35)
+    label(65, 1104, "Each eye joins both bridles and the mooring rope.", 35)
     height = bridle["float_height_m"]
     diameter = bridle["float_diameter_m"]
     litres = 1000 * bridle["float_volume_m3"]
     label(
         65,
         1158,
-        f"Neutral layout   /   {bridle['length_m']:.2f} m per branch   /   Eyes {upper - lower:.2f} m apart   /   Each ring {diameter:.2f} m across × {height:.2f} m high",
+        f"Neutral layout   /   {bridle['length_m']:.2f} m per branch   /   One eye per buoy   /   Each ring {diameter:.2f} m across × {height:.2f} m high",
         28,
         muted,
     )
@@ -709,7 +724,7 @@ def cross_section(scene, cam, bridle):
 
 def detail_cameras(scene, rig, bridle):
     oblique = camera(rig, "Detail • oblique", (0.4, 0, -0.16), 15, -57, 15, 4.9)
-    section = camera(rig, "Detail • end-on", (0, 0, -0.25), 15, -90, 0, 5)
+    section = camera(rig, "Detail • end-on", (0, 0, -0.25), 15, -90, 0, SECTION_WIDTH_M)
     scene.camera = oblique
     scene.frame_end = 2
     scene.timeline_markers.new("Oblique", frame=1).camera = oblique
@@ -805,9 +820,9 @@ Frame 1 is oblique. Frame 2 is the annotated end-on section. F12 renders
 the selected view. The section uses local coordinates. +X runs along the
 barrier and +Y points shoreward. These are assumed connections, independent
 of the GPS fixes. Outer O3 and inner I1 use separate two-ring buoys, each
-with upper and lower eyes. Upper branches run from the post top to the
-upper eyes. Bottom branches run from the foot to the lower eyes, where
-the long ropes also terminate. The long ropes are truncated here. The
+with one eye below the floats. Upper branches run from the post top and
+bottom branches from the post foot to that same eye, where the long
+ropes also terminate. The long ropes are truncated here. The
 net, edge cables and post axes share the same support locations.
 The symmetric pose assumes unstretched ties and upright buoys. No
 equilibrium, hardware clearances, fitting dimensions or capacities have

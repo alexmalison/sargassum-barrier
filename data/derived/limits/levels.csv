@@ -1,101 +1,101 @@
 reference,metric,level_N,path,status,lower,upper,max_ratio
-anchor,anchor_N,20000,height_T5,reached at first point,,2.0,3.0097
-anchor,anchor_N,20000,height_T8,reached at first point,,2.0,3.8084
-anchor,anchor_N,20000,period,reached at first point,,3.5,1.7985
-anchor,anchor_N,20000,current,bracketed,1.0,1.5,3.7235
-anchor,anchor_N,20000,reverse_current,bracketed,-0.75,-1.0,4.406
-anchor,anchor_N,20000,opposing_current,bracketed,-0.5,-0.75,5.3111
-anchor,anchor_N,20000,wind,reached at first point,,15.0,1.6249
-anchor,anchor_N,20000,blockage,reached at first point,,0.2,2.916
-anchor,anchor_N,20000,combined,reached at first point,,1.0,4.7514
-anchor,anchor_N,20000,combined_blocked,bracketed,0.6,0.7,3.2133
-anchor,anchor_N,30000,height_T5,bracketed,2.0,2.5,2.0064
-anchor,anchor_N,30000,height_T8,reached at first point,,2.0,2.5389
-anchor,anchor_N,30000,period,bracketed,5.0,6.0,1.199
-anchor,anchor_N,30000,current,bracketed,1.5,1.75,2.4823
-anchor,anchor_N,30000,reverse_current,bracketed,-1.0,-1.5,2.9373
-anchor,anchor_N,30000,opposing_current,bracketed,-0.75,-1.0,3.5408
-anchor,anchor_N,30000,wind,bracketed,20.0,25.0,1.0833
-anchor,anchor_N,30000,blockage,bracketed,0.2,0.4,1.944
-anchor,anchor_N,30000,combined,bracketed,1.0,1.15,3.1676
-anchor,anchor_N,30000,combined_blocked,bracketed,0.8,0.9,2.1422
-anchor,anchor_N,40000,height_T5,bracketed,2.5,3.0,1.5048
-anchor,anchor_N,40000,height_T8,bracketed,2.5,3.0,1.9042
-anchor,anchor_N,40000,period,not reached,12.0,,0.8993
-anchor,anchor_N,40000,current,bracketed,1.75,2.0,1.8618
-anchor,anchor_N,40000,reverse_current,bracketed,-1.0,-1.5,2.203
-anchor,anchor_N,40000,opposing_current,bracketed,-1.0,-1.25,2.6556
-anchor,anchor_N,40000,wind,not reached,40.0,,0.8125
-anchor,anchor_N,40000,blockage,bracketed,0.4,0.6,1.458
-anchor,anchor_N,40000,combined,bracketed,1.15,1.3,2.3757
-anchor,anchor_N,40000,combined_blocked,bracketed,0.9,1.0,1.6067
-anchor,anchor_N,50000,height_T5,bracketed,3.5,4.0,1.2039
-anchor,anchor_N,50000,height_T8,bracketed,3.0,3.5,1.5234
-anchor,anchor_N,50000,period,not reached,12.0,,0.7194
-anchor,anchor_N,50000,current,bracketed,2.25,2.5,1.4894
-anchor,anchor_N,50000,reverse_current,bracketed,-1.5,-1.625,1.7624
-anchor,anchor_N,50000,opposing_current,bracketed,-1.25,-1.375,2.1245
-anchor,anchor_N,50000,wind,not reached,40.0,,0.65
-anchor,anchor_N,50000,blockage,bracketed,0.6,0.8,1.1664
-anchor,anchor_N,50000,combined,bracketed,1.3,1.375,1.9006
-anchor,anchor_N,50000,combined_blocked,bracketed,1.0,1.1,1.2853
-anchor,anchor_N,70000,height_T5,not reached,4.5,,0.8599
-anchor,anchor_N,70000,height_T8,bracketed,4.5,5.0,1.0881
-anchor,anchor_N,70000,period,not reached,12.0,,0.5139
-anchor,anchor_N,70000,current,bracketed,2.75,3.0,1.0639
-anchor,anchor_N,70000,reverse_current,bracketed,-1.75,-2.0,1.2588
-anchor,anchor_N,70000,opposing_current,bracketed,-1.5,-2.0,1.5175
-anchor,anchor_N,70000,wind,not reached,40.0,,0.4643
-anchor,anchor_N,70000,blockage,not reached,1.0,,0.8331
-anchor,anchor_N,70000,combined,bracketed,1.45,1.6,1.3575
-anchor,anchor_N,70000,combined_blocked,not reached,1.2,,0.9181
-anchor,anchor_N,90000,height_T5,not reached,4.5,,0.6688
-anchor,anchor_N,90000,height_T8,not reached,5.0,,0.8463
-anchor,anchor_N,90000,period,not reached,12.0,,0.3997
-anchor,anchor_N,90000,current,not reached,3.0,,0.8274
-anchor,anchor_N,90000,reverse_current,not reached,-2.0,,0.9791
-anchor,anchor_N,90000,opposing_current,bracketed,-1.5,-2.0,1.1803
-anchor,anchor_N,90000,wind,not reached,40.0,,0.3611
-anchor,anchor_N,90000,blockage,not reached,1.0,,0.648
-anchor,anchor_N,90000,combined,bracketed,1.6,1.8,1.0559
-anchor,anchor_N,90000,combined_blocked,not reached,1.2,,0.7141
-axial,axial_N,60000,height_T5,bracketed,2.0,2.5,1.6514
-axial,axial_N,60000,height_T8,reached at first point,,2.0,1.8719
-axial,axial_N,60000,period,bracketed,7.0,8.0,1.0514
-axial,axial_N,60000,current,bracketed,1.5,1.75,1.8207
-axial,axial_N,60000,reverse_current,bracketed,-1.0,-1.5,1.8816
-axial,axial_N,60000,opposing_current,bracketed,-1.0,-1.25,2.1176
-axial,axial_N,60000,wind,bracketed,35.0,40.0,1.0123
-axial,axial_N,60000,blockage,bracketed,0.2,0.4,1.5797
-axial,axial_N,60000,combined,bracketed,1.0,1.15,2.1919
-axial,axial_N,60000,combined_blocked,bracketed,0.8,0.9,1.6863
-axial,axial_N,78453.2,height_T5,bracketed,3.0,3.5,1.263
-axial,axial_N,78453.2,height_T8,bracketed,3.0,3.5,1.4316
-axial,axial_N,78453.2,period,not reached,12.0,,0.8041
-axial,axial_N,78453.2,current,bracketed,2.0,2.25,1.3925
-axial,axial_N,78453.2,reverse_current,bracketed,-1.5,-1.625,1.4391
-axial,axial_N,78453.2,opposing_current,bracketed,-1.25,-1.375,1.6195
-axial,axial_N,78453.2,wind,not reached,40.0,,0.7742
-axial,axial_N,78453.2,blockage,bracketed,0.6,0.8,1.2081
-axial,axial_N,78453.2,combined,bracketed,1.15,1.3,1.6763
-axial,axial_N,78453.2,combined_blocked,bracketed,1.0,1.1,1.2897
-axial,axial_N,100000,height_T5,not reached,4.5,,0.9909
-axial,axial_N,100000,height_T8,bracketed,4.0,4.5,1.1231
-axial,axial_N,100000,period,not reached,12.0,,0.6308
-axial,axial_N,100000,current,bracketed,2.75,3.0,1.0924
-axial,axial_N,100000,reverse_current,bracketed,-1.75,-2.0,1.129
-axial,axial_N,100000,opposing_current,bracketed,-1.5,-2.0,1.2705
-axial,axial_N,100000,wind,not reached,40.0,,0.6074
-axial,axial_N,100000,blockage,not reached,1.0,,0.9478
-axial,axial_N,100000,combined,bracketed,1.45,1.6,1.3151
-axial,axial_N,100000,combined_blocked,bracketed,1.15,1.2,1.0118
-axial,axial_N,120000,height_T5,not reached,4.5,,0.8257
-axial,axial_N,120000,height_T8,not reached,5.0,,0.9359
-axial,axial_N,120000,period,not reached,12.0,,0.5257
-axial,axial_N,120000,current,not reached,3.0,,0.9104
-axial,axial_N,120000,reverse_current,not reached,-2.0,,0.9408
-axial,axial_N,120000,opposing_current,bracketed,-1.5,-2.0,1.0588
-axial,axial_N,120000,wind,not reached,40.0,,0.5062
-axial,axial_N,120000,blockage,not reached,1.0,,0.7899
-axial,axial_N,120000,combined,bracketed,1.6,1.8,1.0959
-axial,axial_N,120000,combined_blocked,not reached,1.2,,0.8432
+anchor,anchor_N,20000,height_T5,reached at first point,,2.0,2.9593
+anchor,anchor_N,20000,height_T8,reached at first point,,2.0,3.7161
+anchor,anchor_N,20000,period,reached at first point,,3.5,1.7677
+anchor,anchor_N,20000,current,bracketed,1.0,1.5,3.656
+anchor,anchor_N,20000,reverse_current,bracketed,-0.75,-1.0,4.3939
+anchor,anchor_N,20000,opposing_current,bracketed,-0.5,-0.75,5.2451
+anchor,anchor_N,20000,wind,reached at first point,,15.0,1.6003
+anchor,anchor_N,20000,blockage,reached at first point,,0.2,2.881
+anchor,anchor_N,20000,combined,reached at first point,,1.0,4.6605
+anchor,anchor_N,20000,combined_blocked,bracketed,0.6,0.7,3.1661
+anchor,anchor_N,30000,height_T5,bracketed,2.0,2.5,1.9729
+anchor,anchor_N,30000,height_T8,reached at first point,,2.0,2.4774
+anchor,anchor_N,30000,period,bracketed,5.0,6.0,1.1784
+anchor,anchor_N,30000,current,bracketed,1.5,1.75,2.4373
+anchor,anchor_N,30000,reverse_current,bracketed,-1.0,-1.5,2.9293
+anchor,anchor_N,30000,opposing_current,bracketed,-0.75,-1.0,3.4967
+anchor,anchor_N,30000,wind,bracketed,25.0,30.0,1.0669
+anchor,anchor_N,30000,blockage,bracketed,0.2,0.4,1.9206
+anchor,anchor_N,30000,combined,bracketed,1.0,1.15,3.107
+anchor,anchor_N,30000,combined_blocked,bracketed,0.8,0.9,2.1107
+anchor,anchor_N,40000,height_T5,bracketed,3.0,3.5,1.4797
+anchor,anchor_N,40000,height_T8,bracketed,2.5,3.0,1.8581
+anchor,anchor_N,40000,period,not reached,12.0,,0.8838
+anchor,anchor_N,40000,current,bracketed,1.75,2.0,1.828
+anchor,anchor_N,40000,reverse_current,bracketed,-1.0,-1.5,2.197
+anchor,anchor_N,40000,opposing_current,bracketed,-1.0,-1.25,2.6225
+anchor,anchor_N,40000,wind,not reached,40.0,,0.8002
+anchor,anchor_N,40000,blockage,bracketed,0.4,0.6,1.4405
+anchor,anchor_N,40000,combined,bracketed,1.15,1.3,2.3302
+anchor,anchor_N,40000,combined_blocked,bracketed,0.9,1.0,1.583
+anchor,anchor_N,50000,height_T5,bracketed,3.5,4.0,1.1837
+anchor,anchor_N,50000,height_T8,bracketed,3.0,3.5,1.4865
+anchor,anchor_N,50000,period,not reached,12.0,,0.7071
+anchor,anchor_N,50000,current,bracketed,2.25,2.5,1.4624
+anchor,anchor_N,50000,reverse_current,bracketed,-1.5,-1.625,1.7576
+anchor,anchor_N,50000,opposing_current,bracketed,-1.25,-1.375,2.098
+anchor,anchor_N,50000,wind,not reached,40.0,,0.6401
+anchor,anchor_N,50000,blockage,bracketed,0.6,0.8,1.1524
+anchor,anchor_N,50000,combined,bracketed,1.3,1.375,1.8642
+anchor,anchor_N,50000,combined_blocked,bracketed,1.0,1.1,1.2664
+anchor,anchor_N,70000,height_T5,not reached,4.5,,0.8455
+anchor,anchor_N,70000,height_T8,bracketed,4.5,5.0,1.0618
+anchor,anchor_N,70000,period,not reached,12.0,,0.505
+anchor,anchor_N,70000,current,bracketed,2.75,3.0,1.0446
+anchor,anchor_N,70000,reverse_current,bracketed,-1.75,-2.0,1.2554
+anchor,anchor_N,70000,opposing_current,bracketed,-1.5,-2.0,1.4986
+anchor,anchor_N,70000,wind,not reached,40.0,,0.4572
+anchor,anchor_N,70000,blockage,not reached,1.0,,0.8231
+anchor,anchor_N,70000,combined,bracketed,1.45,1.6,1.3316
+anchor,anchor_N,70000,combined_blocked,not reached,1.2,,0.9046
+anchor,anchor_N,90000,height_T5,not reached,4.5,,0.6576
+anchor,anchor_N,90000,height_T8,not reached,5.0,,0.8258
+anchor,anchor_N,90000,period,not reached,12.0,,0.3928
+anchor,anchor_N,90000,current,not reached,3.0,,0.8124
+anchor,anchor_N,90000,reverse_current,not reached,-2.0,,0.9764
+anchor,anchor_N,90000,opposing_current,bracketed,-1.5,-2.0,1.1656
+anchor,anchor_N,90000,wind,not reached,40.0,,0.3556
+anchor,anchor_N,90000,blockage,not reached,1.0,,0.6402
+anchor,anchor_N,90000,combined,bracketed,1.6,1.8,1.0357
+anchor,anchor_N,90000,combined_blocked,not reached,1.2,,0.7036
+axial,axial_N,60000,height_T5,bracketed,2.0,2.5,1.6377
+axial,axial_N,60000,height_T8,reached at first point,,2.0,1.8587
+axial,axial_N,60000,period,bracketed,7.0,8.0,1.0516
+axial,axial_N,60000,current,bracketed,1.5,1.75,1.8115
+axial,axial_N,60000,reverse_current,bracketed,-1.0,-1.5,1.8787
+axial,axial_N,60000,opposing_current,bracketed,-1.0,-1.25,2.117
+axial,axial_N,60000,wind,bracketed,35.0,40.0,1.0065
+axial,axial_N,60000,blockage,bracketed,0.2,0.4,1.57
+axial,axial_N,60000,combined,bracketed,1.0,1.15,2.1781
+axial,axial_N,60000,combined_blocked,bracketed,0.8,0.9,1.6755
+axial,axial_N,78453.2,height_T5,bracketed,3.0,3.5,1.2525
+axial,axial_N,78453.2,height_T8,bracketed,3.0,3.5,1.4215
+axial,axial_N,78453.2,period,not reached,12.0,,0.8042
+axial,axial_N,78453.2,current,bracketed,2.0,2.25,1.3854
+axial,axial_N,78453.2,reverse_current,bracketed,-1.5,-1.625,1.4368
+axial,axial_N,78453.2,opposing_current,bracketed,-1.25,-1.375,1.6191
+axial,axial_N,78453.2,wind,not reached,40.0,,0.7698
+axial,axial_N,78453.2,blockage,bracketed,0.6,0.8,1.2007
+axial,axial_N,78453.2,combined,bracketed,1.15,1.3,1.6658
+axial,axial_N,78453.2,combined_blocked,bracketed,1.0,1.1,1.2814
+axial,axial_N,100000,height_T5,not reached,4.5,,0.9826
+axial,axial_N,100000,height_T8,bracketed,4.0,4.5,1.1152
+axial,axial_N,100000,period,not reached,12.0,,0.6309
+axial,axial_N,100000,current,bracketed,2.75,3.0,1.0869
+axial,axial_N,100000,reverse_current,bracketed,-1.75,-2.0,1.1272
+axial,axial_N,100000,opposing_current,bracketed,-1.5,-2.0,1.2702
+axial,axial_N,100000,wind,not reached,40.0,,0.6039
+axial,axial_N,100000,blockage,not reached,1.0,,0.942
+axial,axial_N,100000,combined,bracketed,1.45,1.6,1.3069
+axial,axial_N,100000,combined_blocked,bracketed,1.175,1.2,1.0053
+axial,axial_N,120000,height_T5,not reached,4.5,,0.8188
+axial,axial_N,120000,height_T8,not reached,5.0,,0.9294
+axial,axial_N,120000,period,not reached,12.0,,0.5258
+axial,axial_N,120000,current,not reached,3.0,,0.9058
+axial,axial_N,120000,reverse_current,not reached,-2.0,,0.9393
+axial,axial_N,120000,opposing_current,bracketed,-1.5,-2.0,1.0585
+axial,axial_N,120000,wind,not reached,40.0,,0.5033
+axial,axial_N,120000,blockage,not reached,1.0,,0.785
+axial,axial_N,120000,combined,bracketed,1.6,1.8,1.0891
+axial,axial_N,120000,combined_blocked,not reached,1.2,,0.8378

@@ -46,10 +46,10 @@ def check_connections(frame, depth):
         assert 0 <= line["immersed_fraction"] <= 1
         for part, height in [("bridle_upper", 0.5), ("bridle_lower", -1)]:
             assert line[part][0] == pytest.approx([x, y, z + height])
-            fitting = [*eye[:2], eye[2] + (0.62 if part == "bridle_upper" else 0)]
-            assert line[part][1] == pytest.approx(fitting)
+            # Both branches end at the shared eye that also holds the mooring rope.
+            assert line[part][1] == pytest.approx(eye)
             assert 0 <= line[part + "_N"] < math.inf
-            if math.dist(*line[part]) < 1.248:
+            if math.dist(*line[part]) < 1.998:
                 assert line[part + "_N"] == 0
         assert line["contact_N"] >= 0
         assert 0 <= line["tension_N"] < math.inf and 0 <= line["anchor_N"] < math.inf

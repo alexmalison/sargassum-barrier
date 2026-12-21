@@ -40,7 +40,6 @@ RIG_MEASUREMENTS = (
     "field_bridle_upper_m",
     "field_bridle_lower_m",
     "field_eye_to_stack_midpoint_m",
-    "field_upper_eye_to_stack_midpoint_m",
     "field_buoy_displacement_L",
     "field_post_flotation_L_per_m",
 )

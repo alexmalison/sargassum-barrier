@@ -36,19 +36,15 @@ def _check_rig(line: dict, posts: dict, cfg: dict, where: str) -> None:
         if not _number(line.get(key)) or line[key] < 0:
             raise ValueError(f"{where}: expected a finite nonnegative {key}")
     post = None
-    for name, height, offset in (
-        ("bridle_lower", -cfg["draft_m"], -rig["eye_below_center_m"]),
-        ("bridle_upper", cfg["freeboard_m"], rig["eye_above_center_m"]),
-    ):
+    for name, height in (("bridle_lower", -cfg["draft_m"]), ("bridle_upper", cfg["freeboard_m"])):
         segment = line.get(name)
         if not isinstance(segment, list) or len(segment) != 2 or not all(map(_point, segment)):
             raise ValueError(f"{where}: expected two 3D points for {name}")
         eye = segment[1]
-        if name == "bridle_lower" and eye != lower:
-            raise ValueError(f"{where}: mooring rope must connect to the lower eye")
-        if name == "bridle_upper" and eye == lower:
-            raise ValueError(f"{where}: upper and lower bridle legs must use separate eyes")
-        if eye[:2] != center[:2] or abs(eye[2] - center[2] - offset) > 0.00051:
+        # Both bridle branches and the mooring rope share the single eye below the floats.
+        if eye != lower:
+            raise ValueError(f"{where}: {name} and the mooring rope must share the lower eye")
+        if eye[:2] != center[:2] or abs(eye[2] - center[2] + rig["eye_below_center_m"]) > 0.00051:
             raise ValueError(f"{where}: {name} eye misplaced on the buoy stem")
         x, y, z = segment[0]
         if post is None:
@@ -86,7 +82,6 @@ def _check_case(case: dict, path: Path) -> dict:
     rigged = "bridle" in cfg or bool(RIG_FIELDS.intersection(frames[0]["lines"][0]))
     if rigged:
         dimensions = (
-            "eye_above_center_m",
             "eye_below_center_m",
             "float_diameter_m",
             "float_height_m",
@@ -100,11 +95,10 @@ def _check_case(case: dict, path: Path) -> dict:
             raise ValueError(f"{path}: invalid or missing buoy and bridle dimensions")
         if any(not _number(cfg.get(k)) or cfg[k] <= 0 for k in ("draft_m", "freeboard_m")):
             raise ValueError(f"{path}: invalid or missing post dimensions")
-        separation = rig["eye_above_center_m"] + rig["eye_below_center_m"]
-        if rig["length_m"] <= abs(cfg["draft_m"] + cfg["freeboard_m"] - separation) / 2:
-            raise ValueError(f"{path}: bridle too short to reach the buoy eyes")
-        if rig["eye_above_center_m"] <= rig["float_height_m"]:
-            raise ValueError(f"{path}: the upper eye must be above the top float")
+        if "eye_above_center_m" in rig:
+            raise ValueError(f"{path}: rebuild this case with both bridles on the lower eye")
+        if rig["length_m"] <= (cfg["draft_m"] + cfg["freeboard_m"]) / 2:
+            raise ValueError(f"{path}: bridle too short to reach the buoy eye")
         if rig["eye_below_center_m"] <= rig["float_height_m"]:
             raise ValueError(f"{path}: the eye must be below the bottom float")
     for frame in frames:

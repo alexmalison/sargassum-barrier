@@ -483,7 +483,8 @@ function fitEyes() {
   const { top, bottom } = clearFrame();
   function projected() {
     camera.updateMatrixWorld();
-    return [leg.bridle_upper[1], leg.bridle_lower[1]]
+    // Frame the post top and the shared eye that holds both bridles and the rope.
+    return [leg.bridle_upper[0], leg.bridle_lower[1]]
       .map((p) => ((1 - point(p).project(camera).y) * canvas.clientHeight) / 2)
       .sort((a, b) => a - b);
   }
@@ -909,17 +910,17 @@ function paint() {
   pins.hidden = !labels || wide() || measuring || layers.hidden.has("hardware");
   if (!pins.hidden) {
     el("top-pin").querySelector("b").textContent =
-      "Upper eye · " + kN(leg.bridle_upper_N) + " kN";
+      "Post top · Upper bridle " + kN(leg.bridle_upper_N) + " kN";
     el("foot-pin").querySelector("b").textContent =
-      "Lower eye · " +
+      "Shared eye · Lower bridle " +
       kN(leg.bridle_lower_N) +
       " kN · Rope " +
       kN(leg.tension_N) +
       " kN";
-    const base = point(leg.bridle_upper[0]).project(camera);
+    const base = point(leg.bridle_lower[1]).project(camera);
     let lastY = -Infinity;
     for (const [id, p] of [
-      ["top-pin", leg.bridle_upper[1]],
+      ["top-pin", leg.bridle_upper[0]],
       ["foot-pin", leg.bridle_lower[1]],
     ]) {
       const tag = el(id),

@@ -8,7 +8,7 @@
   "rope": {"diameter_m": 0.022, "mass_kg_m": 0.42, "ea_N": 900000, "damping_ratio": 0.8, "elements": 10},
   "junction_mass_kg": 2.0,
   "bridle": {
-    "length_m": 1.25,
+    "length_m": 2.0,
     "diameter_m": 0.02,
     "ea_N": 300000.0,
     "damping_Ns_m": 700.0,
@@ -16,7 +16,6 @@
     "float_diameter_m": 0.54,
     "float_height_m": 0.16,
     "eye_below_center_m": 0.4,
-    "eye_above_center_m": 0.22,
     "dry_mass_kg": 9.0,
     "added_mass_kg": 26.0,
     "cd": 0.9,

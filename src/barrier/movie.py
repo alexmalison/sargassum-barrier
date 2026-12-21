@@ -138,10 +138,10 @@ def rig_frame(detail: dict, i: int) -> list[str]:
     _, y0, z0 = frame["boom"][50]
     by_id = {leg["id"]: leg for leg in frame["lines"]}
     o3 = by_id["O3"]
-    scale, cx, cz = 292, 675, 490
+    scale, cx, cz = 240, 675, 490
     origin = detail["wave"]["origin_x_m"]
     a, kx, ky, omega, phase = np.asarray(detail["wave"]["components"]).T
-    y = np.linspace(y0 + 2.26, y0 - 2.26, 225)
+    y = np.linspace(y0 + 2.75, y0 - 2.75, 275)
     angle = kx * (50 - origin) + phase - omega * (i / FPS)
     surface = np.cos(y[:, None] * ky + angle) @ a
     top = [(cx - scale * (v - y0), cz - scale * (z - z0)) for v, z in zip(y, surface, strict=True)]
@@ -156,7 +156,7 @@ def rig_frame(detail: dict, i: int) -> list[str]:
         rect(0, 0, 1920, 1080, NAVY),
         line(67, 70, 117, 70, MINT, 5),
         text(140, 80, "CENTRE POST   /   SIMULATED CROSS-SECTION", 25, MINT, 620, spacing=2.3),
-        text(61, 172, "Two ties, two fittings on each buoy", 64, WHITE, 640, spacing=-1.9),
+        text(61, 172, "Two ties, one shared fitting on each buoy", 64, WHITE, 640, spacing=-1.9),
         text(1854, 78, clock(t), 30, WHITE, 600, align="end"),
         text(1854, 128, "Simulation time", 22, MIST, 450, align="end"),
         line(66, 215, 1854, 215),
@@ -170,8 +170,10 @@ def rig_frame(detail: dict, i: int) -> list[str]:
     ]
     for name in ("I1", "O3"):
         leg = by_id[name]
+        # Both bridles and the rope share the lower eye. The stem ends just above the floats.
         lower = project(leg["bridle_lower"][1])
-        upper = project(leg["bridle_upper"][1])
+        cx_, cy_, cz_ = leg["buoy_center"]
+        upper = project((cx_, cy_, cz_ + info["float_height_m"] + 0.06))
         x, z = project(leg["buoy_center"])
         raw = [project(p) for p in leg["nodes"][leg["chain_end"] :]]
         items += [path(raw, DEEP, 11), path(raw, WHITE, 6)]
@@ -182,8 +184,6 @@ def rig_frame(detail: dict, i: int) -> list[str]:
             line(*upper, *lower, DEEP, 17),
             line(*upper, *lower, "#efa058", 12),
             *buoy_mark(x, z, scale * info["float_diameter_m"]),
-            dot(*upper, 12, DEEP, WHITE, 4),
-            dot(*upper, 5, AMBER),
             dot(*lower, 14, DEEP, WHITE, 5),
             dot(*lower, 5, MINT),
         ]
@@ -219,7 +219,7 @@ def rig_frame(detail: dict, i: int) -> list[str]:
         text(
             67,
             1018,
-            "The upper tie runs to the top fitting. The lower tie and mooring rope share the bottom fitting.",
+            "Both ties and the mooring rope share the one fitting below the floats.",
             27,
             WHITE,
             500,
@@ -308,8 +308,6 @@ class Film:
                 dot(*nodes[0], 9, color, DEEP, 3),
                 path([project(p) for p in leg["bridle_upper"]], AMBER, 2.6),
                 path([project(p) for p in leg["bridle_lower"]], MINT, 2.6),
-                line(*nodes[-1], *project(leg["bridle_upper"][1]), WHITE, 2),
-                dot(*project(leg["bridle_upper"][1]), 2.5, AMBER, DEEP, 1),
                 dot(*nodes[-1], 3, DEEP, WHITE, 1.3),
                 *buoy_mark(*project(leg["buoy_center"]), 10),
             ]

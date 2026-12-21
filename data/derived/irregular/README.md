@@ -4,12 +4,12 @@ The [cross-shore transect](../transect/README.md) supplies four **assumed** loca
 
 | State | Boundary Hs / Tp | SWAN Hs at barrier | Integrated Hs | First 180 s peak top tensions, seeds 17 / 29 / 43 |
 | --- | ---: | ---: | ---: | ---: |
-| A | 1 m / 6 s | 0.960 m | 0.960 m | 22.70 / 25.30 / 23.29 kN |
-| B | 2 m / 8 s | 2.031 m | 2.031 m | 43.89 / 38.36 / 47.77 kN |
-| C | 3 m / 10 s | 3.178 m | 3.178 m | 70.69 / 63.93 / 49.83 kN |
-| D | 2 m / 5 s | 1.892 m | 1.891 m | 35.44 / 32.29 / 36.13 kN |
+| A | 1 m / 6 s | 0.960 m | 0.960 m | 22.45 / 24.72 / 22.93 kN |
+| B | 2 m / 8 s | 2.031 m | 2.031 m | 42.99 / 37.53 / 46.90 kN |
+| C | 3 m / 10 s | 3.178 m | 3.178 m | 69.29 / 62.75 / 48.92 kN |
+| D | 2 m / 5 s | 1.892 m | 1.891 m | 34.46 / 31.55 / 35.37 kN |
 
-The peaks are sampled across the six ropes at their lower buoy eyes at 24 Hz. Compare the [30-minute results](../longrun/README.md) for the same phases with peaks also evaluated at 240 Hz. Three seeds show sensitivity to realization. They give no return period, uncertainty bound or rating. The regular Case 1 uses a single wave of prescribed height directly at the screen. Its peak comes from a different exposure and duration.
+The peaks are sampled across the six ropes at their shared buoy eyes at 24 Hz. Compare the [30-minute results](../longrun/README.md) for the same phases with peaks also evaluated at 240 Hz. Three seeds show sensitivity to realization. They give no return period, uncertainty bound or rating. The regular Case 1 uses a single wave of prescribed height directly at the screen. Its peak comes from a different exposure and duration.
 
 ## Calculation
 
@@ -23,7 +23,7 @@ The peaks are sampled across the six ropes at their lower buoy eyes at 24 Hz. Co
 
 - [spectra.csv](spectra.csv) and [swan/](swan/) hold the integrated checks, input decks, bottom and original spectral files. [summary.csv](summary.csv) gives 12 realizations.
 - [loads/](loads/) holds per-frame signed whole-screen drag, maximum segment axial force, maximum absolute Y displacement, tension magnitudes at each buoy eye and anchor, loads in both branches at each buoy, and the unilateral contact forces. Column names carry SI units. The largest simultaneous force on a group of anchors cannot be obtained by summing independent maxima.
-- [replay.json](replay.json) stores a 20 s excerpt of D, seed 17, with all 101 screen nodes and six moorings. Its first frame starts 115.458333 s into the recording. Subtracting ω times the time offset from each phase preserves the sea surface. The O3 peak of 35.4381 kN occurs 10 s into the excerpt. The [Blender scene](../../../models/irregular.blend) and [interactive replay](../../../reports/replay.html) use the same excerpt. At 240 Hz the [first 180 s window](../longrun/d-17.csv) peaks at 35.44068 kN at 125.470833 s.
-- [rig.json](rig.json) contains the preceding 6 s, starting at 109.458333 s. Its inclusive endpoint matches the start of the waterline shot. Both are used in the [combined film](../../../reports/barrier.html). The line labels and simulated branches come from the same samples as the rendered motion.
+- [replay.json](replay.json) stores a 20 s excerpt of D, seed 17, with all 101 screen nodes and six moorings. Its first frame starts 115.583333 s into the recording. Subtracting ω times the time offset from each phase preserves the sea surface. The O3 peak of 34.4602 kN occurs 10 s into the excerpt. The [Blender scene](../../../models/irregular.blend) and [interactive replay](../../../reports/replay.html) use the same excerpt. At 240 Hz the [first 180 s window](../longrun/d-17.csv) peaks at 34.4895 kN at 125.5625 s.
+- [rig.json](rig.json) contains the preceding 6 s, starting at 109.583333 s. Its inclusive endpoint matches the start of the waterline shot. Both are used in the [combined film](../../../reports/barrier.html). The line labels and simulated branches come from the same samples as the rendered motion.
 
 Recompute with `just transect` followed by `just irregular 3` and `just waves`. The optional worker count sets concurrent simulations. Use `just irregular-blender` and `just movie-irregular` to update the baked scene and the film. Rebuild the 30-minute runs before using `just combined` after a change in the numerical model. See the [model notes](../../../docs/model.md) before interpreting forces. The long, high waves strain linear shallow-water assumptions. Full wave-following heave and the absence of current in the wave transformation are particularly important limitations.

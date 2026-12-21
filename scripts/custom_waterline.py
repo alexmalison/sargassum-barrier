@@ -51,13 +51,11 @@ def peak_frame(sim):
 
 
 def validate_connections(sim):
-    """Accept legacy replays without buoy data, reject obsolete shared-eye rigs."""
+    """Accept legacy replays without buoy data, reject obsolete two-eye rigs."""
     spec = sim["assumptions"].get("bridle")
     if spec is not None:
-        if spec.get("eye_above_center_m", 0) <= 0 or spec["eye_below_center_m"] <= 0:
-            raise ValueError(
-                "This buoy needs distinct upper and lower eyes. Regenerate the replay."
-            )
+        if "eye_above_center_m" in spec or spec["eye_below_center_m"] <= 0:
+            raise ValueError("Both bridles must share the buoy's lower eye. Regenerate the replay.")
     for index, frame in enumerate(sim["frames"], 1):
         for line in frame["lines"]:
             label = f"Frame {index}, leg {line['id']}"
@@ -66,10 +64,9 @@ def validate_connections(sim):
                     raise ValueError(f"{label} lacks bridle assumptions")
                 continue
             x, y, z = line["buoy_center"]
-            top = (x, y, z + spec["eye_above_center_m"])
             bottom = (x, y, z - spec["eye_below_center_m"])
             for part, endpoint, target in [
-                ("upper bridle", line["bridle_upper"][1], top),
+                ("upper bridle", line["bridle_upper"][1], bottom),
                 ("lower bridle", line["bridle_lower"][1], bottom),
                 ("mooring rope", line["nodes"][-1], bottom),
             ]:

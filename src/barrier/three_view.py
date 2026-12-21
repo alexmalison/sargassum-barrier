@@ -97,14 +97,10 @@ def _paired_cases(path: Path, metric: str) -> list[dict]:
         crossed = value <= level if metric == "freeboard" else value >= level
         if crossed != (side == "above"):
             raise ValueError(f"{path}: {side} is on the wrong side of the reference")
-        # A paired export can predate the introduction of distinct bridle eyes.
+        # A paired export can predate moving the upper bridle onto the shared lower eye.
         rig = case.get("assumptions", {}).get("bridle")
-        if rig is not None and (
-            not isinstance(rig, dict)
-            or not replay._number(rig.get("eye_above_center_m"))
-            or rig["eye_above_center_m"] <= 0
-        ):
-            raise ValueError(f"{path}: rebuild this crossing with separate buoy eyes")
+        if rig is not None and (not isinstance(rig, dict) or "eye_above_center_m" in rig):
+            raise ValueError(f"{path}: rebuild this crossing with both bridles on the lower eye")
         sides[side] = case
     if sides["above"]["crossing"]["reference"] != sides["below"]["crossing"]["reference"]:
         raise ValueError(f"{path}: reference differs between cases")

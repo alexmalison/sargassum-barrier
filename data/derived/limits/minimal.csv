@@ -1,8 +1,8 @@
 reference,level_N,height_m,period_s,current_mps,wind_mps,blocked_fraction,peak_N,line,beyond_breaking,ursell,paths
-anchor,58839.9,0.0,5.0,-1.6875,0.0,0.2,62727.59,I1,False,0.0,reverse_current=-1.6875:refine
-anchor,58839.9,2.0,5.0,-1.4375,15.0,0.2,60748.67,I1,False,6.39,opposing_current=-1.4375:refine
-anchor,58839.9,2.0,5.0,2.5625,15.0,0.2,59148.2,O3,False,6.39,current=2.5625:refine
-anchor,58839.9,2.3,5.361903,1.725,17.25,0.6,59063.66,O3,False,8.96,combined_blocked=1.15:refine
-anchor,58839.9,2.8625,5.981743,2.146875,21.46875,0.2,60392.38,O3,False,14.97,combined=1.43125:refine
-anchor,58839.9,3.9375,8.0,1.5,15.0,0.2,59459.93,O3,False,41.98,height_T8=3.9375:refine
-anchor,58839.9,4.4375,5.0,1.5,15.0,0.2,59227.59,O3,True,14.18,height_T5=4.4375:refine
+anchor,58839.9,0.0,5.0,-1.6875,0.0,0.2,62582.14,I1,False,0.0,reverse_current=-1.6875:refine
+anchor,58839.9,2.0,5.0,-1.4375,15.0,0.2,59732.51,I1,False,6.39,opposing_current=-1.4375:refine
+anchor,58839.9,2.0,5.0,2.625,15.0,0.2,60070.5,O3,False,6.39,current=2.625:refine
+anchor,58839.9,2.35,5.419871,1.7625,17.625,0.6,60731.43,O3,False,9.43,combined_blocked=1.175:refine
+anchor,58839.9,2.8625,5.981743,2.146875,21.46875,0.2,59115.54,O3,False,14.97,combined=1.43125:refine
+anchor,58839.9,4.0,8.0,1.5,15.0,0.2,59039.58,O3,False,42.65,height_T8=4:grid
+anchor,58839.9,4.5,5.0,1.5,15.0,0.2,59186.15,O3,True,14.38,height_T5=4.5:grid

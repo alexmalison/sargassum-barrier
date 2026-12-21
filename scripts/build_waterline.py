@@ -470,11 +470,15 @@ def drift(c, replay, elevation):
 
 
 def buoy_parts(spec):
-    """Lathe the two ring floats and fittings in the lower eye's coordinate system."""
+    """Lathe the two ring floats and fittings in the eye's coordinate system.
+
+    One eye below the floats holds both bridle branches and the mooring rope. The stem ends in a
+    cap just above the upper nut.
+    """
     center = spec["eye_below_center_m"]
-    upper = center + spec["eye_above_center_m"]
     radius = spec["float_diameter_m"] / 2
     height = spec["float_height_m"]
+    upper = center + height + 0.06
     steel = fabric("Marine hardware • satin", "9fadb0", 0.29)
     steel.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.82
     red = fabric("Marker • signal red", "ee2709", 0.24)
@@ -505,7 +509,7 @@ def buoy_parts(spec):
         parts[name] = data
 
     angles = [tau * i / 32 for i in range(32)]
-    for label, pin, level in [("eye", "lower pin", 0), ("upper eye", "upper pin", upper)]:
+    for label, pin, level in [("eye", "lower pin", 0)]:
         revolve(
             label, [(0.032 + 0.008 * cos(a), 0.008 * sin(a)) for a in angles], steel, "y", level
         )
@@ -841,9 +845,9 @@ Alignment • Google My Maps GPS, April 2026
 """)
     if "bridle" in replay["assumptions"]:
         info.write("""
-Each leg has its own buoy with two separate pinned eyes. The upper bridle
-joins the post head to the eye above the floats. The lower bridle joins
-the post foot to the eye below the floats, where the long rope starts.
+Each leg has its own buoy with one pinned eye below the floats. The upper
+bridle joins the post head and the lower bridle joins the post foot to that
+same eye, where the long rope also starts.
 O3 and I1 share a net post and have separate buoys. Select a bridle for its sampled tension
 in newtons. Rigid upright stems and collar details illustrate the hand sketch.
 The replay gives eye positions and straight branch centrelines, with no tilt

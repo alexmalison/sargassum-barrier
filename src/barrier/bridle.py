@@ -1,4 +1,7 @@
-"""Six upright buoy assemblies with independent surge/heave and two tension-only ties."""
+"""Six upright buoy assemblies with independent surge/heave and two tension-only ties.
+
+Both ties meet the mooring rope at one eye below the floats.
+"""
 
 import numpy as np
 
@@ -21,8 +24,8 @@ class Bridles:
         self.velocity = np.zeros_like(self.eye)
         self.station = np.array(STATIONS) * step
         self.attached_z = np.array([cfg["freeboard_m"], -cfg["draft_m"]])
-        self.span = self.cfg["eye_above_center_m"] + self.cfg["eye_below_center_m"]
-        self.post_relative_to_eye = self.attached_z - np.array([self.span, 0.0])
+        # Both branches end at the lower eye, so each post fitting sits at its own height below it.
+        self.post_relative_to_eye = self.attached_z.copy()
         self.tension = np.zeros((len(IDS), 2))
         self.force = np.zeros_like(self.eye)
         self.contact = np.zeros(len(IDS))
@@ -99,6 +102,5 @@ class Bridles:
             line["contact_N"] = round(float(self.contact[i]), 1)
             for j, key in enumerate(("bridle_upper", "bridle_lower")):
                 post = [float(x), float(y), round(float(z + self.attached_z[j]), 3)]
-                fitting = [*eye[:2], round(eye[2] + self.span, 3)] if j == 0 else eye
-                line[key] = [post, fitting]
+                line[key] = [post, eye]
                 line[key + "_N"] = round(float(self.tension[i, j]), 1)

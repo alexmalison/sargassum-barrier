@@ -108,7 +108,7 @@ def options(argv):
 def layer(name):
     leg, _, part = name.partition(" • ")
     if leg in LEGS:
-        if part in {"eye", "upper eye", "upper pin", "lower pin"}:
+        if part in {"eye", "lower pin"}:
             return "hardware"
         if part in {"chain", "rope", "bridle_upper", "bridle_lower"}:
             return part.removeprefix("bridle_")

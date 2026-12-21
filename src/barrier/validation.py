@@ -36,8 +36,8 @@ RUNS: dict[str, Numerics] = {
     "double_rope_stiffness": {},
     "no_wind": {},
     "sketch_30m_rope": {},
-    "bridle_1.10m": {},
-    "bridle_1.55m": {},
+    "bridle_1.75m": {},
+    "bridle_2.25m": {},
     "soft_bridle": {},
     "half_buoy": {},
     "reverse_current": {},
@@ -60,10 +60,10 @@ def parameters(name: str) -> dict:
         cfg["rope"]["ea_N"] *= 2
     elif name == "sketch_30m_rope":
         cfg["rope_m"] = json.loads(SPEC.read_text())["owner_sketch"]["rope_m"]
-    elif name == "bridle_1.10m":
-        cfg["bridle"]["length_m"] = 1.1
-    elif name == "bridle_1.55m":
-        cfg["bridle"]["length_m"] = 1.55
+    elif name == "bridle_1.75m":
+        cfg["bridle"]["length_m"] = 1.75
+    elif name == "bridle_2.25m":
+        cfg["bridle"]["length_m"] = 2.25
     elif name == "soft_bridle":
         cfg["bridle"]["ea_N"] /= 2
     elif name == "half_buoy":

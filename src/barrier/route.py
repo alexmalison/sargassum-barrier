@@ -14,7 +14,7 @@ from shapely.geometry import LineString, Point
 
 from .bed import Bed
 from .bridle import Bridles, immersed_fraction
-from .mooring import Moorings
+from .mooring import Moorings, eye_geometry
 from .simulate import DURATION, FPS, case_config, reach, screen_drag, wave_parameters
 from .site_view import Frame, sounded
 from .survey import MAIN, Mark, read_marks, reference_lines
@@ -430,12 +430,8 @@ def layout(cfg: dict, path: dict) -> list[dict]:
 
 
 def lower_eye(cfg: dict) -> tuple[float, float]:
-    """Offset from the post and height of the lower eye with both ties at natural length."""
-    rig = cfg["bridle"]
-    rise = (
-        cfg["freeboard_m"] + cfg["draft_m"] - rig["eye_above_center_m"] - rig["eye_below_center_m"]
-    ) / 2
-    return math.sqrt(rig["length_m"] ** 2 - rise**2), rise - cfg["draft_m"]
+    """Offset from the post and height of the shared lower eye with both ties at natural length."""
+    return eye_geometry(cfg)
 
 
 def deck(
@@ -595,8 +591,8 @@ class Buoys(Bridles):
         self.eye = np.column_stack((offset_xy[:, 0], offset_xy[:, 1], np.full(len(side), z)))
         self.velocity = np.zeros_like(self.eye)
         self.attached_z = np.array([cfg["freeboard_m"], -cfg["draft_m"]])
-        self.span = self.cfg["eye_above_center_m"] + self.cfg["eye_below_center_m"]
-        self.post_relative_to_eye = self.attached_z - np.array([self.span, 0.0])
+        # Both branches end at the lower eye, so each post fitting sits at its own height below it.
+        self.post_relative_to_eye = self.attached_z.copy()
         self.tension = np.zeros((len(side), 2))
         self.force = np.zeros_like(self.eye)
         self.contact = np.zeros(len(side))
@@ -946,8 +942,7 @@ def annotate(
             line["net_axial_N"] = round(float(leg_axial[i]), 1)
         for j, key in enumerate(("bridle_upper", "bridle_lower")):
             post = [float(x), float(y), round(float(z + rig.attached_z[j]), 3)]
-            fitting = [*eye[:2], round(eye[2] + rig.span, 3)] if j == 0 else eye
-            line[key] = [post, fitting]
+            line[key] = [post, eye]
             line[key + "_N"] = round(float(rig.tension[i, j]), 1)
 
 

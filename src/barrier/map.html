@@ -1002,7 +1002,7 @@
       ];
       $("ramp").style.background = `linear-gradient(to right,${rasterColours.join(",")})`;
       $("scenario").textContent =
-        `The written ${data.scenario} m layout uses about ${original.rope} m of rope plus ${original.chain} m of chain to the buoy eye. The original ${original.distance} m comparison omits the bridle. The two ${fmt(data.branch, 2)} ties run from the top and foot of the post to separate buoy eyes ${fmt(data.eye_span,2)} apart. This assumed geometry adds ${fmt(written.eye,2)} of horizontal reach once, giving ${fmt(written.distance,2)} for the written length and ${fmt(sketch.distance,2)} for the sketch’s ${sketch.rope} m rope.`;
+        `The written ${data.scenario} m layout uses about ${original.rope} m of rope plus ${original.chain} m of chain to the buoy eye. The original ${original.distance} m comparison omits the bridle. The two ${fmt(data.branch, 2)} ties run from the top and foot of the post to the single buoy eye that also holds the rope. This assumed geometry adds ${fmt(written.eye,2)} of horizontal reach once, giving ${fmt(written.distance,2)} for the written length and ${fmt(sketch.distance,2)} for the sketch’s ${sketch.rope} m rope.`;
 
       let width = 0,
         height = 0,

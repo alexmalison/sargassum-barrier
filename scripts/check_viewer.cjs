@@ -210,7 +210,8 @@ async function closeup(page) {
   const clear = await page.evaluate(() => {
     const leg = current();
     const r = canvas.getBoundingClientRect();
-    return [leg.bridle_upper[1], leg.bridle_lower[1]].every((p) => {
+    // The post top and the shared eye that holds both bridles and the rope.
+    return [leg.bridle_upper[0], leg.bridle_lower[1]].every((p) => {
       const v = point(p).project(camera);
       return (
         document.elementFromPoint(
@@ -221,7 +222,7 @@ async function closeup(page) {
     });
   });
   assert(clear, "A buoy fitting is hidden behind the controls");
-  console.log("Verified the gallery link and both exposed eyes.");
+  console.log("Verified the gallery link, the post top and the exposed shared eye.");
 }
 
 async function reach(page) {

@@ -16,7 +16,7 @@ METRICS = {
     "axial": "Both longitudinal ropes",
     "upper": "Upper bridle",
     "lower": "Lower bridle",
-    "rope": "Mooring rope at lower eye",
+    "rope": "Mooring rope at buoy eye",
     "anchor_horizontal": "Horizontal anchor pull",
     "anchor_uplift": "Anchor uplift",
     "post_down": "Downward pull at a post",

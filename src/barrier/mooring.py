@@ -13,27 +13,36 @@ IDS = ("O1", "O2", "O3", "O4", "O5", "I1")
 SIDE = np.array([-1.0, -1.0, -1.0, -1.0, -1.0, 1.0])
 
 
-def initial_eyes(config: dict) -> np.ndarray:
-    """Lower eyes when both ties reach their natural length at an upright post."""
+def eye_geometry(config: dict) -> tuple[float, float]:
+    """Offset from the post and height of the single lower eye with both ties at natural length.
+
+    Both bridle branches run to the same eye below the stacked floats: the upper branch from the
+    post top and the lower branch from the post foot. The mooring rope also attaches there.
+    """
     rig = config["bridle"]
-    top = rig["eye_above_center_m"]
     bottom = rig["eye_below_center_m"]
     length = rig["length_m"]
-    if not all(math.isfinite(v) and v > 0 for v in (top, bottom, length, rig["float_height_m"])):
+    if not all(math.isfinite(v) and v > 0 for v in (bottom, length, rig["float_height_m"])):
         raise ValueError("Bridle and buoy dimensions must be positive and finite")
-    if min(top, bottom) <= rig["float_height_m"]:
-        raise ValueError("Bridle eyes must lie clear of the two stacked floats")
-    rise = (config["freeboard_m"] + config["draft_m"] - top - bottom) / 2
-    if length <= abs(rise):
+    if bottom <= rig["float_height_m"]:
+        raise ValueError("The bridle eye must lie clear of the two stacked floats")
+    rise = (config["freeboard_m"] + config["draft_m"]) / 2
+    if length <= rise:
         raise ValueError("Bridle must span the vertical distance to its attachment")
     offset = math.sqrt(length**2 - rise**2)
-    if offset <= config["bridle"]["post_clearance_m"]:
+    if offset <= rig["post_clearance_m"]:
         raise ValueError("Bridle geometry leaves no clearance for the buoy")
+    return offset, rise - config["draft_m"]
+
+
+def initial_eyes(config: dict) -> np.ndarray:
+    """Lower eyes when both ties reach their natural length at an upright post."""
+    offset, height = eye_geometry(config)
     return np.column_stack(
         (
             np.asarray(STATIONS) * config["spacing_m"],
             SIDE * offset,
-            np.full(len(IDS), -config["draft_m"] + rise),
+            np.full(len(IDS), height),
         )
     )
 

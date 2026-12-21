@@ -45,18 +45,18 @@ def test_report_matches_current_search_and_excludes_repeated_numerics(tmp_path):
     assert all(not r["changed_side"] for r in data["checks"])
     closest = min(data["checks"], key=lambda r: abs(r["margin_N"]))
     assert (closest["path"], closest["variant"], closest["endpoint"]) == (
-        "combined",
-        "half_steps",
-        "lower",
+        "height_T8",
+        "longer_settling",
+        "upper",
     )
-    assert closest["margin_N"] == -5.97 and closest["delta_N"] == 9.12
+    assert closest["margin_N"] == 196.73 and closest["delta_N"] == -2.95
     assert {name for name, p in hit.items() if p["breaking"]} == {"height_T5"}
     assert hit["height_T5"]["breaking_height_m"] == pytest.approx(4.16, abs=0.01)
     assert hit["height_T8"]["ursell"] > 25
     assert {r["paths"].split("=")[0] for r in data["minimal"]} == set(hit)
     assert {
         r["name"] for r in data["runs"] if r["loads"]["anchor"][0] >= data["levels"]["anchor"]
-    } == {"b-43", "c-17", "c-29", "c-43"}
+    } == {"c-17", "c-29", "c-43"}
 
 
 def test_all_alternative_levels_have_matching_signed_intervals(tmp_path):

@@ -272,7 +272,8 @@ function createRoute(scene, run) {
         }
         const head = leg.post;
         put(tie, k * 12, head);
-        put(tie, k * 12 + 3, leg.buoy, rig.eye_above_center_m);
+        // Both bridles run from the post ends to the one eye below the buoy floats.
+        put(tie, k * 12 + 3, leg.buoy, -rig.eye_below_center_m);
         put(tie, k * 12 + 6, head, -spec.freeboard_m - spec.draft_m);
         put(tie, k * 12 + 9, leg.buoy, -rig.eye_below_center_m);
       });

@@ -135,7 +135,7 @@ def overlay(scene):
     text(1845, 135, "North", 23, muted)
     rect(1550, 540, 390, 2, rule)
     text(1550, 610, "Mooring tension", 42)
-    text(1550, 654, "At each lower eye   /   kN", 26, muted)
+    text(1550, 654, "At each buoy eye   /   kN", 26, muted)
     for j in range(4):
         x = 1620 + 100 * j
         text(x - 8, 724, str((LIMIT // 3000) * j), 24, muted)
@@ -223,11 +223,9 @@ def rigging(c, parts, records, finish):
     for t, row in enumerate(records, 1):
         eye.location = world(*row["nodes"][-1])
         centre = world(*row["buoy_center"])
-        for branch, dz in (
-            ("bridle_upper", spec["eye_above_center_m"]),
-            ("bridle_lower", -spec["eye_below_center_m"]),
-        ):
-            fitting = centre + Vector((0, 0, dz))
+        # Both branches and the mooring rope share the eye below the floats.
+        fitting = centre - Vector((0, 0, spec["eye_below_center_m"]))
+        for branch in ("bridle_upper", "bridle_lower"):
             if (fitting - world(*row[branch][1])).length > 0.0001:
                 raise ValueError(f"{prefix} frame {t}: {branch} misses the buoy fitting")
         if (eye.location - world(*row["bridle_lower"][1])).length > 0.0001:
@@ -343,7 +341,7 @@ def reference(scene, text):
             text(1020 + pos.x * 2000 / WIDTH, 608 - pos.y * 2000 / WIDTH, row["label"], 22)
     text(64, 233, "S H O R E W A R D", 21)
     text(64, 982, "S E A W A R D", 21)
-    text(1000, 974, "Six buoys   /   Two eyes per buoy", 25)
+    text(1000, 974, "Six buoys   /   One shared eye per buoy", 25)
 
 
 def main():
@@ -362,8 +360,8 @@ def main():
     scene["reach_origin_utm16n_m"] = REACH["origin_utm16n_m"]
     scene["model_depth_m"] = CASE["depth_m"]
     scene["interpretation"] = (
-        "Illustrative 100 m reach. Six buoys, each with its own upper and lower eye. "
-        "The mooring rope and lower bridle share the lower eye. Each post sits in the net. "
+        "Illustrative 100 m reach. Six buoys, each with one eye below its floats. "
+        "The mooring rope and both bridles share that eye. Each post sits in the net. "
         "Simulated legs use a flat floor. GPS markers remain independent at nominal Z = 0."
     )
     scene.cycles.device = "CPU"

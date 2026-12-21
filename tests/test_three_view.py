@@ -183,12 +183,12 @@ def test_wrong_crossing_cannot_be_mislabeled(change, error):
         catalog()
 
 
-def test_shared_eye_pair_requires_new_export():
+def test_two_eye_pair_requires_new_export():
     cases = pair()
-    cases[0]["assumptions"] = {"bridle": {"eye_below_center_m": 0.4}}
+    cases[0]["assumptions"] = {"bridle": {"eye_above_center_m": 0.31, "eye_below_center_m": 0.4}}
     CROSSINGS.mkdir(parents=True)
     (CROSSINGS / "anchor-current.html").write_text(block(cases))
-    with pytest.raises(ValueError, match="separate buoy eyes"):
+    with pytest.raises(ValueError, match="both bridles on the lower eye"):
         catalog()
 
 

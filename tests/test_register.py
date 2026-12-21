@@ -114,10 +114,9 @@ def test_rig_measurements_are_distinct_and_require_evidence(tmp_path):
     path = tmp_path / "copy.csv"
     rows = read_template()
     rows[0].update(
-        field_bridle_upper_m="1.09",
-        field_bridle_lower_m="1.17",
+        field_bridle_upper_m="1.98",
+        field_bridle_lower_m="2.03",
         field_eye_to_stack_midpoint_m="0.39",
-        field_upper_eye_to_stack_midpoint_m="0.21",
         field_buoy_displacement_L="45",
         field_post_flotation_L_per_m="17",
         field_rigging_evidence_ref="rigging.pdf p. 3",
@@ -139,9 +138,7 @@ def test_partial_rig_columns_still_check_each_number(tmp_path):
     rows[0].update(field_evidence_ref="obs.pdf", field_bridle_upper_m="1.20")
     save(path, rows)
     assert check(path) == 1
-    for name, value in zip(
-        RIG_MEASUREMENTS, ("-1", "nan", "0.4 m", "-0.1", "inf", "-3"), strict=True
-    ):
+    for name, value in zip(RIG_MEASUREMENTS, ("-1", "nan", "0.4 m", "inf", "-3"), strict=True):
         rows[0][name] = value
     save(path, rows)
     with pytest.raises(ValueError) as exc:

@@ -114,13 +114,13 @@ def test_offset_comparisons_are_horizontal_and_preserve_the_original_register(bu
     assert [c["id"] for c in checks] == ["original", "written", "sketch"]
     assert [c["rope"] for c in checks] == [25, 25, 30]
     assert [c["chain"] for c in checks] == [10, 10, 10]
-    assert bundle["eye_span"] == pytest.approx(0.62)
-    reach = math.sqrt(1.25**2 - ((1.5 - 0.62) / 2) ** 2)
+    assert "eye_span" not in bundle
+    reach = math.sqrt(2.0**2 - (1.5 / 2) ** 2)
     assert [c["eye"] for c in checks] == pytest.approx([0, reach, reach])
     assert [c["distance"] for c in checks] == pytest.approx([35, 35 + reach, 40 + reach])
     candidates = [p for p in bundle["points"] if p["kind"] == "candidate"]
     assert all(("over" in p) == (p["kind"] == "candidate") for p in bundle["points"])
-    assert [sum(p["over"][i] for p in candidates) for i in range(3)] == [31, 26, 14]
+    assert [sum(p["over"][i] for p in candidates) for i in range(3)] == [31, 25, 14]
     with TEMPLATE.open(newline="") as stream:
         legacy = {r["mark_key"]: r for r in csv.DictReader(stream) if r["candidate_over_length"]}
     with OFFSETS.open(newline="") as stream:
@@ -148,7 +148,7 @@ def test_offset_comparisons_are_horizontal_and_preserve_the_original_register(bu
 
 def test_equal_branches_add_the_neutral_projection_only_once():
     source = json.loads(SPEC.read_text())
-    rig = {"length_m": math.hypot(0.44, 1.4), "eye_above_center_m": 0.22, "eye_below_center_m": 0.4}
+    rig = {"length_m": math.hypot(0.75, 1.4), "eye_below_center_m": 0.4}
     checks = offset_checks(source, rig)
     assert [c["distance"] for c in checks] == pytest.approx([35, 36.4, 41.4])
     with pytest.raises(ValueError, match="must reach"):

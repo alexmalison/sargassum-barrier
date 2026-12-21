@@ -4,11 +4,11 @@
 
 ## Trace a connection
 
-For a quick comparison, open [Buoy eyes](../reports/rigging.html#buoy) and choose **Hide buoy body**. The two Blender stills have the same frame and camera. Zoom and pan to inspect either pin. The switch retains the magnification and position.
+For a quick comparison, open [Buoy eye](../reports/rigging.html#buoy) and choose **Hide buoy body**. The two Blender stills have the same frame and camera. Zoom and pan to inspect the shared pin. The switch retains the magnification and position.
 
 1. In **Connections**, select O3. The other mooring near the 50 m post is I1, on the opposite side of the net.
 2. In **Layers**, choose **Only O3 mooring**, then switch off **Water** and **Buoy bodies**. [Open this view directly](../reports/three.html?case=case1&view=rig&leg=O3&frame=89&water=2&solo=1&hide=buoys). The upper line runs from the post top to the upper pin. The lower line runs from the post foot to the lower pin, which also takes the mooring rope.
-3. Leave **Buoy eyes & pins** visible. Hide one bridle at a time to see the endpoints. Switch off **Post floats** to check how the net meets the shaft. Use **Show all** to restore the hidden parts.
+3. Leave **Buoy eyes & pins** visible. Hide one bridle at a time to see that both end at the same eye as the rope. Switch off **Post floats** to check how the net meets the shaft. Use **Show all** to restore the hidden parts.
 4. Pick an upper tie, lower tie, rope, anchor, or top + bottom 16-ton longitudinal lines to plot its recorded force. The chart always refers to the complete model. Hiding a line does not remove its force or recompute the sea state.
 5. Choose [**Pan**](../reports/three.html?case=case1&view=surface&frame=89&drag=pan) and drag with one finger or the left mouse button to move the view without rotating it. **Orbit** rotates around the target. Shift-drag temporarily switches modes. Right-drag or a two-finger drag pans in either mode. Double-click to centre a point. Pinch, scroll or use **− / +** to zoom. **Recenter** restores the camera preset while keeping the frame and layers.
 6. **Share view** saves the frame, layers, camera, drag mode, mooring, water and display settings in the link. **Blender still** uses the same camera position and target.
@@ -52,7 +52,7 @@ The scenery feeds no calculation. Building heights, vegetation, gap fills, the o
 
 [The Blender waterline model](../models/waterline.blend) supplies the post shafts, bindings, caps, two post floats and seams, the curved screen, lacing, edge lines, two-ring mooring body, eyes, pins and illustrative sargassum. `just export-three` exports its rest mesh, material parameters, UVs, skin weights and 101 joints with Blender's glTF exporter. The resulting GLB is in `build/three/waterline.glb`. A compressed copy in [a local script](../reports/assets/waterline.glb.js) allows the browser to load it even from a file URL.
 
-The browser places the joints and lower buoy eyes from each saved frame. Both renders use the recorded ends of the two bridles and the rope and chain nodes. Axes in the simulation are metres along the reach, shoreward and up. Three.js uses (along, up, −shoreward). Frame zero in the viewer is frame one in Blender. A camera link stores its position and target in Three.js coordinates with vertical field of view 38° and the captured aspect ratio.
+The browser places the joints and the shared buoy eyes from each saved frame. Both renders use the recorded ends of the two bridles and the rope and chain nodes. Axes in the simulation are metres along the reach, shoreward and up. Three.js uses (along, up, −shoreward). Frame zero in the viewer is frame one in Blender. A camera link stores its position and target in Three.js coordinates with vertical field of view 38° and the captured aspect ratio.
 
 The browser draws the net weave, surface, lights, selected-line colours, chain links and bed fittings in real time. The water follows the saved wave phases. Fine ripples, refraction, light patterns and floating plants are visual details. The seaweed layout does not quantify blockage. The loads use the run's uniform depth. The drawn bed follows the survey outside a levelled pad around the reach. Both renders use straight segments for slack bridle branches, so the line shapes do not predict slack loops or chafe. Installed line lengths and eye heights still need measurements.
 

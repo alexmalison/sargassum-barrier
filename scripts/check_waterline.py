@@ -103,13 +103,10 @@ def check_buoy(scene, line, boom, spec, view):
     center = Vector(line["buoy_center"])
     settings = spec["bridle"]
     assert (center - origin - Vector((0, 0, settings["eye_below_center_m"]))).length < 1e-4
-    upper = center + Vector((0, 0, settings["eye_above_center_m"]))
-    for part, target in (
-        ("eye", origin),
-        ("lower pin", origin),
-        ("upper eye", upper),
-        ("upper pin", upper),
-    ):
+    upper = center + Vector((0, 0, settings["float_height_m"] + 0.06))
+    for name_ in ("upper eye", "upper pin"):
+        assert f"{name} • {name_}" not in scene.objects, (name, name_)
+    for part, target in (("eye", origin), ("lower pin", origin)):
         obj = scene.objects[f"{name} • {part}"]
         assert obj.type == "MESH" and not obj.hide_render
         assert obj == eye or obj.parent == eye
@@ -141,8 +138,8 @@ def check_buoy(scene, line, boom, spec, view):
     for branch, dz in (("bridle_upper", spec["freeboard_m"]), ("bridle_lower", -spec["draft_m"])):
         start, end = line[branch]
         assert (post + Vector((0, 0, dz)) - Vector(start)).length < 1e-4
-        fitting = upper if branch == "bridle_upper" else origin
-        assert (Vector(end) - fitting).length < 1e-4
+        # Both branches share the eye that also holds the mooring rope.
+        assert (Vector(end) - origin).length < 1e-4
         obj = check_path(scene, f"{name} • {branch}", line[branch], settings["diameter_m"])
         assert abs(obj["tension_N"] - line[branch + "_N"]) < 0.01
     if name in ("O3", "I1"):
@@ -263,7 +260,7 @@ for index, frame in enumerate(sim["frames"], 1):
             check_path(scene, f"{line['id']} • {name}", nodes, spec[name]["diameter_m"])
 if with_buoys:
     print(
-        f"Verified twelve eyes, twelve ring floats and twelve bridle branches in {scene.frame_end} frames."
+        f"Verified six shared eyes, twelve ring floats and twelve bridle branches in {scene.frame_end} frames."
     )
 print(f"Verified all 101 post seams, edge ropes and mooring positions in {scene.frame_end} frames.")
 if custom or irregular:

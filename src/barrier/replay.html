@@ -308,7 +308,7 @@ details p {margin: 8px 0}
               <button data-view="3d" aria-pressed="true">3D</button>
               <button data-view="plan" aria-pressed="false">Plan</button>
               <button data-view="profile" aria-pressed="false" title="Cross-section of the selected mooring">Profile</button>
-              <button data-view="rig" id="rig" aria-pressed="false" title="Inspect the selected buoy, upper and lower eyes and bridle" hidden>Buoy</button>
+              <button data-view="rig" id="rig" aria-pressed="false" title="Inspect the selected buoy, its shared eye and both bridles" hidden>Buoy</button>
             </div>
             <small id="view-help">Drag to rotate</small>
             <div class="group zoom">
@@ -325,7 +325,7 @@ details p {margin: 8px 0}
             <span><svg viewBox="0 0 26 12"><rect x="1" y="3" width="9" height="6" rx="3"/><rect x="16" y="3" width="9" height="6" rx="3"/><path d="M8 6h10"/></svg>Chain <b class="length" id="chain"></b></span>
             <span class="scale"><span id="scale-end">Boom</span> tension &nbsp;0 <i class="ramp"></i><b id="max-label"></b></span>
           </div>
-          <p id="rig-key" hidden><b id="rig-station"></b> · The mooring rope joins the lower bridle at the lower eye.</p>
+          <p id="rig-key" hidden><b id="rig-station"></b> · The mooring rope joins both bridles at the shared eye.</p>
         </div>
         <div class="loads">
           <h2><span id="loads-title">Line tensions</span> <span class="unit">kN</span></h2>
@@ -524,9 +524,9 @@ function setCase(item, jump = false) {
   if (rigged) {
     $("rig-note").textContent = "Tap a float or choose Buoy to inspect the selected mooring. " +
       "The net and its edge cords meet the top and bottom of each post. The upper bridle runs from the post top " +
-      "to the upper buoy eye. The lower bridle runs from the post bottom to the lower eye, where the mooring rope attaches. " +
-      "Each leg is " + fmt(rig.length_m) + " m at rest. The eyes sit " + fmt(rig.eye_above_center_m) +
-      " m above and " + fmt(rig.eye_below_center_m) + " m below the center of the two floats. Each ring is " + fmt(rig.float_diameter_m) +
+      "and the lower bridle from the post bottom to one buoy eye, where the mooring rope also attaches. " +
+      "Each leg is " + fmt(rig.length_m) + " m at rest. The eye sits " + fmt(rig.eye_below_center_m) +
+      " m below the center of the two floats. Each ring is " + fmt(rig.float_diameter_m) +
       " m across and " + fmt(rig.float_height_m) + " m high. O3 and I1 share a net post but have separate buoys. " +
       "Choose a pair of readings to plot both ends of the mooring or the upper and lower bridle legs. " +
       "The legs pull in different directions, so their tensions do not simply add. Hardware and slack sag are schematic.";
@@ -565,8 +565,8 @@ function setCase(item, jump = false) {
   $("chain").textContent = assumptions.chain_m + " m";
   $("rope").textContent = assumptions.rope_m + " m";
   const leg = assumptions.chain_m + assumptions.rope_m;
-  const separation = rigged ? rig.eye_above_center_m + rig.eye_below_center_m : 0;
-  const rise = (assumptions.freeboard_m + assumptions.draft_m - separation) / 2;
+  // Both bridles meet at one eye, level with the middle of the post at rest.
+  const rise = (assumptions.freeboard_m + assumptions.draft_m) / 2;
   const eyeOffset = rigged ? Math.sqrt(rig.length_m**2 - rise**2) : 0;
   const eyeDepth = rigged ? assumptions.draft_m - rise : 0;
   const chord = Math.hypot(run.depth_m-eyeDepth, assumptions.horizontal_offset_m-eyeOffset);
@@ -1199,13 +1199,14 @@ function drawBuoy(c, view, line, selected) {
   const {project:p, scale, P, close} = view;
   const [x,y,z] = line.buoy_center;
   const center = p(x,y,z);
-  const top = p(...line.bridle_upper[1]), bottom = p(...line.bridle_lower[1]);
+  // Both bridles and the rope share the eye below the floats. The stem ends just above them.
   const R = rig.float_diameter_m * scale / 2, H = rig.float_height_m;
+  const bottom = p(...line.bridle_lower[1]), top = p(x,y,z+H+.06);
   const width = Math.max(close ? 2 : .95, scale * rig.diameter_m);
   for (const key of ["bridle_upper", "bridle_lower"]) {
     const [a,b] = line[key];
     const upper = key === "bridle_upper";
-    const segment = [p(...a), upper ? top : bottom];
+    const segment = [p(...a), bottom];
     const slack = !line[key+"_N"];
     if (slack && close) {
       const excess = rig.length_m - Math.hypot(...a.map((u,i) => u-b[i]));
@@ -1240,10 +1241,8 @@ function drawBuoy(c, view, line, selected) {
   path(c,[tip,top],"#f0f2e2",shaft*.35);
   if (!view.top) {
     const r = Math.max(1.6,.043*scale);
-    for (const eye of [top,bottom]) {
-      dot(c,eye,r,"#0a2031","#031721",Math.max(2,r*.9));
-      dot(c,eye,r,"#1a3546","#e3edef",Math.max(1.2,r*.49));
-    }
+    dot(c,bottom,r,"#0a2031","#031721",Math.max(2,r*.9));
+    dot(c,bottom,r,"#1a3546","#e3edef",Math.max(1.2,r*.49));
   }
 }
 
@@ -1330,7 +1329,8 @@ function rigCamera(w, h, indices) {
         left = Math.min(left,x-r-.12);
         right = Math.max(right,x+r+.12);
         const edge = r*P + rig.float_height_m*Q;
-        top = Math.min(top,y-edge,local(base,...line.bridle_upper[1])[1]-.09);
+        const [cx,cy,cz] = line.buoy_center;
+        top = Math.min(top,y-edge,local(base,cx,cy,cz+rig.float_height_m+.06)[1]-.09);
         bottom = Math.max(bottom,y+edge,local(base,...line.bridle_lower[1])[1]+.09);
       }
     }
@@ -1409,7 +1409,9 @@ function rigLabels(c,view,frame,w,h) {
   };
   const line = frame.lines[station];
   const post = p(...line.bridle_upper[0]), foot = p(...line.bridle_lower[0]);
-  const top = p(...line.bridle_upper[1]), bottom = p(...line.bridle_lower[1]);
+  const bottom = p(...line.bridle_lower[1]);
+  const stemTop = (l) => p(l.buoy_center[0],l.buoy_center[1],l.buoy_center[2]+rig.float_height_m+.06);
+  const top = stemTop(line);
   const lead = (a,b) => path(c,[a,b],"#bfdee4aa",1);
   if (post[0] > 32 && post[0] < w-32 && post[1] > 33 && foot[1] < h-32) {
     lead(post,[post[0],30]);
@@ -1419,22 +1421,22 @@ function rigLabels(c,view,frame,w,h) {
   }
   for (const target of pickTargets) {
     const {index:i} = target;
-    const tip = p(...frame.lines[i].bridle_upper[1]);
+    const tip = stemTop(frame.lines[i]);
     const selected = i === station;
     const sideX = tip[0];
     if (sideX < 0 || sideX > w || tip[1] < 18 || tip[1] > h) continue;
     const cx = clamp(sideX < post[0] ? Math.min(sideX,post[0]-89) : Math.max(sideX,post[0]+89),48,w-48);
     lead([tip[0],tip[1]-scale*.065],[cx,29]);
-    target.tag = box(label(i) + " · " + (selected ? "Upper eye" : side(i)),cx,19,selected ? "#052236" : "#bdd6de",selected ? "#fffaf0" : "#0f354f");
+    target.tag = box(label(i) + " · " + (selected ? "Buoy" : side(i)),cx,19,selected ? "#052236" : "#bdd6de",selected ? "#fffaf0" : "#0f354f");
     if (selected && bottom[1] < h-35) {
       lead([bottom[0],bottom[1]+scale*.065],[cx,h-30]);
-      box("Lower eye",cx,h-19,"#d4e8ef","#06253ee8");
+      box("Shared eye",cx,h-19,"#d4e8ef","#06253ee8");
     }
   }
   if (scale > 89 && Math.abs(top[0]-post[0]) >= 88) {
     for (const upper of [true,false]) {
       const a = upper ? post : foot;
-      const eye = upper ? top : bottom;
+      const eye = bottom;
       const amount = upper ? line.bridle_upper_N : line.bridle_lower_N;
       const u = a[0]+.46*(eye[0]-a[0]), v = a[1]+.46*(eye[1]-a[1]);
       if (u < 35 || u > w-35 || v < 47 || v > h-47) continue;

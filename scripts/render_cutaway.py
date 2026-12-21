@@ -254,7 +254,7 @@ def verify_pose(stage, row):
     for line in pair(row):
         prefix = line["id"] + " • "
         for key, fitting in (
-            ("bridle_upper", "upper pin"),
+            ("bridle_upper", "lower pin"),
             ("bridle_lower", "lower pin"),
             ("nodes", "lower pin"),
         ):

@@ -321,15 +321,15 @@
           <span>Akumal &nbsp; / &nbsp; Illustrative rigging</span>
         </div>
         <p>
-          The net is attached along each post from top to foot. The upper bridle
-          runs to the top of the buoy. The lower bridle and the rope to the
-          anchor chain share the bottom fitting.
+          The net is attached along each post from top to foot. The upper and
+          lower bridles and the rope to the anchor chain all share the fitting
+          at the bottom of the buoy.
         </p>
       </header>
       <div class="bar">
         <div class="choices" aria-label="Choose a render">
           <a href="#detail" aria-current="page">Assembly</a
-          ><a href="#motion">Motion · 5 s</a><a href="#buoy">Buoy eyes</a
+          ><a href="#motion">Motion · 5 s</a><a href="#buoy">Buoy eye</a
           ><a href="#cutaway">Cross-section</a><a href="#waterline">Waterline</a
           ><a href="#irregular">Irregular waves</a
           ><a href="#free-heave">Underwater</a>
@@ -390,9 +390,9 @@
     </main>
     <footer>
       <p>
-        <b>Estimated dimensions</b> &nbsp; Each short tie is 1.25 m. The upper
-        and lower fittings sit 0.22 m above and 0.40 m below the float stack
-        centre. These distances need field measurements.
+        <b>Estimated dimensions</b> &nbsp; Each short tie is 2 m. The shared
+        fitting sits 0.40 m below the float stack centre. These distances need
+        field measurements.
       </p>
       <a href="limits.html#wet">See the first dips in 3D ↗</a>
       <a href="../docs/model.md">Model notes ↗</a>
@@ -405,18 +405,18 @@
         detail: [el("label").textContent, el("caption").textContent, scene.alt],
         motion: [
           "One wave at the centre post",
-          "This cutaway follows the second five seconds of Case 1. Yellow bridles connect the post ends to the matching buoy eyes. The white mooring ropes share the lower eyes. Straight segments mark the connections even when a bridle goes slack.",
+          "This cutaway follows the second five seconds of Case 1. Yellow bridles connect both post ends to each buoy's single eye. The white mooring ropes share those eyes. Straight segments mark the connections even when a bridle goes slack.",
           "",
         ],
         buoy: [
           "Where the lines meet O3",
-          "Toggle the body to see the eyes and pins underneath. The gold upper and lower ties run back to the post. The pale rope leads from the lower eye to the anchor chain. Both images show Case 1 at 3.71 s.",
-          "A close-up of the two fittings at the top and bottom of the orange mooring buoy.",
+          "Toggle the body to see the eye and pin underneath. The gold upper and lower ties run back to the post top and foot. The pale rope leads from the same eye to the anchor chain. Both images show Case 1 at 3.71 s.",
+          "A close-up of the single fitting at the bottom of the orange mooring buoy.",
         ],
         cutaway: [
           "The two attachment points",
-          "The two buoys each have an upper and a lower eye. The illustrated heights show the unloaded starting geometry. The buoys rise and fall independently of the post in the simulation.",
-          "Labelled section looking along the screen. Each buoy carries one upper tie and one lower tie.",
+          "Each buoy has one eye below its floats that holds both ties and the mooring rope. The illustrated heights show the unloaded starting geometry. The buoys rise and fall independently of the post in the simulation.",
+          "Labelled section looking along the screen. Both ties of each buoy meet at its lower eye.",
         ],
         waterline: [
           "A regular wave at the barrier",
@@ -465,12 +465,12 @@
           ? "Show buoy body"
           : "Hide buoy body";
         scene.alt = hide
-          ? "Only the eyes and pins remain, exposing the lower tie and mooring rope on the same eye."
+          ? "Only the eye and pin remain, exposing both ties and the mooring rope on the same eye."
           : pages.buoy[2];
         scene.src = hide ? "buoy-eyes.png" : "buoy.png";
         el("full").href = scene.src;
         el("matched").href =
-          "three.html?case=case1&view=rig&leg=O3&frame=89&drag=pan&water=2&solo=1&labels=0&colored=0&fit=eyes&camera=48.94,-0.184,-14.33,50,-0.335,-15.27" +
+          "three.html?case=case1&view=rig&leg=O3&frame=89&drag=pan&water=2&solo=1&labels=0&colored=0&fit=eyes&camera=48.3,0.04,-14.1,50,-0.2,-15.6" +
           (hide ? "&hide=buoys" : "");
       }
       el("body-switch").onclick = () =>

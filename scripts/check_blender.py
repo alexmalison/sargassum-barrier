@@ -74,14 +74,12 @@ def check_buoy(scene, prefix, eye_xyz, centre, spec):
     near(eye.matrix_world.translation, eye_xyz)
     near(eye_xyz + Vector((0, 0, spec["eye_below_center_m"])), centre)
     assert abs(eye["assumed_combined_volume_L"] - 1000 * spec["float_volume_m3"]) < 1e-4
-    top_xyz = centre + Vector((0, 0, spec["eye_above_center_m"]))
-    assert top_xyz.z > centre.z > eye_xyz.z
-    for part, expected in (
-        ("eye", eye_xyz),
-        ("lower pin", eye_xyz),
-        ("upper eye", top_xyz),
-        ("upper pin", top_xyz),
-    ):
+    assert centre.z > eye_xyz.z
+    # The stem ends just above the upper ring, matching build_waterline.buoy_parts.
+    top_xyz = centre + Vector((0, 0, spec["float_height_m"] + 0.06))
+    for part in ("upper eye", "upper pin"):
+        assert prefix + " • " + part not in scene.objects, (prefix, part)
+    for part, expected in (("eye", eye_xyz), ("lower pin", eye_xyz)):
         obj = scene.objects[prefix + " • " + part]
         assert obj.type == "MESH" and not obj.hide_render
         assert obj == eye or obj.parent == eye
@@ -189,16 +187,15 @@ check_screen(
     [post.matrix_world @ p.co.xyz for p in post.data.splines[0].points],
 )
 midpoint = (top_z + foot_z) / 2
-half_span = (rig["eye_above_center_m"] + rig["eye_below_center_m"]) / 2
-reach = math.sqrt(rig["length_m"] ** 2 - (top_z - (midpoint + half_span)) ** 2)
+reach = math.sqrt(rig["length_m"] ** 2 - (top_z - midpoint) ** 2)
 for name, side in (("I1", 1), ("O3", -1)):
     prefix = "Section • " + name
-    lower = Vector((0, side * reach, midpoint - half_span))
-    upper = Vector((0, side * reach, midpoint + half_span))
+    # Both branches and the long rope share one eye level with mid-post.
+    lower = Vector((0, side * reach, midpoint))
     centre = lower + Vector((0, 0, rig["eye_below_center_m"]))
     check_buoy(detail, prefix, lower, centre, rig)
-    for branch, z, fitting in (("bridle_upper", top_z, upper), ("bridle_lower", foot_z, lower)):
-        obj = check_path(detail, prefix + " • " + branch, [(0, 0, z), fitting])
+    for branch, z in (("bridle_upper", top_z), ("bridle_lower", foot_z)):
+        obj = check_path(detail, prefix + " • " + branch, [(0, 0, z), lower])
         assert abs(obj.data.splines[0].calc_length() - rig["length_m"]) < 1e-5
     rope = detail.objects[prefix + " • mooring rope"]
     near(rope.matrix_world @ rope.data.splines[0].points[-1].co.xyz, lower)
@@ -265,18 +262,17 @@ for index, frame in enumerate(data["frames"], 1):
         assert abs(leg["tension_N"] - line["tension_N"]) < 0.01
         centre = to_site(line["buoy_center"])
         check_buoy(simulation, prefix, path[-1], centre, spec["bridle"])
-        upper = centre + Vector((0, 0, spec["bridle"]["eye_above_center_m"]))
         j = stations[name]
         assert (line["nodes"][-1][1] - frame["boom"][j][1]) * (1 if name == "I1" else -1) > 0
-        for branch, dz, fitting in (
-            ("bridle_upper", spec["freeboard_m"], upper),
-            ("bridle_lower", -spec["draft_m"], path[-1]),
+        for branch, dz in (
+            ("bridle_upper", spec["freeboard_m"]),
+            ("bridle_lower", -spec["draft_m"]),
         ):
             points = [to_site(p) for p in line[branch]]
             near(points[0], boom[j] + Vector((0, 0, dz)))
-            near(points[1], fitting)
+            near(points[1], path[-1])
             obj = check_path(simulation, prefix + " • " + branch, points)
             assert abs(obj["tension_N"] - line[branch + "_N"]) < 0.01
 print(
-    f"Verified both detail cameras and all {simulation.frame_end} georeferenced frames, including all post and cable connections, six separate buoys, 12 eye fittings and 12 bridle branches."
+    f"Verified both detail cameras and all {simulation.frame_end} georeferenced frames, including all post and cable connections, six separate buoys, six shared eye fittings and 12 bridle branches."
 )

@@ -42,7 +42,7 @@ def screen(scene):
 
 
 def marker(scene):
-    # All six assemblies share these mesh datablocks. The lower eye is the origin.
+    # All six assemblies share these mesh datablocks. The shared eye below the floats is the origin.
     for obj in scene.objects:
         if not obj.name.startswith("O3 • ") or obj.type != "MESH":
             continue

@@ -16,7 +16,7 @@ spec.loader.exec_module(waterline)
 @pytest.fixture
 def replay():
     return {
-        "assumptions": {"bridle": {"eye_below_center_m": 0.4, "eye_above_center_m": 0.22}},
+        "assumptions": {"bridle": {"eye_below_center_m": 0.4}},
         "frames": [
             {
                 "lines": [
@@ -24,7 +24,7 @@ def replay():
                         "id": "O3",
                         "buoy_center": [50, 3, 1],
                         "nodes": [[50, -17, -7], [50, 3, 0.6]],
-                        "bridle_upper": [[50, 4, 1.5], [50, 3, 1.22]],
+                        "bridle_upper": [[50, 4, 1.5], [50, 3, 0.6]],
                         "bridle_lower": [[50, 4, 0], [50, 3, 0.6]],
                     }
                 ]
@@ -33,7 +33,7 @@ def replay():
     }
 
 
-def test_separate_eyes_and_legacy_no_buoy(replay):
+def test_shared_eye_and_legacy_no_buoy(replay):
     waterline.validate_connections(replay)
     del replay["assumptions"]["bridle"]
     with pytest.raises(ValueError, match="lacks bridle assumptions"):
@@ -45,7 +45,7 @@ def test_separate_eyes_and_legacy_no_buoy(replay):
 
 
 @pytest.mark.parametrize(
-    ("path", "wrong_height"), [("bridle_upper", 0.6), ("bridle_lower", 1.22), ("nodes", 1.22)]
+    ("path", "wrong_height"), [("bridle_upper", 1.22), ("bridle_lower", 1.22), ("nodes", 1.22)]
 )
 def test_wrong_eye_rejected(replay, path, wrong_height):
     replay["frames"][0]["lines"][0][path][-1][2] = wrong_height
@@ -53,7 +53,7 @@ def test_wrong_eye_rejected(replay, path, wrong_height):
         waterline.validate_connections(replay)
 
 
-def test_single_eye_spec_rejected(replay):
-    del replay["assumptions"]["bridle"]["eye_above_center_m"]
-    with pytest.raises(ValueError, match="distinct upper and lower eyes"):
+def test_two_eye_spec_rejected(replay):
+    replay["assumptions"]["bridle"]["eye_above_center_m"] = 0.22
+    with pytest.raises(ValueError, match="share the buoy's lower eye"):
         waterline.validate_connections(replay)

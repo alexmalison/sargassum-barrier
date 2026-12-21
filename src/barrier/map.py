@@ -75,8 +75,8 @@ def offset_checks(source: dict, rig: dict) -> list[dict]:
     written = source["user_reported_layout"]
     sketch = source["owner_sketch"]
     geometry = source["illustrative_geometry"]
-    eye_span = rig["eye_above_center_m"] + rig["eye_below_center_m"]
-    rise = (geometry["freeboard_m"] + geometry["draft_m"] - eye_span) / 2
+    # Both ties meet the rope at one eye, which sits level with the middle of the post.
+    rise = (geometry["freeboard_m"] + geometry["draft_m"]) / 2
     if not abs(rise) < rig["length_m"] < math.inf:
         raise ValueError("A neutral bridle must reach the corresponding buoy attachment")
     reach = math.sqrt(rig["length_m"] ** 2 - rise**2)
@@ -160,7 +160,6 @@ def survey_data(marks: list[Mark], bed: Bed) -> dict:
         "scenario": reported["length_m"],
         "checks": checks,
         "branch": rig["length_m"],
-        "eye_span": rig["eye_above_center_m"] + rig["eye_below_center_m"],
         "points": [*waypoints, *archive, *echo, *laser],
         "lines": {
             _layer(name): {

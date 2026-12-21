@@ -96,7 +96,7 @@ def buoy_case() -> dict:
     return case
 
 
-def test_two_buoys_use_the_same_post_and_separate_eyes(tmp_path: Path, buoy_case: dict):
+def test_two_buoys_use_the_same_post_and_one_eye_each(tmp_path: Path, buoy_case: dict):
     (tmp_path / "case1.json").write_text(json.dumps(buoy_case))
     [export] = unpack(render(tmp_path, tmp_path / "replay.html").read_text())
     assert export == buoy_case
@@ -110,18 +110,19 @@ def test_two_buoys_use_the_same_post_and_separate_eyes(tmp_path: Path, buoy_case
             for line in (outer, inner):
                 assert line[key + "_N"] >= 0
         for line in (outer, inner):
+            # Both bridles and the mooring rope share the eye below the floats.
             top, bottom = line["bridle_upper"][1], line["bridle_lower"][1]
-            assert bottom == line["nodes"][-1]
-            assert top[:2] == bottom[:2] == line["buoy_center"][:2]
-            assert top[2] - bottom[2] == pytest.approx(
-                rig["eye_above_center_m"] + rig["eye_below_center_m"], abs=0.00051
+            assert top == bottom == line["nodes"][-1]
+            assert bottom[:2] == line["buoy_center"][:2]
+            assert line["buoy_center"][2] - bottom[2] == pytest.approx(
+                rig["eye_below_center_m"], abs=0.00051
             )
 
 
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
-        ("bridle_upper", [[0, 0, 0], [99, 0, 0]], "stem"),
+        ("bridle_upper", [[0, 0, 0], [99, 0, 0]], "share the lower eye"),
         ("bridle_lower", [[0, 0, 0]], "two 3D points"),
         ("buoy_center", [0, 0, 0], "stem"),
         ("bridle_lower_N", -1, "nonnegative"),
@@ -148,29 +149,26 @@ def test_bridle_meets_the_post_and_net_edge(
         render(tmp_path, tmp_path / "replay.html")
 
 
-def test_shared_eye_rejected_even_when_lower_end_is_correct(tmp_path: Path, buoy_case: dict):
+def test_upper_bridle_on_a_separate_upper_eye_rejected(tmp_path: Path, buoy_case: dict):
     line = buoy_case["frames"][-1]["lines"][0]
-    line["bridle_upper"][1] = line["nodes"][-1]
+    line["bridle_upper"][1] = [*line["nodes"][-1][:2], line["nodes"][-1][2] + 0.62]
     (tmp_path / "case1.json").write_text(json.dumps(buoy_case))
-    with pytest.raises(ValueError, match="separate eyes"):
+    with pytest.raises(ValueError, match="bridle_upper and the mooring rope must share"):
         render(tmp_path, tmp_path / "replay.html")
 
 
-def test_old_shared_eye_configuration_is_rejected(tmp_path: Path, buoy_case: dict):
-    del buoy_case["assumptions"]["bridle"]["eye_above_center_m"]
-    for frame in buoy_case["frames"]:
-        for line in frame["lines"]:
-            line["bridle_upper"][1] = line["nodes"][-1]
+def test_old_two_eye_configuration_is_rejected(tmp_path: Path, buoy_case: dict):
+    buoy_case["assumptions"]["bridle"]["eye_above_center_m"] = 0.22
     (tmp_path / "case1.json").write_text(json.dumps(buoy_case))
-    with pytest.raises(ValueError, match="buoy and bridle dimensions"):
+    with pytest.raises(ValueError, match="both bridles on the lower eye"):
         render(tmp_path, tmp_path / "replay.html")
 
 
-def test_rope_at_upper_eye_rejected(tmp_path: Path, buoy_case: dict):
+def test_rope_away_from_the_shared_eye_rejected(tmp_path: Path, buoy_case: dict):
     line = buoy_case["frames"][-1]["lines"][0]
-    line["nodes"][-1] = line["bridle_upper"][1]
+    line["nodes"][-1] = [*line["nodes"][-1][:2], line["nodes"][-1][2] + 0.62]
     (tmp_path / "case1.json").write_text(json.dumps(buoy_case))
-    with pytest.raises(ValueError, match="lower eye"):
+    with pytest.raises(ValueError, match="share the lower eye"):
         render(tmp_path, tmp_path / "replay.html")
 
 
@@ -185,13 +183,7 @@ def test_distinct_moorings_cannot_share_one_buoy(tmp_path: Path, buoy_case: dict
         render(tmp_path, tmp_path / "replay.html")
 
 
-@pytest.mark.parametrize(
-    ("key", "reason"),
-    [
-        ("eye_above_center_m", "above the top float"),
-        ("eye_below_center_m", "below the bottom float"),
-    ],
-)
+@pytest.mark.parametrize(("key", "reason"), [("eye_below_center_m", "below the bottom float")])
 def test_eye_must_clear_both_floats(tmp_path: Path, buoy_case: dict, key: str, reason: str):
     rig = buoy_case["assumptions"]["bridle"]
     rig[key] = rig["float_height_m"] / 2
