@@ -480,22 +480,38 @@ function clearFrame() {
 }
 function fitEyes() {
   const leg = current();
-  const { top, bottom } = clearFrame();
-  function projected() {
+  const { top, bottom, left, right } = clearFrame();
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  function bounds() {
     camera.updateMatrixWorld();
     // Frame the post top and the shared eye that holds both bridles and the rope.
-    return [leg.bridle_upper[0], leg.bridle_lower[1]]
-      .map((p) => ((1 - point(p).project(camera).y) * canvas.clientHeight) / 2)
-      .sort((a, b) => a - b);
+    // They sit apart along the upper bridle, so fit both screen directions.
+    const s = [leg.bridle_upper[0], leg.bridle_lower[1]].map((p) => {
+      const v = point(p).project(camera);
+      return [((1 + v.x) * w) / 2, ((1 - v.y) * h) / 2];
+    });
+    const xs = s.map((p) => p[0]),
+      ys = s.map((p) => p[1]);
+    return {
+      x0: Math.min(...xs),
+      x1: Math.max(...xs),
+      y0: Math.min(...ys),
+      y1: Math.max(...ys),
+    };
   }
-  let [upper, lower] = projected();
-  if (upper >= top && lower <= bottom) return;
-  const scale = (bottom - top) / (lower - upper);
-  if (scale < 1) {
-    controls.dollyOut(Math.max(0.1, scale));
-    [upper, lower] = projected();
+  for (let pass = 0; pass < 3; pass++) {
+    const b = bounds();
+    if (b.x0 >= left && b.x1 <= right && b.y0 >= top && b.y1 <= bottom) return;
+    const fit = Math.min(
+      (right - left) / Math.max(1, b.x1 - b.x0),
+      (bottom - top) / Math.max(1, b.y1 - b.y0),
+    );
+    // Perspective makes the dolly approximate, so leave a small margin.
+    if (fit < 1) controls.dollyOut(Math.max(0.1, fit * 0.92));
+    const c = bounds();
+    controls.pan((left + right - c.x0 - c.x1) / 2, (top + bottom - c.y0 - c.y1) / 2);
   }
-  controls.pan(0, (top + bottom - upper - lower) / 2);
 }
 function fitReach(target) {
   // Project the reach inside the space left by the camera controls.
