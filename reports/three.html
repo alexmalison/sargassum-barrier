@@ -1566,16 +1566,14 @@
         }
       }
       #weather,
-      #drift,
-      #extension {
+      #drift {
         color: var(--dim);
         font-size: 11.5px;
         line-height: 1.3;
         min-height: 1lh;
         margin: 4px 3px 0;
       }
-      #drift,
-      #extension {
+      #drift {
         color: #e2b461;
         display: flex;
         flex-wrap: wrap;
@@ -1585,9 +1583,24 @@
       :is(#drift-toggle, #extension-toggle)[aria-pressed="true"] {
         background: #e2b461;
       }
+      /* Between the current and the wind, over the model. */
       #extension {
-        flex-wrap: nowrap;
+        position: absolute;
+        top: 66px;
+        left: 116px;
+        right: 116px;
+        max-width: 440px;
+        margin: 0 auto;
+        padding: 5px 10px 5px 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 10px;
+        color: #e2b461;
+        font-size: 11.5px;
+        line-height: 1.3;
         white-space: nowrap;
+        z-index: 3;
       }
       #extension[hidden],
       #extension-turn[hidden] {
@@ -1609,7 +1622,7 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        flex: 0 1 200px;
+        flex: 1;
         min-width: 0;
       }
       #extension-angle {
@@ -1719,8 +1732,7 @@
       }
       @media (max-width: 620px) {
         #weather,
-        #drift,
-        #extension {
+        #drift {
           font-size: 11px;
           margin: 3px 2px 0;
         }
@@ -1979,6 +1991,19 @@
         .rose small {
           font-size: 10.5px;
         }
+        #extension {
+          top: 52px;
+          left: 74px;
+          right: 74px;
+          padding: 4px 7px 2px 4px;
+          flex-wrap: wrap;
+          gap: 0 6px;
+          font-size: 11px;
+        }
+        #extension-turn {
+          order: 1;
+          flex: 1 0 100%;
+        }
         #app:has(.rose:not([hidden])) #end-tensions {
           right: 74px;
           gap: 3px;
@@ -2012,9 +2037,14 @@
           min-height: 700px;
         }
         #gesture,
+        .tools #layers span,
         #app:not(.clean) #clean span,
         #navigation #reset span {
           display: none;
+        }
+        .tools #layers {
+          min-height: 32px;
+          padding-block: 2px;
         }
         #navigation {
           display: flex;
@@ -2081,6 +2111,17 @@
         }
       }
       @media (max-height: 500px) and (orientation: landscape) {
+        #extension {
+          top: 58px;
+          left: 82px;
+          right: 82px;
+          padding: 3px 8px 3px 4px;
+          flex-wrap: nowrap;
+        }
+        #extension-turn {
+          order: 0;
+          flex: 1;
+        }
         .rose {
           top: 58px;
           left: 10px;
@@ -2131,15 +2172,17 @@
       #app.clean > :is(header, aside, footer),
       #app.clean
         #stage
-        > :not(#viewport, #navigation, #loading, .rose, #flow-panel),
+        > :not(#viewport, #navigation, #loading, .rose, #extension, #flow-panel),
       #app.clean #clean-slash {
         display: none !important;
       }
       #app.clean #stage {
         height: 100%;
       }
-      #app.clean .rose {
+      #app.clean :is(.rose, #extension) {
         top: calc(10px + env(safe-area-inset-top));
+      }
+      #app.clean .rose {
         margin: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
       }
       #app.clean #navigation {
@@ -2182,8 +2225,7 @@
       }
       @media (max-height: 500px) and (orientation: landscape) {
         #weather,
-        #drift,
-        #extension {
+        #drift {
           display: none;
         }
         #navigation {
@@ -2315,26 +2357,6 @@
               Conditions
             </button>
             <span id="blocked"></span>
-          </div>
-          <div id="extension" hidden>
-            <button
-              id="extension-toggle"
-              title="Add or remove the 200 m extension at the north end"
-            ></button>
-            <label
-              id="extension-turn"
-              title="Angle from the main barrier. 0° is in line, minus turns toward shore, plus turns out to sea"
-              ><input
-                id="extension-angle"
-                type="range"
-                step="1"
-                aria-label="Extension angle from the main barrier, in degrees"
-              /><output id="extension-degrees"></output
-            ></label>
-            <b
-              id="bay-share"
-              title="Share of the drifting sargassum that enters the bay. 100% is with no barriers"
-            ></b>
           </div>
         </div>
         <div class="headtools">
@@ -2587,6 +2609,26 @@
           <div class="pin" id="top-pin"><i></i><b>Post top</b></div>
           <div class="pin" id="foot-pin"><i></i><b>Shared eye</b></div>
         </div>
+        <div id="extension" class="hud" hidden>
+          <button
+            id="extension-toggle"
+            title="Add or remove the 200 m extension at the north end"
+          ></button>
+          <label
+            id="extension-turn"
+            title="Angle from the main barrier. 0° is in line, minus turns toward shore, plus turns out to sea"
+            ><input
+              id="extension-angle"
+              type="range"
+              step="1"
+              aria-label="Extension angle from the main barrier, in degrees"
+            /><output id="extension-degrees"></output
+          ></label>
+          <b
+            id="bay-share"
+            title="Share of the drifting sargassum that enters the bay. 100% is with no barriers"
+          ></b>
+        </div>
         <div class="hud tabs" aria-label="Camera views">
           <button data-view="rig" aria-pressed="true">Connections</button>
           <button data-view="surface" aria-pressed="false">Waterline</button>
@@ -2690,7 +2732,7 @@
           </div>
           <div class="nav-foot">
             <div id="gesture" aria-live="polite"></div>
-            <button id="clean" title="Show only the model, current, wind and this box (H)">
+            <button id="clean" title="Show only the model and its main controls (H)">
               <svg viewBox="0 0 24 24">
                 <path
                   d="M2 12q10-14 20 0-10 14-20 0Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0"
@@ -3053,7 +3095,8 @@
         arrows step through recorded frames.
       </p>
       <p>
-        <b>Hide controls</b> (H) leaves only the model, the current and wind, and the camera box, which
+        <b>Hide controls</b> (H) leaves the model, the current, wind and
+        extension controls, and the camera box, which
         helps on a phone. The motion keeps playing. <b>Show controls</b> brings
         everything back.
       </p>
@@ -7522,7 +7565,10 @@ function updateEndTensions() {
     return;
   }
   const tabs = document.querySelector(".tabs");
-  box.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  // Under the extension slider, or under the tabs where there is none.
+  const above = extension ? el("extension") : tabs;
+  box.style.top =
+    above.offsetTop + above.offsetHeight + (extension ? 4 : 8) + "px";
   const rose = el("current-rose");
   box.style.left =
     (rose.hidden ? tabs.offsetLeft : rose.offsetLeft + rose.offsetWidth + 6) +
@@ -8662,7 +8708,7 @@ function bindNavigation() {
     el("clean").setAttribute("aria-label", label);
     el("clean").title = on
       ? "Bring back the controls and readings (H)"
-      : "Show only the model, current, wind and this box (H)";
+      : "Show only the model and its main controls (H)";
   }
   const isClean = () => el("app").classList.contains("clean");
   el("clean").onclick = () => clean(!isClean());

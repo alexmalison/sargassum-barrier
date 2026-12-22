@@ -1026,7 +1026,10 @@ function updateEndTensions() {
     return;
   }
   const tabs = document.querySelector(".tabs");
-  box.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  // Under the extension slider, or under the tabs where there is none.
+  const above = extension ? el("extension") : tabs;
+  box.style.top =
+    above.offsetTop + above.offsetHeight + (extension ? 4 : 8) + "px";
   const rose = el("current-rose");
   box.style.left =
     (rose.hidden ? tabs.offsetLeft : rose.offsetLeft + rose.offsetWidth + 6) +
@@ -2166,7 +2169,7 @@ function bindNavigation() {
     el("clean").setAttribute("aria-label", label);
     el("clean").title = on
       ? "Bring back the controls and readings (H)"
-      : "Show only the model, current, wind and this box (H)";
+      : "Show only the model and its main controls (H)";
   }
   const isClean = () => el("app").classList.contains("clean");
   el("clean").onclick = () => clean(!isClean());

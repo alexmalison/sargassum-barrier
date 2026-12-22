@@ -352,7 +352,7 @@ async function clearPanels(page) {
       page.evaluate(() => {
       const boxes = [
         ...document.querySelectorAll(
-          ".rose, .tools, .tabs, #navigation, #water-tools, #end-tensions, aside, footer",
+          ".rose, #extension, .tools, .tabs, #navigation, #water-tools, #end-tensions, aside, footer",
         ),
       ]
         .filter((e) => e.checkVisibility())
@@ -854,6 +854,19 @@ async function clean(page) {
     const box = await page.locator(`#${name}-rose`).boundingBox();
     assert(box.y < 40 && (name === "wind" ? box.x > 300 : box.x < 20));
   }
+  // The extension slider and the share that enters the bay lie between them.
+  const [left, middle, right] = await Promise.all(
+    ["#current-rose", "#extension", "#wind-rose"].map((id) =>
+      page.locator(id).boundingBox(),
+    ),
+  );
+  assert(left.x + left.width < middle.x && middle.x + middle.width < right.x);
+  const track = await page.locator("#extension-angle").boundingBox();
+  assert(track.width > 120, "The extension slider is " + track.width + " px");
+  await page.touchscreen.tap(track.x + track.width - 12, track.y + track.height / 2);
+  await ready(page);
+  assert((await page.evaluate(() => extension.angle())) > 10);
+  assert.match(await page.innerText("#bay-share"), /% enters bay|None heads in/);
   await page.tap('#wind-rose [data-nudge="1"]');
   assert.equal(await page.evaluate(() => driftWeather.wind_mps), wind + 1);
   await page.tap("#wind-rose .face");
