@@ -2123,18 +2123,24 @@
           display: none;
         }
       }
-      /* Leave only the model and the camera box. */
+      /* Leave only the model, the current and wind, and the camera box. */
       #app.clean {
         display: block;
         min-height: 0;
       }
       #app.clean > :is(header, aside, footer),
-      #app.clean #stage > :not(#viewport, #navigation, #loading),
+      #app.clean
+        #stage
+        > :not(#viewport, #navigation, #loading, .rose, #flow-panel),
       #app.clean #clean-slash {
         display: none !important;
       }
       #app.clean #stage {
         height: 100%;
+      }
+      #app.clean .rose {
+        top: calc(10px + env(safe-area-inset-top));
+        margin: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
       }
       #app.clean #navigation {
         margin: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
@@ -2684,7 +2690,7 @@
           </div>
           <div class="nav-foot">
             <div id="gesture" aria-live="polite"></div>
-            <button id="clean" title="Show only the model and this box (H)">
+            <button id="clean" title="Show only the model, current, wind and this box (H)">
               <svg viewBox="0 0 24 24">
                 <path
                   d="M2 12q10-14 20 0-10 14-20 0Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0"
@@ -3047,7 +3053,7 @@
         arrows step through recorded frames.
       </p>
       <p>
-        <b>Hide controls</b> (H) leaves only the model and the camera box, which
+        <b>Hide controls</b> (H) leaves only the model, the current and wind, and the camera box, which
         helps on a phone. The motion keeps playing. <b>Show controls</b> brings
         everything back.
       </p>
@@ -8656,7 +8662,7 @@ function bindNavigation() {
     el("clean").setAttribute("aria-label", label);
     el("clean").title = on
       ? "Bring back the controls and readings (H)"
-      : "Show only the model and this box (H)";
+      : "Show only the model, current, wind and this box (H)";
   }
   const isClean = () => el("app").classList.contains("clean");
   el("clean").onclick = () => clean(!isClean());

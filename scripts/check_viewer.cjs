@@ -348,8 +348,8 @@ async function clearPanels(page) {
     [568, 320],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(300);
-    const clashes = await page.evaluate(() => {
+    const overlaps = () =>
+      page.evaluate(() => {
       const boxes = [
         ...document.querySelectorAll(
           ".rose, .tools, .tabs, #navigation, #water-tools, #end-tensions, aside, footer",
@@ -370,6 +370,12 @@ async function clearPanels(page) {
           .map(([b]) => a + " over " + b),
       );
     });
+    // The loads box moves with the next drawn frame.
+    let clashes = await overlaps();
+    for (let i = 0; i < 40 && clashes.length; i++) {
+      await page.waitForTimeout(250);
+      clashes = await overlaps();
+    }
     assert.deepEqual(clashes, [], width + " × " + height);
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -842,6 +848,17 @@ async function clean(page) {
   await page.evaluate(() => play(true));
   await page.tap("#clean");
   assert(await page.isHidden("header"));
+  // The current and wind stay in the top corners and still work.
+  const wind = await page.evaluate(() => driftWeather.wind_mps);
+  for (const name of ["current", "wind"]) {
+    const box = await page.locator(`#${name}-rose`).boundingBox();
+    assert(box.y < 40 && (name === "wind" ? box.x > 300 : box.x < 20));
+  }
+  await page.tap('#wind-rose [data-nudge="1"]');
+  assert.equal(await page.evaluate(() => driftWeather.wind_mps), wind + 1);
+  await page.tap("#wind-rose .face");
+  assert(await page.isVisible("#flow-panel"));
+  await page.evaluate(() => (el("flow-panel").hidden = true));
   await page.tap("#clean");
   assert(await page.isVisible("header"));
   assert(await page.evaluate(() => playing));

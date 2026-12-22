@@ -2166,7 +2166,7 @@ function bindNavigation() {
     el("clean").setAttribute("aria-label", label);
     el("clean").title = on
       ? "Bring back the controls and readings (H)"
-      : "Show only the model and this box (H)";
+      : "Show only the model, current, wind and this box (H)";
   }
   const isClean = () => el("app").classList.contains("clean");
   el("clean").onclick = () => clean(!isClean());
