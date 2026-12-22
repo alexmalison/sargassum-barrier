@@ -1,21 +1,21 @@
 path,vary,reference,metric,level_N,points,nonmonotone_steps,level_changes,max_peak_N,max_ratio,status,lower,upper,lower_peak_N,upper_peak_N,upper_height_m,upper_period_s,upper_current_mps,upper_wind_mps,upper_blocked_fraction,upper_line,upper_horizontal_N,upper_vertical_N,upper_breaking_height_m,upper_beyond_breaking,upper_ursell,upper_max_surge_12hz_m,upper_max_immersion_12hz
-height_T5,height_m,anchor,anchor_N,58839.9,9,,1,59186.15,1.0059,bracketed,4.4375,4.5,58262.33,59186.15,4.5,5.0,1.5,15.0,0.2,O3,57880.92,12361.2,4.162,True,14.38,21.307,1.0
-height_T5,height_m,axial,axial_N,156906.4,9,,0,98261.61,0.6262,not reached,4.5,,98261.61,,,,,,,,,,,,,,
-height_T8,height_m,anchor,anchor_N,58839.9,10,,1,74322.92,1.2631,bracketed,3.9375,4.0,58126.81,59039.58,4.0,8.0,1.5,15.0,0.2,O3,57650.09,12733.38,5.423,False,42.65,21.187,1.0
-height_T8,height_m,axial,axial_N,156906.4,10,,0,111522.14,0.7108,not reached,5.0,,111522.14,,,,,,,,,,,,,,
-period,period_s,anchor,anchor_N,58839.9,8,,0,35353.15,0.6008,not reached,12.0,,35353.15,,,,,,,,,,,,,,
-period,period_s,axial,axial_N,156906.4,8,,0,63094.35,0.4021,not reached,12.0,,63094.35,,,,,,,,,,,,,,
-current,current_mps,anchor,anchor_N,58839.9,11,,1,73120.44,1.2427,bracketed,2.5625,2.625,58034.42,60070.5,2.0,5.0,2.625,15.0,0.2,O3,58987.92,11352.98,4.162,False,6.39,21.455,1.0
-current,current_mps,axial,axial_N,156906.4,11,,0,108691.55,0.6927,not reached,3.0,,108691.55,,,,,,,,,,,,,,
-reverse_current,current_mps,anchor,anchor_N,58839.9,9,,1,87878.45,1.4935,bracketed,-1.625,-1.6875,58036.69,62582.14,0.0,5.0,-1.6875,0.0,0.2,I1,61583.2,11137.05,4.162,False,0.0,31.764,0.5628
-reverse_current,current_mps,axial,axial_N,156906.4,9,,0,112719.19,0.7184,not reached,-2.0,,112719.19,,,,,,,,,,,,,,
-opposing_current,current_mps,anchor,anchor_N,58839.9,10,0>-0.25,1,104901.91,1.7828,bracketed,-1.375,-1.4375,55504.76,59732.51,2.0,5.0,-1.4375,15.0,0.2,I1,58988.61,9397.71,4.162,False,6.39,29.572,1.0
-opposing_current,current_mps,axial,axial_N,156906.4,10,0>-0.25,0,127022.41,0.8095,not reached,-2.0,,127022.41,,,,,,,,,,,,,,
-wind,wind_mps,anchor,anchor_N,58839.9,6,,0,32006.77,0.544,not reached,40.0,,32006.77,,,,,,,,,,,,,,
-wind,wind_mps,axial,axial_N,156906.4,6,,0,60391.26,0.3849,not reached,40.0,,60391.26,,,,,,,,,,,,,,
-blockage,blocked_fraction,anchor,anchor_N,58839.9,5,,0,57619.2,0.9793,not reached,1.0,,57619.2,,,,,,,,,,,,,,
-blockage,blocked_fraction,axial,axial_N,156906.4,5,,0,94200.86,0.6004,not reached,1.0,,94200.86,,,,,,,,,,,,,,
-combined,scale,anchor,anchor_N,58839.9,9,,1,93209.39,1.5841,bracketed,1.4125,1.43125,57590.54,59115.54,2.8625,5.981743,2.146875,21.46875,0.2,O3,57925.55,11801.62,4.757,False,14.97,21.331,1.0
-combined,scale,axial,axial_N,156906.4,9,,0,130687.42,0.8329,not reached,1.8,,130687.42,,,,,,,,,,,,,,
-combined_blocked,scale,anchor,anchor_N,58839.9,9,,1,63321.61,1.0762,bracketed,1.15,1.175,58191.97,60731.43,2.35,5.419871,1.7625,17.625,0.6,O3,59617.68,11577.52,4.448,False,9.43,21.511,1.0
-combined_blocked,scale,axial,axial_N,156906.4,9,,0,100532.79,0.6407,not reached,1.2,,100532.79,,,,,,,,,,,,,,
+height_T5,height_m,anchor,anchor_N,58839.9,9,,1,62301.99,1.0588,bracketed,4.25,4.3125,58605.42,59537.5,4.3125,5.0,1.5,15.0,0.2,O3,58175.34,12662.7,4.162,True,13.78,20.894,1.0
+height_T5,height_m,axial,axial_N,156906.4,9,,0,99828.53,0.6362,not reached,4.5,,99828.53,,,,,,,,,,,,,,
+height_T8,height_m,anchor,anchor_N,58839.9,10,,1,78687.2,1.3373,bracketed,3.75,3.8125,58148.42,59106.85,3.8125,8.0,1.5,15.0,0.2,O3,57678.74,12914.41,5.423,False,40.65,20.761,1.0
+height_T8,height_m,axial,axial_N,156906.4,10,,0,113450.54,0.723,not reached,5.0,,113450.54,,,,,,,,,,,,,,
+period,period_s,anchor,anchor_N,58839.9,8,,0,36219.03,0.6156,not reached,12.0,,36219.03,,,,,,,,,,,,,,
+period,period_s,axial,axial_N,156906.4,8,,0,63220.56,0.4029,not reached,12.0,,63220.56,,,,,,,,,,,,,,
+current,current_mps,anchor,anchor_N,58839.9,11,,1,75764.11,1.2876,bracketed,2.5,2.5625,58207.37,60266.36,2.0,5.0,2.5625,15.0,0.2,O3,59132.8,11633.79,4.162,False,6.39,21.025,1.0
+current,current_mps,axial,axial_N,156906.4,11,,0,109752.82,0.6995,not reached,3.0,,109752.82,,,,,,,,,,,,,,
+reverse_current,current_mps,anchor,anchor_N,58839.9,9,,1,87941.73,1.4946,bracketed,-1.625,-1.6875,58064.78,62614.42,0.0,5.0,-1.6875,0.0,0.2,I1,61592.34,11267.17,4.162,False,0.0,31.324,0.571
+reverse_current,current_mps,axial,axial_N,156906.4,9,,0,112729.02,0.7184,not reached,-2.0,,112729.02,,,,,,,,,,,,,,
+opposing_current,current_mps,anchor,anchor_N,58839.9,10,0>-0.25,1,108330.5,1.8411,bracketed,-1.375,-1.4375,57828.86,62189.39,2.0,5.0,-1.4375,15.0,0.2,I1,61411.96,9802.64,4.162,False,6.39,29.298,1.0
+opposing_current,current_mps,axial,axial_N,156906.4,10,0>-0.25,0,129749.99,0.8269,not reached,-2.0,,129749.99,,,,,,,,,,,,,,
+wind,wind_mps,anchor,anchor_N,58839.9,6,,0,33274.82,0.5655,not reached,40.0,,33274.82,,,,,,,,,,,,,,
+wind,wind_mps,axial,axial_N,156906.4,6,,0,61037.56,0.389,not reached,40.0,,61037.56,,,,,,,,,,,,,,
+blockage,blocked_fraction,anchor,anchor_N,58839.9,8,,1,60538.15,1.0289,bracketed,0.95,0.975,58823.96,59682.88,2.0,5.0,1.5,15.0,0.975,O3,58589.87,11369.83,4.162,False,6.39,21.065,1.0
+blockage,blocked_fraction,axial,axial_N,156906.4,8,,0,95997.3,0.6118,not reached,1.0,,95997.3,,,,,,,,,,,,,,
+combined,scale,anchor,anchor_N,58839.9,9,,1,97995.22,1.6655,bracketed,1.39375,1.4125,58774.9,60364.54,2.825,5.942432,2.11875,21.1875,0.2,O3,59102.66,12278.15,4.738,False,14.52,20.952,1.0
+combined,scale,axial,axial_N,156906.4,9,,0,132908.69,0.8471,not reached,1.8,,132908.69,,,,,,,,,,,,,,
+combined_blocked,scale,anchor,anchor_N,58839.9,9,,1,66723.79,1.134,bracketed,1.125,1.15,58643.89,61279.22,2.3,5.361903,1.725,17.25,0.6,O3,60111.71,11904.86,4.412,False,8.96,21.093,1.0
+combined_blocked,scale,axial,axial_N,156906.4,9,,0,102430.29,0.6528,not reached,1.2,,102430.29,,,,,,,,,,,,,,

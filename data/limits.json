@@ -37,6 +37,7 @@
       {"path": "current", "reference": "anchor"},
       {"path": "reverse_current", "reference": "anchor"},
       {"path": "opposing_current", "reference": "anchor"},
+      {"path": "blockage", "reference": "anchor"},
       {"path": "combined", "reference": "anchor"},
       {"path": "combined_blocked", "reference": "anchor"}
     ],

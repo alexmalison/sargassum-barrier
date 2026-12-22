@@ -62,7 +62,7 @@ def deck(config: dict, depth: float, max_step: float) -> str:
     for name, line in [("chain", chain), ("rope", rope)]:
         rows.append(
             f"{name} {line['diameter_m']} {line['mass_kg_m']} {line['ea_N']} "
-            f"-{line['damping_ratio']} 0 1.2 1 0.1 0"
+            f"-{line['damping_ratio']} 0 {line.get('cd', 1.2)} 1 0.1 0"
         )
     rows.extend(
         [

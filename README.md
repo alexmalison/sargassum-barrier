@@ -25,9 +25,9 @@ A survey, a wave model and a time-domain mooring experiment for Bahía de la Med
 
 ### What the simulations found
 
-Among ten weather paths, six reach an assumed **58.84 kN** anchor load below the estimated wave-breaking height. A seventh crosses above the estimate and is flagged. None reaches the 156.91 kN catalogue breaking strength of the two longitudinal ropes together. The [load search](docs/limits.md) includes 79 weather settings, 28 extra numerical checks and 100 comparisons at other loads. None of the component capacities is field verified.
+Among ten weather paths, seven reach an assumed **58.84 kN** anchor load below the estimated wave-breaking height. An eighth crosses above the estimate and is flagged. None reaches the 156.91 kN catalogue breaking strength of the two longitudinal ropes together. The [load search](docs/limits.md) includes 82 weather settings, 32 extra numerical checks and 100 comparisons at other loads. None of the component capacities is field verified.
 
-In the [vertical-motion study](docs/freeboard.md), the first loss of freeboard under 2 m, 5 s waves falls between 1.34375 and 1.375 m/s of shoreward current with the written 25 m rope. With the sketch's 30 m rope it moves to 1.5–1.53125 m/s. Each leg also has 10 m of chain. Assumed flotation can change which cases submerge. In the [directional simulations](data/derived/longrun/README.md) all three Sea C runs reach the anchor comparison in 30 minutes. The closest Sea B run peaks 1.31 kN below it. These synthetic runs provide no failure probability.
+In the [vertical-motion study](docs/freeboard.md), the first loss of freeboard under 2 m, 5 s waves falls between 1.28125 and 1.3125 m/s of shoreward current with the written 25 m rope. With the sketch's 30 m rope it moves to 1.4375–1.46875 m/s. Each leg also has 10 m of chain. Assumed flotation can change which cases submerge. In the [directional simulations](data/derived/longrun/README.md) all three Sea C runs and one Sea B run reach the anchor comparison in 30 minutes. These synthetic runs provide no failure probability.
 
 ### Interactive model
 

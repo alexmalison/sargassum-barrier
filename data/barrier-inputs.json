@@ -35,6 +35,22 @@
     "bridle": "The upper bridle joins the post top to the top of its mooring buoy. The lower bridle joins the post foot to the bottom of that buoy.",
     "interpretation": "The diagram shows the long mooring rope leaving the bottom of the buoy. The separation of the two attachments and both branch lengths remain estimates."
   },
+  "owner_update_2026_12_21": {
+    "net_floats": {
+      "large_L": 15,
+      "small_L": 7,
+      "per_post_L": 22,
+      "arrangement": "Smaller float above the larger one on each post."
+    },
+    "moorings": {
+      "basis": "The owner chose the 2022 permit filing for rope, anchor and chain, with rope length as needed for simulation.",
+      "rope": "1 inch high tenacity polyester. The filing lists 20 m.",
+      "chain": "12 mm x 10 m hot dip galvanized",
+      "anchor": "20 mm x 200 mm 316 stainless wedge anchor bonded with Hilti HIT-RE 500 V3",
+      "source": "semarnat-2022-barrier-protocol, page 13"
+    },
+    "bridle": "Both 2 m bridles and the mooring rope share the single eye at the bottom of the mooring buoy. Replaces the two-eye wording in owner_clarification."
+  },
   "user_entered_case": {
     "id": 1,
     "name": "Case 1",

@@ -333,13 +333,13 @@ function createAssembly(scene, run, model) {
         );
       } else {
         if (moorings.visible)
-          sleeve(share?.rope, nodes[j - 1], nodes[j], spec.rope.diameter_m / 2);
+          sleeve(share?.rope, nodes[j - 1], nodes[j], (spec.rope.nominal_diameter_m ?? spec.rope.diameter_m) / 2);
         segment(
           moorings,
           tint("rope", loose || (highlighted ? 0xffefce : 0xaf9567)),
           nodes[j - 1],
           nodes[j],
-          spec.rope.diameter_m / 2,
+          (spec.rope.nominal_diameter_m ?? spec.rope.diameter_m) / 2,
         );
       }
     }

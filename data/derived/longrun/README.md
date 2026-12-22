@@ -4,26 +4,26 @@
 
 The [four SWAN spectra](../irregular/README.md) each drive three 30-minute calculations with the same phase and frequency seeds as the short runs. Every case uses the illustrative 100 m section, 25 m of rope and 10 m of chain per leg, 1.5 m/s shoreward current, 15 m/s wind and 20% blockage. The posts follow the local surface. The [freeboard calculation](../../../docs/freeboard.md) changes that assumption in separate regular-wave runs.
 
-All twelve records have a higher maximum rope tension after extending the observation from 3 to 30 minutes. **Sea C, seed 43** increases by 71.9% and changes controlling leg from O2 to O3. The [film](../../../reports/barrier.html) follows Sea D, seed 17, around its first-three-minute peak. That sample reaches 34.460 kN at 24 Hz, or 34.490 kN at 240 Hz. The same realization later reaches 39.38 kN at 28 min 58.28 s. Extending a short realization can matter much more than recording more frequently.
+All twelve records have a higher maximum rope tension after extending the observation from 3 to 30 minutes. **Sea C, seed 43** increases by 73.4% and changes controlling leg from O2 to O3. The [film](../../../reports/barrier.html) follows Sea D, seed 17, around its first-three-minute peak. That sample reaches 36.293 kN at 24 Hz, or 36.341 kN at 240 Hz. The same realization later reaches 41.39 kN at 26 min 21.41 s. Extending a short realization can matter much more than recording more frequently.
 
 | Three.js clip | Rope, first 3 min | Rope, full 30 min | Peak rope leg | Anchor, full 30 min | Combined axial, full 30 min |
 | --- | ---: | ---: | --- | ---: | ---: |
-| [A 17](../../../reports/three.html?case=a-17) | 22.45 | 25.79 | O2 | 25.74 | 51.90 |
-| [A 29](../../../reports/three.html?case=a-29) | 24.73 | 24.77 | O2 | 24.72 | 52.00 |
-| [A 43](../../../reports/three.html?case=a-43) | 22.93 | 26.05 | O3 | 26.03 | 52.88 |
-| [B 17](../../../reports/three.html?case=b-17) | 42.99 | 52.48 | O2 | 52.43 | 86.04 |
-| [B 29](../../../reports/three.html?case=b-29) | 37.53 | 49.25 | O4 | 49.20 | 93.15 |
-| [B 43](../../../reports/three.html?case=b-43) | 46.90 | 57.59 | O3 | 57.53 | 89.77 |
-| [C 17](../../../reports/three.html?case=c-17) | 69.29 | 70.60 | O4 | 70.55 | 115.44 |
-| [C 29](../../../reports/three.html?case=c-29) | 62.75 | 77.52 | O4 | 77.46 | 118.91 |
-| [C 43](../../../reports/three.html?case=c-43) | 48.92 | 84.08 | O3 | 84.02 | 118.61 |
-| [D 17](../../../reports/three.html?case=d-17) | 34.49 | 39.38 | O2 | 39.33 | 94.22 |
-| [D 29](../../../reports/three.html?case=d-29) | 31.55 | 36.83 | O3 | 36.78 | 90.90 |
-| [D 43](../../../reports/three.html?case=d-43) | 35.37 | 40.99 | O4 | 40.94 | 100.00 |
+| [A 17](../../../reports/three.html?case=a-17) | 23.15 | 26.73 | O2 | 26.68 | 52.93 |
+| [A 29](../../../reports/three.html?case=a-29) | 25.62 | 25.65 | O2 | 25.60 | 52.58 |
+| [A 43](../../../reports/three.html?case=a-43) | 23.75 | 27.09 | O3 | 27.08 | 53.49 |
+| [B 17](../../../reports/three.html?case=b-17) | 44.97 | 55.39 | O2 | 55.33 | 87.61 |
+| [B 29](../../../reports/three.html?case=b-29) | 38.92 | 51.82 | O4 | 51.76 | 94.83 |
+| [B 43](../../../reports/three.html?case=b-43) | 49.43 | 60.71 | O3 | 60.65 | 91.64 |
+| [C 17](../../../reports/three.html?case=c-17) | 72.99 | 74.62 | O4 | 74.56 | 117.31 |
+| [C 29](../../../reports/three.html?case=c-29) | 65.92 | 81.89 | O4 | 81.82 | 120.89 |
+| [C 43](../../../reports/three.html?case=c-43) | 51.32 | 89.00 | O3 | 88.94 | 122.87 |
+| [D 17](../../../reports/three.html?case=d-17) | 36.34 | 41.39 | O3 | 41.34 | 96.96 |
+| [D 29](../../../reports/three.html?case=d-29) | 33.25 | 38.72 | O3 | 38.67 | 89.14 |
+| [D 43](../../../reports/three.html?case=d-43) | 37.12 | 43.22 | O2 | 43.16 | 99.44 |
 
-All loads in the table are independent maxima in kN at 240 Hz. The anchor resultant uses both components at the same instant on the same anchor. For C 43 the rope and anchor peaks occur at the same 240 Hz sample, 1,489.7583 s into the record.
+All loads in the table are independent maxima in kN at 240 Hz. The anchor resultant uses both components at the same instant on the same anchor. For C 43 the rope peak occurs 1,489.6208 s and the anchor peak 1,489.6250 s into the record.
 
-All three C realizations exceed the [hypothetical 58.84 kN anchor comparison](../../../docs/limits.md). B 43 peaks 1.31 kN below it, about 2.2% short. It crossed by 0.18 kN under the earlier two-eye rigging. These model inputs and the assumed anchor reference are too uncertain to infer damage from that difference. Three seeds per spectrum cannot establish failure probabilities, design loads or return periods. The spectra and waves are synthetic. The linear wave field has no local breaking or slamming model.
+All three C realizations and B 43 exceed the [hypothetical 58.84 kN anchor comparison](../../../docs/limits.md). B 43 passes it by 1.81 kN. These model inputs and the assumed anchor reference are too uncertain to infer damage from that difference. Three seeds per spectrum cannot establish failure probabilities, design loads or return periods. The spectra and waves are synthetic. The linear wave field has no local breaking or slamming model.
 
 ## What the files contain
 

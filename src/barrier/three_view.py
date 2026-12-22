@@ -25,6 +25,7 @@ PATH_NAMES = {
     "current": "Shoreward current",
     "reverse_current": "Seaward current alone",
     "opposing_current": "Opposing current",
+    "blockage": "Clogged net",
     "combined": "Combined · 20% blocked",
     "combined_blocked": "Combined · 60% blocked",
     "no_waves": "No waves",

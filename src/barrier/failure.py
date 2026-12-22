@@ -26,7 +26,7 @@ LEAD_S = 4
 TAIL_S = 5
 HOLD_S = 45
 LIMIT_S = 60
-UNITS = {"height_m": " m", "current_mps": " m/s", "scale": "×"}
+UNITS = {"height_m": " m", "current_mps": " m/s", "scale": "×", "blocked_fraction": "% blocked"}
 
 
 def law(armed_s: float = ARMED_S) -> dict:
@@ -75,6 +75,8 @@ def run_regular(slug: str) -> dict:
     cfg = case_config("case1")
     cfg.update(pair.above["inputs"])
     setting = pair.above["setting"]
+    if pair.vary == "blocked_fraction":
+        setting *= 100
     cfg.update(case=slug, title=f"{PATH_NAMES[pair.path]} · {setting:.8g}{UNITS[pair.vary]}")
     hz = FPS * int(limits.NUMERICS["substeps"])
     loads = ForceHistory(LIMIT_S, hz)

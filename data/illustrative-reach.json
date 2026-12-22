@@ -5,7 +5,7 @@
   "rope_m": 25,
   "chain_m": 10,
   "chain": {"diameter_m": 0.022, "mass_kg_m": 3.0, "ea_N": 20000000, "damping_ratio": 0.8, "elements": 5},
-  "rope": {"diameter_m": 0.022, "mass_kg_m": 0.42, "ea_N": 900000, "damping_ratio": 0.8, "elements": 10},
+  "rope": {"nominal_diameter_m": 0.0254, "diameter_m": 0.0213, "cd": 1.43, "mass_kg_m": 0.49, "ea_N": 1200000, "damping_ratio": 0.8, "elements": 10},
   "junction_mass_kg": 2.0,
   "bridle": {
     "length_m": 2.0,
