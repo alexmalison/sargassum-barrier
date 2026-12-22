@@ -185,6 +185,10 @@ function ocean() {
     forceSinglePass: true,
     transparent: true,
     depthWrite: true,
+    // Mark the pixels where the net must be drawn again over the water.
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilZPass: T.ReplaceStencilOp,
     toneMapped: false,
     vertexShader: `
       varying vec3 world;

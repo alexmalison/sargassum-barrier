@@ -1659,7 +1659,7 @@
         }
         #water-tools {
           right: 8px;
-          bottom: 84px;
+          bottom: 100px;
         }
       }
       @media (max-width: 390px) {
@@ -1669,6 +1669,39 @@
         #navigation .zoom button {
           min-width: 32px;
         }
+      }
+      .nav-foot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .nav-foot #gesture {
+        flex: 1;
+        padding: 0 5px;
+      }
+      #navigation #clean {
+        flex: none;
+        border-color: #68e4ce70;
+        color: var(--sea);
+        white-space: nowrap;
+      }
+      /* Leave only the model and the camera box. */
+      #app.clean {
+        display: block;
+        min-height: 0;
+      }
+      #app.clean > :is(header, aside, footer),
+      #app.clean #stage > :not(#viewport, #navigation, #loading),
+      #app.clean #clean-slash {
+        display: none !important;
+      }
+      #app.clean #stage {
+        height: 100%;
+      }
+      #app.clean #navigation {
+        margin: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
       }
       @media (max-width: 361px) {
         #navigation #reset span {
@@ -1714,6 +1747,20 @@
         }
         #gesture {
           display: none;
+        }
+        #navigation {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .nav-foot {
+          margin: 0;
+        }
+        #clean span {
+          display: none;
+        }
+        #app.clean #clean span {
+          display: inline;
         }
         #water-tools {
           bottom: 6px;
@@ -1986,7 +2033,18 @@
               <span>Recenter</span>
             </button>
           </div>
-          <div id="gesture" aria-live="polite"></div>
+          <div class="nav-foot">
+            <div id="gesture" aria-live="polite"></div>
+            <button id="clean" title="Show only the model and this box (H)">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M2 12q10-14 20 0-10 14-20 0Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0"
+                />
+                <path id="clean-slash" d="M4 21 20 3" />
+              </svg>
+              <span>Hide controls</span>
+            </button>
+          </div>
         </div>
         <div id="water-tools" class="hud">
           <button
@@ -2336,6 +2394,16 @@
         arrows step through recorded frames.
       </p>
       <p>
+        <b>Hide controls</b> (H) leaves only the model and the camera box, which
+        helps on a phone. The motion keeps playing. <b>Show controls</b> brings
+        everything back.
+      </p>
+      <p>
+        The white mesh has 18 mm openings. From a distance its strands are drawn
+        thicker than they are so the net stays visible, which makes it look more
+        solid than the real one.
+      </p>
+      <p>
         The six moorings are illustrative. Each bridle is assumed to be 2 m
         long. Both run to one eye 0.40 m below the buoy centre, where the
         anchor rope also attaches. The owner specified this attachment. The
@@ -2425,6 +2493,55 @@
     <script>
       /* global THREE, waterlineGLB */
 
+// The 18 mm weave. Strand coverage is integrated over each pixel to avoid moiré.
+// Close up the strands keep their true width. Farther away they never draw thinner
+// than about a pixel, so the net stays visible. That overstates how solid it looks.
+//
+// The sea is opaque and mixes in a copy of what lies behind it. It would paint over
+// the net wherever water is the background, so the net draws twice: once before the
+// sea, then again (overSea) only on pixels the sea has covered. The depth test keeps
+// the second pass off anything beneath the surface.
+function netMaterial(skinned, overSea) {
+  return new THREE.ShaderMaterial({
+    ...(overSea && {
+      stencilWrite: true,
+      stencilWriteMask: 0,
+      stencilRef: 1,
+      stencilFunc: THREE.EqualStencilFunc,
+    }),
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
+    vertexShader: `
+      #include <common>
+      #include <skinning_pars_vertex>
+      varying vec2 phase;
+      void main(){
+        vec2 tex=vec2(uv.x,${skinned ? "(1.-uv.y)" : "uv.y"}*.65)/.018;
+        phase=vec2(tex.x+tex.y,tex.x-tex.y);
+        #include <skinbase_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 phase;
+      vec2 integral(vec2 u,vec2 strand){return floor(u)*strand+min(fract(u),strand);}
+      void main(){
+        vec2 w=max(fwidth(phase),vec2(.0001));
+        vec2 strand=clamp(1.3*w,vec2(.123),vec2(.5));
+        vec2 u=fract(phase);
+        vec2 c=(integral(u+.5*w,strand)-integral(u-.5*w,strand))/w;
+        c=mix(c,strand,smoothstep(vec2(.62),vec2(1.15),w));
+        float coverage=1.-(1.-c.x)*(1.-c.y);
+        gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 // One shared rest rig. The scenarios supply poses, never replacement hardware.
 async function loadBlenderModel() {
   const bytes = Uint8Array.from(atob(waterlineGLB.data), (c) =>
@@ -2452,40 +2569,13 @@ async function loadBlenderModel() {
     obj.name = obj.userData.part;
   }
   // Blender's procedural weave uses UV metres. glTF flips V on export.
-  // Integrate strand coverage over the pixel to avoid moiré at reach scale.
-  net.material = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    transparent: true,
-    depthWrite: false,
-    forceSinglePass: true,
-    vertexShader: `
-      #include <common>
-      #include <skinning_pars_vertex>
-      varying vec2 phase;
-      void main(){
-        vec2 tex=vec2(uv.x,(1.-uv.y)*.65)/.018;
-        phase=vec2(tex.x+tex.y,tex.x-tex.y);
-        #include <skinbase_vertex>
-        #include <begin_vertex>
-        #include <skinning_vertex>
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
-      }`,
-    fragmentShader: `
-      varying vec2 phase;
-      const float strand=.123;
-      vec2 integral(vec2 u){return floor(u)*strand+min(fract(u),vec2(strand));}
-      void main(){
-        vec2 w=max(fwidth(phase),vec2(.0001));
-        vec2 u=fract(phase);
-        vec2 c=(integral(u+.5*w)-integral(u-.5*w))/w;
-        c=mix(c,vec2(strand),smoothstep(vec2(.62),vec2(1.15),w));
-        float coverage=1.-(1.-c.x)*(1.-c.y);
-        gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
+  net.material = netMaterial(true, false);
   net.renderOrder = -1;
+  const front = net.clone();
+  front.material = netMaterial(true, true);
+  front.renderOrder = 3;
+  rig.add(front);
+  parts.push(front);
   return { rig, parts, bones, buoy, drift };
 }
 
@@ -3583,7 +3673,7 @@ function createSite(scene, site, ripples) {
   };
 }
 ;
-      /* global THREE */
+      /* global THREE, netMaterial */
 "use strict";
 // Contiguous 750 m Okean-Net barrier outside the Blender-skinned 100 m section:
 // matching 18 mm mesh weave, 1 m vertical posts, double post floats and both continuous
@@ -3623,37 +3713,11 @@ function createRoute(scene, run) {
   strip.setAttribute("position", new T.BufferAttribute(ribbon, 3));
   strip.setAttribute("uv", new T.BufferAttribute(uv, 2));
   strip.setIndex(faces);
-  const screen = new T.Mesh(
-    strip,
-    new T.ShaderMaterial({
-      side: T.DoubleSide,
-      transparent: true,
-      depthWrite: false,
-      forceSinglePass: true,
-      vertexShader: `
-        varying vec2 phase;
-        void main(){
-          vec2 tex=vec2(uv.x,uv.y*.65)/.018;
-          phase=vec2(tex.x+tex.y,tex.x-tex.y);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        }`,
-      fragmentShader: `
-        varying vec2 phase;
-        const float strand=.123;
-        vec2 integral(vec2 u){return floor(u)*strand+min(fract(u),vec2(strand));}
-        void main(){
-          vec2 w=max(fwidth(phase),vec2(.0001));
-          vec2 u=fract(phase);
-          vec2 c=(integral(u+.5*w)-integral(u-.5*w))/w;
-          c=mix(c,vec2(strand),smoothstep(vec2(.62),vec2(1.15),w));
-          float coverage=1.-(1.-c.x)*(1.-c.y);
-          gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-    }),
-  );
+  const screen = new T.Mesh(strip, netMaterial(false, false));
   screen.renderOrder = -1;
+  // Repeated over the sea, like the net in the detailed section.
+  const screenFront = new T.Mesh(strip, netMaterial(false, true));
+  screenFront.renderOrder = 3;
 
   // Centrelines for BOTH continuous 16-ton longitudinal lines (top +0.49 m, bottom -0.96 m).
   const topEdge = new T.BufferGeometry();
@@ -3744,6 +3808,7 @@ function createRoute(scene, run) {
   }
   for (const part of [
     screen,
+    screenFront,
     topLine,
     botLine,
     topCables,
@@ -3870,7 +3935,7 @@ function createRoute(scene, run) {
       lines.visible = !solo && !(hidden.has("rope") && hidden.has("chain"));
       bridles.visible = !solo && !(hidden.has("upper") && hidden.has("lower"));
     }
-    screen.visible = !hidden.has("net");
+    screen.visible = screenFront.visible = !hidden.has("net");
     topLine.visible =
       botLine.visible =
       topCables.visible =
@@ -4080,6 +4145,10 @@ function ocean() {
     forceSinglePass: true,
     transparent: true,
     depthWrite: true,
+    // Mark the pixels where the net must be drawn again over the water.
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilZPass: T.ReplaceStencilOp,
     toneMapped: false,
     vertexShader: `
       varying vec3 world;
@@ -4844,6 +4913,14 @@ function anchorNames() {
 function clearFrame() {
   const tabs = document.querySelector(".tabs");
   const tools = document.querySelector(".tools");
+  // The hidden panels leave everything above the camera box free.
+  if (el("app").classList.contains("clean"))
+    return {
+      top: 27,
+      bottom: el("navigation").offsetTop - 19,
+      left: 27,
+      right: canvas.clientWidth - 27,
+    };
   const top = tabs.offsetTop + tabs.offsetHeight + 19;
   const bottom =
     Math.min(el("navigation").offsetTop, el("water-tools").offsetTop) - 19;
@@ -4941,6 +5018,7 @@ function look() {
     canvas,
     antialias: true,
     alpha: false,
+    stencil: true,
     powerPreference: "high-performance",
   });
   renderer.setPixelRatio(Math.min(1.65, window.devicePixelRatio || 1));
@@ -5377,19 +5455,12 @@ function updateEndTensions() {
   const tabs = document.querySelector(".tabs");
   box.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
   box.style.left = tabs.offsetLeft + "px";
+  // Rebuild the buttons only when the lines change. iOS Safari drops a tap when
+  // new clickable elements appear during it, which happened on every played frame.
   const key =
     run.case +
     "|" +
-    chosen +
-    "|" +
-    groups
-      .map(
-        (g) =>
-          g.lines.map((l) => l.id + ":" + kN(l.tension_N)).join(",") +
-          ":" +
-          kN(g.axialN),
-      )
-      .join(";");
+    groups.map((g) => g.lines.map((l) => l.id).join(",")).join(";");
   if (key !== endHudKey) {
     endHudKey = key;
     box.replaceChildren();
@@ -5400,14 +5471,12 @@ function updateEndTensions() {
       title.className = "end-title";
       title.textContent = g.label;
       row.append(title);
-      for (const l of g.lines) {
+      for (const { id } of g.lines) {
         const btn = document.createElement("button");
-        btn.textContent = l.id + " " + kN(l.tension_N) + " kN";
-        btn.setAttribute("aria-pressed", String(l.id === chosen));
-        btn.title = "Inspect " + g.label.toLowerCase() + " line " + l.id;
+        btn.title = "Inspect " + g.label.toLowerCase() + " line " + id;
         btn.onclick = () => {
           if (busy) return;
-          chosen = l.id;
+          chosen = id;
           el("station").value = chosen;
           loadSeries();
           anchor = null;
@@ -5418,11 +5487,19 @@ function updateEndTensions() {
       }
       const net = document.createElement("span");
       net.className = "end-net";
-      net.textContent = "Top+Bot " + kN(g.axialN) + " kN";
       row.append(net);
       box.append(row);
     }
   }
+  groups.forEach((g, i) => {
+    const row = box.children[i];
+    g.lines.forEach((l, k) => {
+      const btn = row.children[k + 1];
+      btn.textContent = l.id + " " + kN(l.tension_N) + " kN";
+      btn.setAttribute("aria-pressed", String(l.id === chosen));
+    });
+    row.lastChild.textContent = "Top+Bot " + kN(g.axialN) + " kN";
+  });
   const tags = [northTag, southTag];
   groups.forEach((g, idx) => {
     const tag = tags[idx];
@@ -6063,6 +6140,18 @@ function bindNavigation() {
   el("zoom-in").onclick = () => zoom(true);
   el("zoom-out").onclick = () => zoom(false);
   el("reset").onclick = reset;
+  function clean(on) {
+    if (on) layerPanel(false);
+    el("app").classList.toggle("clean", on);
+    const label = on ? "Show controls" : "Hide controls";
+    el("clean").querySelector("span").textContent = label;
+    el("clean").setAttribute("aria-label", label);
+    el("clean").title = on
+      ? "Bring back the controls and readings (H)"
+      : "Show only the model and this box (H)";
+  }
+  const isClean = () => el("app").classList.contains("clean");
+  el("clean").onclick = () => clean(!isClean());
   canvas.addEventListener("dblclick", (e) => {
     if (busy) return;
     controls.pan(
@@ -6097,6 +6186,8 @@ function bindNavigation() {
       controls.pan(x * step, y * step);
     } else if (code === "KeyP") drag("pan");
     else if (code === "KeyO") drag("orbit");
+    else if (code === "KeyH") clean(!isClean());
+    else if (code === "Escape" && isClean()) clean(false);
     else if (code === "Home" || code === "KeyR") reset();
     else if (["Equal", "NumpadAdd"].includes(code)) zoom(true);
     else if (["Minus", "NumpadSubtract"].includes(code)) zoom(false);

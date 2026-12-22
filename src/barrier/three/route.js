@@ -1,4 +1,4 @@
-/* global THREE */
+/* global THREE, netMaterial */
 "use strict";
 // Contiguous 750 m Okean-Net barrier outside the Blender-skinned 100 m section:
 // matching 18 mm mesh weave, 1 m vertical posts, double post floats and both continuous
@@ -38,37 +38,11 @@ function createRoute(scene, run) {
   strip.setAttribute("position", new T.BufferAttribute(ribbon, 3));
   strip.setAttribute("uv", new T.BufferAttribute(uv, 2));
   strip.setIndex(faces);
-  const screen = new T.Mesh(
-    strip,
-    new T.ShaderMaterial({
-      side: T.DoubleSide,
-      transparent: true,
-      depthWrite: false,
-      forceSinglePass: true,
-      vertexShader: `
-        varying vec2 phase;
-        void main(){
-          vec2 tex=vec2(uv.x,uv.y*.65)/.018;
-          phase=vec2(tex.x+tex.y,tex.x-tex.y);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        }`,
-      fragmentShader: `
-        varying vec2 phase;
-        const float strand=.123;
-        vec2 integral(vec2 u){return floor(u)*strand+min(fract(u),vec2(strand));}
-        void main(){
-          vec2 w=max(fwidth(phase),vec2(.0001));
-          vec2 u=fract(phase);
-          vec2 c=(integral(u+.5*w)-integral(u-.5*w))/w;
-          c=mix(c,vec2(strand),smoothstep(vec2(.62),vec2(1.15),w));
-          float coverage=1.-(1.-c.x)*(1.-c.y);
-          gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-    }),
-  );
+  const screen = new T.Mesh(strip, netMaterial(false, false));
   screen.renderOrder = -1;
+  // Repeated over the sea, like the net in the detailed section.
+  const screenFront = new T.Mesh(strip, netMaterial(false, true));
+  screenFront.renderOrder = 3;
 
   // Centrelines for BOTH continuous 16-ton longitudinal lines (top +0.49 m, bottom -0.96 m).
   const topEdge = new T.BufferGeometry();
@@ -159,6 +133,7 @@ function createRoute(scene, run) {
   }
   for (const part of [
     screen,
+    screenFront,
     topLine,
     botLine,
     topCables,
@@ -285,7 +260,7 @@ function createRoute(scene, run) {
       lines.visible = !solo && !(hidden.has("rope") && hidden.has("chain"));
       bridles.visible = !solo && !(hidden.has("upper") && hidden.has("lower"));
     }
-    screen.visible = !hidden.has("net");
+    screen.visible = screenFront.visible = !hidden.has("net");
     topLine.visible =
       botLine.visible =
       topCables.visible =

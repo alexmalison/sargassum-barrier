@@ -1659,7 +1659,7 @@
         }
         #water-tools {
           right: 8px;
-          bottom: 84px;
+          bottom: 100px;
         }
       }
       @media (max-width: 390px) {
@@ -1669,6 +1669,39 @@
         #navigation .zoom button {
           min-width: 32px;
         }
+      }
+      .nav-foot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .nav-foot #gesture {
+        flex: 1;
+        padding: 0 5px;
+      }
+      #navigation #clean {
+        flex: none;
+        border-color: #68e4ce70;
+        color: var(--sea);
+        white-space: nowrap;
+      }
+      /* Leave only the model and the camera box. */
+      #app.clean {
+        display: block;
+        min-height: 0;
+      }
+      #app.clean > :is(header, aside, footer),
+      #app.clean #stage > :not(#viewport, #navigation, #loading),
+      #app.clean #clean-slash {
+        display: none !important;
+      }
+      #app.clean #stage {
+        height: 100%;
+      }
+      #app.clean #navigation {
+        margin: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
       }
       @media (max-width: 361px) {
         #navigation #reset span {
@@ -1714,6 +1747,20 @@
         }
         #gesture {
           display: none;
+        }
+        #navigation {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+        .nav-foot {
+          margin: 0;
+        }
+        #clean span {
+          display: none;
+        }
+        #app.clean #clean span {
+          display: inline;
         }
         #water-tools {
           bottom: 6px;
@@ -1986,7 +2033,18 @@
               <span>Recenter</span>
             </button>
           </div>
-          <div id="gesture" aria-live="polite"></div>
+          <div class="nav-foot">
+            <div id="gesture" aria-live="polite"></div>
+            <button id="clean" title="Show only the model and this box (H)">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M2 12q10-14 20 0-10 14-20 0Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0"
+                />
+                <path id="clean-slash" d="M4 21 20 3" />
+              </svg>
+              <span>Hide controls</span>
+            </button>
+          </div>
         </div>
         <div id="water-tools" class="hud">
           <button
@@ -2334,6 +2392,16 @@
         Use P for Pan, O for Orbit, W A S D or Shift + arrow keys to move, + and
         − to zoom, and Home to recenter. Space plays or pauses. Left and right
         arrows step through recorded frames.
+      </p>
+      <p>
+        <b>Hide controls</b> (H) leaves only the model and the camera box, which
+        helps on a phone. The motion keeps playing. <b>Show controls</b> brings
+        everything back.
+      </p>
+      <p>
+        The white mesh has 18 mm openings. From a distance its strands are drawn
+        thicker than they are so the net stays visible, which makes it look more
+        solid than the real one.
       </p>
       <p>
         The six moorings are illustrative. Each bridle is assumed to be 2 m

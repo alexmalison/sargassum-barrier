@@ -468,6 +468,14 @@ function anchorNames() {
 function clearFrame() {
   const tabs = document.querySelector(".tabs");
   const tools = document.querySelector(".tools");
+  // The hidden panels leave everything above the camera box free.
+  if (el("app").classList.contains("clean"))
+    return {
+      top: 27,
+      bottom: el("navigation").offsetTop - 19,
+      left: 27,
+      right: canvas.clientWidth - 27,
+    };
   const top = tabs.offsetTop + tabs.offsetHeight + 19;
   const bottom =
     Math.min(el("navigation").offsetTop, el("water-tools").offsetTop) - 19;
@@ -565,6 +573,7 @@ function look() {
     canvas,
     antialias: true,
     alpha: false,
+    stencil: true,
     powerPreference: "high-performance",
   });
   renderer.setPixelRatio(Math.min(1.65, window.devicePixelRatio || 1));
@@ -1001,19 +1010,12 @@ function updateEndTensions() {
   const tabs = document.querySelector(".tabs");
   box.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
   box.style.left = tabs.offsetLeft + "px";
+  // Rebuild the buttons only when the lines change. iOS Safari drops a tap when
+  // new clickable elements appear during it, which happened on every played frame.
   const key =
     run.case +
     "|" +
-    chosen +
-    "|" +
-    groups
-      .map(
-        (g) =>
-          g.lines.map((l) => l.id + ":" + kN(l.tension_N)).join(",") +
-          ":" +
-          kN(g.axialN),
-      )
-      .join(";");
+    groups.map((g) => g.lines.map((l) => l.id).join(",")).join(";");
   if (key !== endHudKey) {
     endHudKey = key;
     box.replaceChildren();
@@ -1024,14 +1026,12 @@ function updateEndTensions() {
       title.className = "end-title";
       title.textContent = g.label;
       row.append(title);
-      for (const l of g.lines) {
+      for (const { id } of g.lines) {
         const btn = document.createElement("button");
-        btn.textContent = l.id + " " + kN(l.tension_N) + " kN";
-        btn.setAttribute("aria-pressed", String(l.id === chosen));
-        btn.title = "Inspect " + g.label.toLowerCase() + " line " + l.id;
+        btn.title = "Inspect " + g.label.toLowerCase() + " line " + id;
         btn.onclick = () => {
           if (busy) return;
-          chosen = l.id;
+          chosen = id;
           el("station").value = chosen;
           loadSeries();
           anchor = null;
@@ -1042,11 +1042,19 @@ function updateEndTensions() {
       }
       const net = document.createElement("span");
       net.className = "end-net";
-      net.textContent = "Top+Bot " + kN(g.axialN) + " kN";
       row.append(net);
       box.append(row);
     }
   }
+  groups.forEach((g, i) => {
+    const row = box.children[i];
+    g.lines.forEach((l, k) => {
+      const btn = row.children[k + 1];
+      btn.textContent = l.id + " " + kN(l.tension_N) + " kN";
+      btn.setAttribute("aria-pressed", String(l.id === chosen));
+    });
+    row.lastChild.textContent = "Top+Bot " + kN(g.axialN) + " kN";
+  });
   const tags = [northTag, southTag];
   groups.forEach((g, idx) => {
     const tag = tags[idx];
@@ -1687,6 +1695,18 @@ function bindNavigation() {
   el("zoom-in").onclick = () => zoom(true);
   el("zoom-out").onclick = () => zoom(false);
   el("reset").onclick = reset;
+  function clean(on) {
+    if (on) layerPanel(false);
+    el("app").classList.toggle("clean", on);
+    const label = on ? "Show controls" : "Hide controls";
+    el("clean").querySelector("span").textContent = label;
+    el("clean").setAttribute("aria-label", label);
+    el("clean").title = on
+      ? "Bring back the controls and readings (H)"
+      : "Show only the model and this box (H)";
+  }
+  const isClean = () => el("app").classList.contains("clean");
+  el("clean").onclick = () => clean(!isClean());
   canvas.addEventListener("dblclick", (e) => {
     if (busy) return;
     controls.pan(
@@ -1721,6 +1741,8 @@ function bindNavigation() {
       controls.pan(x * step, y * step);
     } else if (code === "KeyP") drag("pan");
     else if (code === "KeyO") drag("orbit");
+    else if (code === "KeyH") clean(!isClean());
+    else if (code === "Escape" && isClean()) clean(false);
     else if (code === "Home" || code === "KeyR") reset();
     else if (["Equal", "NumpadAdd"].includes(code)) zoom(true);
     else if (["Minus", "NumpadSubtract"].includes(code)) zoom(false);

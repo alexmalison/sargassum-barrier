@@ -130,6 +130,49 @@ async function bay(page) {
   console.log("Verified the bay view, depth reading and levelled bed.");
 }
 
+// The net must show against the water, in the detailed section and the rest of the route.
+async function net(page) {
+  await open(page, url.replace("case=case1", "case=route-case1"));
+  const gains = await page.evaluate(() => {
+    const gl = renderer.getContext();
+    const start = run.route.section_first_node;
+    const boom = frame.route.boom;
+    const out = [];
+    for (const n of [start + 40, start - 12]) {
+      const at = point(boom[n].map((v, i) => (v + boom[n + 1][i]) / 2));
+      at.y += 0.35;
+      for (const away of [6, 25]) {
+        controls.target.copy(at);
+        camera.position.copy(at).add(new THREE.Vector3(0, away * 0.5, away));
+        controls.update();
+        const light = () => {
+          paint();
+          const px = new Uint8Array(4 * 25);
+          gl.readPixels(
+            Math.round(gl.drawingBufferWidth / 2) - 2,
+            Math.round(gl.drawingBufferHeight / 2) - 2,
+            5, 5, gl.RGBA, gl.UNSIGNED_BYTE, px,
+          );
+          return px.reduce((sum, v, i) => sum + (i % 4 === 0 ? v / 25 : 0), 0);
+        };
+        const shown = light();
+        layers.hidden.add("net");
+        pose();
+        const bare = light();
+        layers.hidden.delete("net");
+        pose();
+        out.push(shown - bare);
+      }
+    }
+    return out;
+  });
+  assert(
+    gains.every((g) => g > 40),
+    "The net fades into the water: " + gains.map(Math.round),
+  );
+  console.log("The net stands out from the water by", gains.map(Math.round));
+}
+
 async function whole(page) {
   await open(
     page,
@@ -249,6 +292,84 @@ async function reach(page) {
   }
 }
 
+async function clean(page) {
+  const seen = () =>
+    page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          "#app > :not(main), #stage > :not(#viewport, #loading)",
+        ),
+      ]
+        .filter((e) => e.checkVisibility())
+        .map((e) => e.id || e.className || e.tagName),
+    );
+  for (const [width, height] of [
+    [390, 844],
+    [320, 590],
+    [844, 390],
+    [568, 320],
+    [1220, 770],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.click('[data-view="rig"]');
+    const before = await seen();
+    await page.click("#clean");
+    assert.deepEqual(await seen(), ["navigation"]);
+    const box = await page.locator("#viewport").boundingBox();
+    assert.deepEqual([box.width, box.height], [width, height]);
+    await page.waitForFunction(
+      () => Math.abs(camera.aspect - innerWidth / innerHeight) < 1e-3,
+    );
+    const start = await pose(page);
+    await page.click("#zoom-in");
+    const near = await pose(page);
+    assert(
+      norm(delta(near.eye, near.target)) < norm(delta(start.eye, start.target)),
+    );
+    for (const id of [orbit, pan, "#reset"]) await page.click(id);
+    await page.click("#clean");
+    assert.deepEqual(await seen(), before);
+    console.log("Hides and restores the controls at", width, "×", height);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click("#clean");
+  // The reach fits the space the hidden panels leave.
+  await page.evaluate(() => setView("reach", false));
+  assert(
+    await page.evaluate(() => {
+      const floor = el("navigation").offsetTop;
+      return frame.lines.every((l) => {
+        const p = onScreen(point(l.anchor_site || l.nodes[0]));
+        return p.visible && p.y < floor;
+      });
+    }),
+  );
+  await page.keyboard.press("Escape");
+  assert(await page.isVisible("header"));
+  // iOS Safari drops taps when playback inserts clickable elements.
+  await open(page, url.replace("case=case1", "case=route-case1"));
+  const added = await page.evaluate(async () => {
+    let count = 0;
+    const watch = new MutationObserver((records) => {
+      for (const { addedNodes } of records)
+        for (const n of addedNodes)
+          if (n.matches?.("button,a") || n.querySelector?.("button,a")) count++;
+    });
+    watch.observe(el("app"), { childList: true, subtree: true });
+    const readout = el("end-tensions").innerText;
+    for (let i = 1; i < 6; i++) show(index + i);
+    await Promise.resolve();
+    return [count, readout !== el("end-tensions").innerText];
+  });
+  assert.deepEqual(added, [0, true]);
+  await page.evaluate(() => play(true));
+  await page.tap("#clean");
+  assert(await page.isHidden("header"));
+  await page.tap("#clean");
+  assert(await page.isVisible("header"));
+  assert(await page.evaluate(() => playing));
+}
+
 async function release(page) {
   await open(
     page,
@@ -343,10 +464,12 @@ async function main() {
         await closeup(page);
         await open(page);
         await reach(page);
+        await clean(page);
       } else {
         await desktop(page);
         await bay(page);
         await whole(page);
+        await net(page);
         await release(page);
       }
       await page.close();

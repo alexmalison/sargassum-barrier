@@ -1,5 +1,54 @@
 /* global THREE, waterlineGLB */
 
+// The 18 mm weave. Strand coverage is integrated over each pixel to avoid moiré.
+// Close up the strands keep their true width. Farther away they never draw thinner
+// than about a pixel, so the net stays visible. That overstates how solid it looks.
+//
+// The sea is opaque and mixes in a copy of what lies behind it. It would paint over
+// the net wherever water is the background, so the net draws twice: once before the
+// sea, then again (overSea) only on pixels the sea has covered. The depth test keeps
+// the second pass off anything beneath the surface.
+function netMaterial(skinned, overSea) {
+  return new THREE.ShaderMaterial({
+    ...(overSea && {
+      stencilWrite: true,
+      stencilWriteMask: 0,
+      stencilRef: 1,
+      stencilFunc: THREE.EqualStencilFunc,
+    }),
+    side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
+    vertexShader: `
+      #include <common>
+      #include <skinning_pars_vertex>
+      varying vec2 phase;
+      void main(){
+        vec2 tex=vec2(uv.x,${skinned ? "(1.-uv.y)" : "uv.y"}*.65)/.018;
+        phase=vec2(tex.x+tex.y,tex.x-tex.y);
+        #include <skinbase_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 phase;
+      vec2 integral(vec2 u,vec2 strand){return floor(u)*strand+min(fract(u),strand);}
+      void main(){
+        vec2 w=max(fwidth(phase),vec2(.0001));
+        vec2 strand=clamp(1.3*w,vec2(.123),vec2(.5));
+        vec2 u=fract(phase);
+        vec2 c=(integral(u+.5*w,strand)-integral(u-.5*w,strand))/w;
+        c=mix(c,strand,smoothstep(vec2(.62),vec2(1.15),w));
+        float coverage=1.-(1.-c.x)*(1.-c.y);
+        gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 // One shared rest rig. The scenarios supply poses, never replacement hardware.
 async function loadBlenderModel() {
   const bytes = Uint8Array.from(atob(waterlineGLB.data), (c) =>
@@ -27,40 +76,13 @@ async function loadBlenderModel() {
     obj.name = obj.userData.part;
   }
   // Blender's procedural weave uses UV metres. glTF flips V on export.
-  // Integrate strand coverage over the pixel to avoid moiré at reach scale.
-  net.material = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    transparent: true,
-    depthWrite: false,
-    forceSinglePass: true,
-    vertexShader: `
-      #include <common>
-      #include <skinning_pars_vertex>
-      varying vec2 phase;
-      void main(){
-        vec2 tex=vec2(uv.x,(1.-uv.y)*.65)/.018;
-        phase=vec2(tex.x+tex.y,tex.x-tex.y);
-        #include <skinbase_vertex>
-        #include <begin_vertex>
-        #include <skinning_vertex>
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
-      }`,
-    fragmentShader: `
-      varying vec2 phase;
-      const float strand=.123;
-      vec2 integral(vec2 u){return floor(u)*strand+min(fract(u),vec2(strand));}
-      void main(){
-        vec2 w=max(fwidth(phase),vec2(.0001));
-        vec2 u=fract(phase);
-        vec2 c=(integral(u+.5*w)-integral(u-.5*w))/w;
-        c=mix(c,vec2(strand),smoothstep(vec2(.62),vec2(1.15),w));
-        float coverage=1.-(1.-c.x)*(1.-c.y);
-        gl_FragColor=vec4(vec3(1.,.98,.90),coverage);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
+  net.material = netMaterial(true, false);
   net.renderOrder = -1;
+  const front = net.clone();
+  front.material = netMaterial(true, true);
+  front.renderOrder = 3;
+  rig.add(front);
+  parts.push(front);
   return { rig, parts, bones, buoy, drift };
 }
 
