@@ -1,5 +1,5 @@
 {
-  "description": "Full 750 m main barrier (30 x 25 m sections, 751 posts at 1 m, excluding the northern extension) on a smooth, slightly offshore-convex alignment centered between the offshore and inshore coordinates of all 45 distinct anchors from the April 2026 HMB Barrier Anchors layer (31 offshore at 25 m section joints and 14 inshore, excluding the Anclajes Abril 2026 title pin and duplicate 86F, 1.9 m from 86.0). Chain length is fixed at 10 m, each mooring rope length is adjusted so the working barrier sits along the anchor centerline with elastic stretch compensated. Default optimized tension uses 25 kN longitudinal and 0.4 kN inshore pretension so inshore chains rest partially on the seabed while all 45 ropes stay lifted clear and end anchor loads stay below 6 Tn even in 5 m waves; a high-tension profile (100 kN / 5 kN) is also available.",
+  "description": "Full 750 m main barrier (30 x 25 m sections, 751 posts at 1 m, excluding the northern extension) on a smooth, slightly offshore-convex alignment centered between the offshore and inshore coordinates of all 45 distinct anchors from the April 2026 HMB Barrier Anchors layer (31 offshore and 14 inshore, each tied to the post nearest its anchor except for the end pairs, excluding the Anclajes Abril 2026 title pin and duplicate 86F, 1.9 m from 86.0). Chain length is fixed at 10 m, each mooring rope length is adjusted so the working barrier sits along the anchor centerline with elastic stretch compensated. Default optimized tension uses 25 kN longitudinal and 0.4 kN inshore pretension, which keeps all 45 ropes lifted clear of the bed; a high-tension profile (100 kN / 5 kN) is also available.",
   "node_spacing_m": 1.0,
   "section_spacing_m": 25,
   "offshore_spacing_m": 25,
@@ -9,6 +9,8 @@
   "smooth_convex": true,
   "center_between_anchors": true,
   "use_mapped_anchors": true,
+  "attachment": "nearest",
+  "end_attachment_margin_m": 8,
   "exclude_anchor_labels": ["86F"],
   "target_surge_m": 6.0,
   "inshore_pretension_N": 400.0,

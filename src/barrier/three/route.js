@@ -280,5 +280,5 @@ function createRoute(scene, run) {
   }
   update(run.frames[0]);
   scene.add(root);
-  return { update, dispose };
+  return { root, update, dispose };
 }

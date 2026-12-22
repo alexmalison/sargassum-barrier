@@ -15,6 +15,7 @@ VIEW = Path(__file__).with_name("three")
 REPORT = Path("reports/three.html")
 CROSSINGS = Path("reports/crossings")
 ROUTE = Path("data/derived/route")
+EXTENSION = Path("data/derived/extension")
 RELEASES = Path("data/derived/failure")
 LIMITS = Path("data/limits.json")
 REGULAR = ("case1", "calm", "shorter", "clean", "blocked")
@@ -217,6 +218,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         "__THREE_ASSEMBLY__",
         "__THREE_SITE__",
         "__THREE_ROUTE__",
+        "__THREE_EXTENSION__",
         "__THREE_SARGASSUM__",
         "__THREE_SEA__",
         "__THREE_VIEWER__",
@@ -228,6 +230,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         "__THREE_ASSEMBLY__": (VIEW / "assembly.js").read_text(encoding="utf-8"),
         "__THREE_SITE__": (VIEW / "site.js").read_text(encoding="utf-8"),
         "__THREE_ROUTE__": (VIEW / "route.js").read_text(encoding="utf-8"),
+        "__THREE_EXTENSION__": (VIEW / "extension.js").read_text(encoding="utf-8"),
         "__THREE_SARGASSUM__": (VIEW / "sargassum.js").read_text(encoding="utf-8"),
         "__THREE_SEA__": (VIEW / "sea.js").read_text(encoding="utf-8"),
         "__THREE_VIEWER__": (VIEW / "viewer.js").read_text(encoding="utf-8"),
@@ -244,7 +247,12 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
     directory = output.parent / "assets" / "cases"
     directory.mkdir(parents=True, exist_ok=True)
     for key, item in items.items():
-        script = f"acceptBarrierCase({_json(key)},{_json(item['data'])});\n"
+        # Whole-barrier cases carry the solved angles of the 200 m extension.
+        turning = EXTENSION / f"{key.removeprefix('route-')}.json"
+        extra = ""
+        if key.startswith("route-") and turning.exists():
+            extra = "," + _json(json.loads(turning.read_text(encoding="utf-8")))
+        script = f"acceptBarrierCase({_json(key)},{_json(item['data'])}{extra});\n"
         (directory / f"{key}.js").write_text(script, encoding="utf-8")
     output.write_text(page, encoding="utf-8")
     return output

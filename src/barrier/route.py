@@ -1,9 +1,10 @@
-"""Assumed moorings along the whole mapped barrier, with every post moving along one shoreward axis."""
+"""Assumed moorings along the whole mapped barrier, with every post free to surge and slide."""
 
 import argparse
 import csv
 import json
 import math
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,6 +22,12 @@ from .survey import MAIN, Mark, read_marks, reference_lines
 
 CONFIG = Path("data/illustrative-route.json")
 DESTINATION = Path("data/derived/route")
+# The net's own stiffness and damping along the line need a finer step than the moorings do.
+NET_STEPS = 5
+# Drag area times coefficient for flow along the net, per metre: 40 mm posts and the lower floats
+# at 1 m, partly in each other's wake, plus skin friction on the mesh. Assumed, not measured.
+# Flow square to the net meets about four times as much.
+ALONG_CD_AREA = 0.10
 # MoorDyn has one flat bed. Each leg is lowered so that its own anchor depth meets it.
 BED_MARGIN_M = 2.0
 SECTION_M = 100
@@ -227,7 +234,7 @@ def survey_depth(bed: Bed, east: float, north: float) -> float | None:
 
 
 def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
-    """Place anchors from the HMB Barrier Anchors layer onto 25 m section joints.
+    """Tie anchors from the HMB Barrier Anchors layer to their nearest posts or 25 m joints.
 
     Chain length stays fixed and each rope length is sized for one uniform surge target so the
     barrier stays aligned along its slightly offshore-convex mapped curve.
@@ -261,11 +268,25 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
             f"Expected {len(joints)} offshore anchors for {len(joints)} section joints, "
             f"found {len(offshore)}"
         )
-    assigned: list[tuple[str, int, tuple[float, float, float, float, float, str]]] = [
-        ("offshore", joint, item) for joint, item in zip(joints, offshore, strict=True)
-    ]
+    assigned: list[tuple[str, int, tuple[float, float, float, float, float, str]]] = []
+    nearest = plan.get("attachment", "joints") == "nearest"
+    if nearest:
+        # An oblique leg pulls the whole net along the line, so tie each one opposite its anchor.
+        # The outermost anchors on each side splay past the ends and hold the end posts.
+        work = rest + [0.0, float(plan.get("target_surge_m", 6.0))]
+        last = len(rest) - 1
+        margin = round(plan["end_attachment_margin_m"] / spacing)
+        for side, items in (("offshore", offshore), ("inshore", inshore)):
+            for k, item in enumerate(items):
+                place = int(np.argmin(np.hypot(*(work - np.array(item[:2])).T)))
+                node = 0 if k == 0 else last if k == len(items) - 1 else place
+                if 0 < k < len(items) - 1:
+                    node = min(last - margin, max(margin, node))
+                assigned.append((side, node, item))
+    else:
+        assigned = [("offshore", joint, item) for joint, item in zip(joints, offshore, strict=True)]
     used_inshore: set[int] = set()
-    for item in inshore:
+    for item in [] if nearest else inshore:
         ch = item[4]
         joint = min(
             (j for j in joints if j not in used_inshore), key=lambda j: abs(chainage[j] - ch)
@@ -330,6 +351,21 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
                 end_tensions[lo["id"]] = float(t_o)
                 end_tensions[li["id"]] = float(t_i)
 
+    held = np.array(sorted(leg["node"] for leg in legs if leg["side"] == "offshore"))
+    # Steady push of the current and wind on each metre of net, square to it.
+    share, net = cfg["blocked_fraction"], cfg["net"]
+    wet = cfg["draft_m"] * ((1 - share) * net["clean_cd"] + share * net["blocked_cd"])
+    push = 0.5 * (
+        cfg["seawater_kg_m3"] * wet * cfg["current_mps"] ** 2
+        + cfg["air_kg_m3"] * cfg["freeboard_m"] * net["air_cd"] * cfg["wind_mps"] ** 2
+    )
+
+    def bow(node: int) -> float:
+        """How far the net bows shoreward here, between its two offshore moorings."""
+        k = min(max(int(np.searchsorted(held, node, side="right")), 1), len(held) - 1)
+        left, right = (node - held[k - 1]) * spacing, (held[k] - node) * spacing
+        return float(push * left * right / (2 * max(1.15 * pretension, 1.0)))
+
     centered = bool(plan.get("center_between_anchors"))
     inshore_pretension = float(plan.get("inshore_pretension_N", 5000.0))
     inshore_fy_by_node: dict[int, float] = {}
@@ -342,6 +378,8 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
         surge = (
             target_surge if (leg["side"] == "offshore" or is_end_v or centered) else -target_surge
         )
+        if leg["side"] == "inshore" and nearest and not is_end_v:
+            surge += bow(leg["node"])
         post_w = np.array([px, py + surge])
         hvec = leg["anchor"] - post_w
         hdist = float(np.linalg.norm(hvec))
@@ -364,7 +402,7 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
             fy = 16000.0 + inshore_fy_by_node.get(leg["node"], 0.0)
             t_est = fy * slant / max(dy, 1.0)
             rope -= t_est * rope / ea_rope
-        rope = round(rope, 2)
+        rope = round(float(rope), 2)
         if rope <= 0:
             raise ValueError(f"Anchor {leg['id']} is too close to fit a {leg['chain_m']} m chain")
         leg["rope_m"] = rope
@@ -597,13 +635,24 @@ class Buoys(Bridles):
         self.force = np.zeros_like(self.eye)
         self.contact = np.zeros(len(side))
 
-    def pull(self, y: np.ndarray, z: np.ndarray, v: np.ndarray, vz: np.ndarray) -> np.ndarray:
-        """Return the 3D force each buoy applies to its post through the two ties and any contact."""
+    def pull(
+        self,
+        y: np.ndarray,
+        z: np.ndarray,
+        v: np.ndarray,
+        vz: np.ndarray,
+        x: np.ndarray | None = None,
+        vx: np.ndarray | None = None,
+    ) -> np.ndarray:
+        """Return the 3D force each buoy applies to its post through the two ties and any contact.
+
+        Posts stay at their station along the route unless ``x`` and ``vx`` give their motion.
+        """
         c = self.cfg
-        dx = self.eye[:, 0]
+        dx = self.eye[:, 0] - (0.0 if x is None else x[self.station])
         dy = self.eye[:, 1] - y[self.station]
         dz = self.eye[:, 2, None] - z[self.station, None] - self.post_relative_to_eye
-        dvx = self.velocity[:, 0]
+        dvx = self.velocity[:, 0] - (0.0 if vx is None else vx[self.station])
         dvy = self.velocity[:, 1] - v[self.station]
         dvz = self.velocity[:, 2] - vz[self.station]
         length = np.sqrt(dx[:, None] ** 2 + dy[:, None] ** 2 + dz**2)
@@ -666,26 +715,206 @@ class Buoys(Bridles):
         return self.eye + dt * self.velocity
 
 
-def chords(
-    place: np.ndarray,
-    speed: np.ndarray,
-    rest: np.ndarray,
-    net: dict,
-    pretension_N: float = 0.0,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Elastic, tension-only chords with axial dashpots and optional longitudinal pretension."""
-    span = np.diff(place, axis=0)
-    length = np.linalg.norm(span, axis=1)
-    rate = (span * np.diff(speed, axis=0)).sum(axis=1) / length
-    tension = np.maximum(
-        0.0,
-        pretension_N + (net["combined_ea_N"] * (length - rest) + net["damping_Ns"] * rate) / rest,
+def march(
+    cfg: dict,
+    path: dict,
+    posts: np.ndarray,
+    depth: np.ndarray,
+    legs: list[dict],
+    wave_depth: float,
+    pretension: float,
+    *,
+    warmup: int,
+    duration: int,
+    fps: int = FPS,
+    substeps: int = 10,
+    max_line_step: float = 0.00026,
+    lead: Callable[[float], np.ndarray] | None = None,
+) -> dict:
+    """Advance posts and moorings together from the working position ``posts``.
+
+    Posts move shoreward and along the route, and their heights follow the surface. ``lead`` can
+    prescribe the first post's displacement, to cut a stretch out of a longer barrier.
+    """
+    hz = FPS * substeps
+    dt = 1 / hz
+    inner = dt / NET_STEPS
+    line_steps = math.ceil(dt / max_line_step)
+    count = len(posts)
+    station = np.array([leg["node"] for leg in legs])
+    leg_depth = np.array([leg["depth_m"] for leg in legs])
+    wave = wave_parameters(cfg["height_m"], cfg["period_s"], wave_depth, cfg["g_m_s2"])
+    k, omega, draft = wave["k_rad_m"], wave["omega_rad_s"], cfg["draft_m"]
+    local = np.concatenate([depth, leg_depth])
+    amplitude = np.minimum(wave["amplitude_m"], 0.39 * local)
+    orbital = (
+        amplitude * omega * np.cosh(k * (local - np.minimum(draft, local) / 2)) / np.sinh(k * local)
     )
-    pull = (tension / length)[:, None] * span
-    force = np.zeros_like(place)
-    force[:-1] += pull
-    force[1:] -= pull
-    return force, tension
+    chord_rest = np.linalg.norm(np.diff(posts, axis=0), axis=1)
+    width = np.zeros(count)
+    width[:-1] += chord_rest / 2
+    width[1:] += chord_rest / 2
+    net = cfg["net"]
+    inertia = width * net["inertia_kg_m"]
+    fraction = cfg["blocked_fraction"]
+    wet = draft * ((1 - fraction) * net["clean_cd"] + fraction * net["blocked_cd"])
+    dry = cfg["freeboard_m"] * net["air_cd"]
+    reach_m, height = lower_eye(cfg)
+    toward = np.array([leg["anchor"] for leg in legs]) - posts[station]
+    toward /= np.linalg.norm(toward, axis=1)[:, None]
+    # ``annotate`` and ``pull`` take buoy and post positions relative to each station.
+    rig = Buoys(cfg, station, np.array([leg["sign"] for leg in legs]), reach_m * toward, height)
+
+    def eyes(offset: np.ndarray) -> np.ndarray:
+        return np.column_stack((posts[station] + offset[:, :2], offset[:, 2]))
+
+    def pulls(place: np.ndarray, speed: np.ndarray, preload: float):
+        span = np.diff(place, axis=0)
+        length = np.linalg.norm(span, axis=1)
+        rate = (span * np.diff(speed, axis=0)).sum(axis=1) / length
+        value = (
+            preload
+            + (net["combined_ea_N"] * (length - chord_rest) + net["damping_Ns"] * rate) / chord_rest
+        )
+        value = np.maximum(0.0, value)
+        pull = (value / length)[:, None] * span[:, :2]
+        force = np.zeros((count, 2))
+        force[:-1] += pull
+        force[1:] -= pull
+        return force, value, span[:, :2] / length[:, None]
+
+    floor = float(max(depth.max(), leg_depth.max()) + BED_MARGIN_M)
+    q, v = np.zeros((count, 2)), np.zeros((count, 2))
+    z, vz = np.zeros(count), np.zeros(count)
+    loads = np.zeros((len(legs), 3))
+    buoy_surface, buoy_vertical = np.zeros(len(legs)), np.zeros(len(legs))
+    speed = np.zeros(count + len(legs))
+    ramp_time = max(1, min(20, warmup))
+    # An end without an anchor pair keeps its station and is spared the sideways preload.
+    paired = {
+        node
+        for node in (0, count - 1)
+        if {leg["side"] for leg in legs if leg["node"] == node} == {"offshore", "inshore"}
+    }
+    locked = [node for node in (0, count - 1) if node not in paired and not (node == 0 and lead)]
+    end_lift = np.array(
+        [
+            (posts[0] - posts[1])[1] / chord_rest[0]
+            if node == 0
+            else (posts[-1] - posts[-2])[1] / chord_rest[-1]
+            for node in locked
+        ]
+    )
+    lead_speed = np.zeros(2)
+    frames = []
+    peak_axial = 0.0
+    peak = {
+        key: np.zeros(len(legs))
+        for key in ("tension_N", "anchor_N", "bridle_upper_N", "bridle_lower_N", "net_axial_N")
+    }
+    start = eyes(rig.eye)
+    text = deck(cfg, path, legs, floor, dt / line_steps, start)
+    with (
+        TemporaryDirectory(prefix="barrier-") as directory,
+        closing(Legs(Path(directory), text, legs, floor, start)) as moorings,
+    ):
+        for n in range(-warmup * hz, duration * hz + 1):
+            time = n / hz
+            elapsed = time + warmup
+            ramp = 0.5 - 0.5 * math.cos(math.pi * min(1.0, elapsed / ramp_time))
+            reaction = rig.pull(q[:, 1], z, v[:, 1], vz, q[:, 0], v[:, 0])[:, :2].copy()
+            place = np.column_stack((posts + q, z))
+            coupling, axial, along = pulls(place, np.column_stack((v, vz)), ramp * pretension)
+            if n >= 0:
+                near = np.maximum(
+                    axial[np.maximum(station - 1, 0)], axial[np.minimum(station, count - 2)]
+                )
+                peak["net_axial_N"] = np.maximum(peak["net_axial_N"], near)
+                peak["tension_N"] = np.maximum(peak["tension_N"], moorings.top_tensions())
+                peak["anchor_N"] = np.maximum(
+                    peak["anchor_N"], [math.hypot(h, u) for h, u in moorings.anchor_components()]
+                )
+                for j, key in enumerate(("bridle_upper_N", "bridle_lower_N")):
+                    peak[key] = np.maximum(peak[key], rig.tension[:, j])
+                peak_axial = max(peak_axial, float(axial.max()))
+                if n % (hz // fps) == 0:
+                    boom = place.round(3)
+                    lines = moorings.snapshot()
+                    annotate(rig, cfg, lines, boom, buoy_surface, near)
+                    frames.append(
+                        {
+                            "t_s": round(time, 6),
+                            "boom": boom.tolist(),
+                            "lines": lines,
+                            "max_net_axial_N": round(float(axial.max()), 1),
+                            "max_surge_m": round(float(np.abs(q).max()), 3),
+                        }
+                    )
+            if n == duration * hz:
+                break
+            # The flow and waves travel shoreward. Drag acts square to and
+            # along the net's present line.
+            facing = np.zeros((count, 2))
+            facing[:-1] += along
+            facing[1:] += along
+            facing /= np.linalg.norm(facing, axis=1)[:, None]
+            normal = np.column_stack((-facing[:, 1], facing[:, 0]))
+            ramp_next = 0.5 - 0.5 * math.cos(math.pi * min(1.0, (elapsed + dt) / ramp_time))
+            water = ramp * (cfg["current_mps"] + speed[:count])
+            if lead is not None:
+                lead_speed = (ramp_next * lead(time + dt) - q[0]) / dt
+            for _ in range(NET_STEPS):
+                through = (normal * v).sum(axis=1)
+                drag = screen_drag(
+                    water * normal[:, 1] - through, width, wet, cfg["seawater_kg_m3"]
+                )
+                drag += screen_drag(
+                    ramp * cfg["wind_mps"] * normal[:, 1] - through, width, dry, cfg["air_kg_m3"]
+                )
+                slip = water * facing[:, 1] - (facing * v).sum(axis=1)
+                slide = screen_drag(slip, width, ALONG_CD_AREA, cfg["seawater_kg_m3"])
+                force = drag[:, None] * normal + slide[:, None] * facing + coupling
+                np.add.at(force, station, reaction)
+                force[locked, 1] += ramp * pretension * end_lift
+                v += inner * force / inertia[:, None]
+                v[locked, 0] = 0.0
+                if lead is not None:
+                    v[0] = lead_speed
+                q += inner * v
+                z_now = z + inner * vz
+                z = z_now
+                coupling, _, _ = pulls(
+                    np.column_stack((posts + q, z)),
+                    np.column_stack((v, vz)),
+                    ramp * pretension,
+                )
+            next_eye = rig.advance(
+                loads, buoy_surface, ramp * (cfg["current_mps"] + speed[count:]), buoy_vertical, dt
+            )
+            shoreward = np.concatenate((posts[:, 1] + q[:, 1], posts[station, 1] + next_eye[:, 1]))
+            phase = np.cos(k * shoreward - omega * (time + dt))
+            speed = orbital * phase
+            surface = ramp_next * amplitude * phase
+            # Posts reach the next surface height over the coming step.
+            vz = (surface[:count] - z) / dt
+            buoy_vertical = (surface[count:] - buoy_surface) / dt
+            buoy_surface = surface[count:]
+            if not np.isfinite(next_eye).all() or np.abs(v).max() > 50:
+                raise ArithmeticError(f"Integration unstable at t = {time} s")
+            loads = moorings.step(eyes(rig.eye), rig.velocity, elapsed, dt)
+            rig.eye = next_eye
+    return {
+        "frames": frames,
+        "peak": peak,
+        "peak_axial_N": peak_axial,
+        "end": q,
+        "axial": axial,
+        "wave": wave,
+        "floor": floor,
+        "ramp_s": ramp_time,
+        "dt": dt,
+        "line_dt": dt / line_steps,
+    }
 
 
 def simulate(
@@ -697,182 +926,30 @@ def simulate(
     max_line_step: float = 0.00026,
     tension: str | None = None,
 ) -> dict:
-    """Advance every post along the pilot's shoreward axis. Posts do not slide along the route.
-
-    A common direction keeps the kinks of the mapped line from stretching the net as it surges.
-    """
+    """Move every post of the mapped main barrier on its 45 legs."""
     if "heave" in cfg:
         raise ValueError("The route model prescribes post heights at the passing surface")
-    hz = FPS * substeps
-    dt = 1 / hz
-    line_steps = math.ceil(dt / max_line_step)
-    max_line_step = dt / line_steps
     path = course(cfg, tension=tension)
     legs = layout(cfg, path)
-    rest, normal, depth = path["rest"], path["normal"], path["depth"]
-    count = len(rest)
-    station = np.array([leg["node"] for leg in legs])
-    sign = np.array([leg["sign"] for leg in legs])
-    leg_depth = np.array([leg["depth_m"] for leg in legs])
+    plan, depth = path["plan"], path["depth"]
     median = float(np.median(depth))
-    wave = wave_parameters(cfg["height_m"], cfg["period_s"], median, cfg["g_m_s2"])
-    k, omega = wave["k_rad_m"], wave["omega_rad_s"]
-    draft = cfg["draft_m"]
-
-    def kinematics(local_depth: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        amplitude = np.minimum(wave["amplitude_m"], 0.39 * local_depth)
-        orbital = (
-            amplitude * omega * np.cosh(k * (local_depth - draft / 2)) / np.sinh(k * local_depth)
-        )
-        return amplitude, orbital
-
-    amplitude, orbital = (np.concatenate(v) for v in zip(kinematics(depth), kinematics(leg_depth)))
-    # Current, wind and waves all travel along the shoreward axis. Cross-flow on an oblique screen.
-    cross = normal[:, 1]
-    span_rest = np.diff(rest, axis=0)
-    chord_rest = np.linalg.norm(span_rest, axis=1)
-    pretension = float(path["plan"].get("longitudinal_pretension_N", 0.0))
-    end_ty_south = float(span_rest[0, 1] / chord_rest[0])
-    end_ty_north = float(span_rest[-1, 1] / chord_rest[-1])
-    width = np.zeros(count)
-    width[:-1] += chord_rest / 2
-    width[1:] += chord_rest / 2
-    net = cfg["net"]
-    inertia = width * net["inertia_kg_m"]
-    fraction = cfg["blocked_fraction"]
-    wet_area_cd = draft * ((1 - fraction) * net["clean_cd"] + fraction * net["blocked_cd"])
-    dry_area_cd = cfg["freeboard_m"] * net["air_cd"]
-    reach_m, height = lower_eye(cfg)
-    mapped = bool(path["plan"].get("use_mapped_anchors") and not path["plan"].get("moorings"))
-    start_q = float(path["plan"].get("target_surge_m", 0.0)) if mapped else 0.0
-    end_pairs = {
-        node
-        for node in (0, count - 1)
-        if {leg["side"] for leg in legs if leg["node"] == node} == {"offshore", "inshore"}
-    }
-    offset_xy = np.zeros((len(legs), 2))
-    for i, leg in enumerate(legs):
-        post_start = rest[leg["node"]] + np.array([0.0, start_q])
-        hvec = leg["anchor"] - post_start
-        hdist = float(np.linalg.norm(hvec))
-        dir_xy = hvec / hdist if hdist > 1e-6 else np.array([0.0, leg["sign"]])
-        offset_xy[i] = np.array([0.0, start_q]) + reach_m * dir_xy
-    rig = Buoys(cfg, station, sign, offset_xy, height)
-
-    def eyes(local: np.ndarray) -> np.ndarray:
-        return np.column_stack(
-            (rest[station, 0] + local[:, 0], rest[station, 1] + local[:, 1], local[:, 2])
-        )
-
-    floor = float(max(depth.max(), leg_depth.max()) + BED_MARGIN_M)
-    q = np.full(count, start_q)
-    v, z, vz = (np.zeros(count) for _ in range(3))
-    mooring_loads = np.zeros((len(legs), 3))
-    buoy_surface = np.zeros(len(legs))
-    buoy_vertical = np.zeros(len(legs))
-    speed = np.zeros(count + len(legs))
-    frames = []
-    peak = {
-        key: np.zeros(len(legs))
-        for key in ("tension_N", "anchor_N", "bridle_upper_N", "bridle_lower_N", "net_axial_N")
-    }
-    peak_axial = 0.0
-    ramp_time = max(1, min(20, warmup))
-    init_eyes = eyes(rig.eye)
-    with (
-        TemporaryDirectory(prefix="barrier-") as directory,
-        closing(
-            Legs(
-                Path(directory),
-                deck(cfg, path, legs, floor, max_line_step, init_eyes),
-                legs,
-                floor,
-                init_eyes,
-            )
-        ) as moorings,
-    ):
-        for n in range(-warmup * hz, duration * hz + 1):
-            time = n / hz
-            elapsed = time + warmup
-            ramp = 0.5 - 0.5 * math.cos(math.pi * min(1.0, elapsed / ramp_time))
-            reactions = rig.pull(q, z, v, vz)
-            water = ramp * (cfg["current_mps"] + speed[:count])
-            drag = screen_drag((water - v) * cross, width, wet_area_cd, cfg["seawater_kg_m3"])
-            drag += screen_drag(
-                (ramp * cfg["wind_mps"] - v) * cross, width, dry_area_cd, cfg["air_kg_m3"]
-            )
-            drag *= cross
-            place = np.column_stack((rest[:, 0], rest[:, 1] + q, z))
-            coupling, axial = chords(
-                place,
-                np.column_stack((np.zeros(count), v, vz)),
-                chord_rest,
-                net,
-                pretension_N=ramp * pretension,
-            )
-            if pretension:
-                # When an end lacks a V-pair, balance the lateral component of longitudinal tension.
-                if 0 not in end_pairs:
-                    coupling[0, 1] -= ramp * pretension * end_ty_south
-                if (count - 1) not in end_pairs:
-                    coupling[-1, 1] += ramp * pretension * end_ty_north
-            leg_axial = np.maximum(
-                axial[np.maximum(station - 1, 0)],
-                axial[np.minimum(station, len(axial) - 1)],
-            )
-            if n >= 0:
-                peak_axial = max(peak_axial, float(axial.max()))
-                peak["tension_N"] = np.maximum(peak["tension_N"], moorings.top_tensions())
-                peak["anchor_N"] = np.maximum(
-                    peak["anchor_N"], [math.hypot(h, u) for h, u in moorings.anchor_components()]
-                )
-                peak["net_axial_N"] = np.maximum(peak["net_axial_N"], leg_axial)
-                for j, key in enumerate(("bridle_upper_N", "bridle_lower_N")):
-                    peak[key] = np.maximum(peak[key], rig.tension[:, j])
-            if n >= 0 and n % substeps == 0:
-                boom = place.round(3)
-                lines = moorings.snapshot()
-                annotate(rig, cfg, lines, boom, buoy_surface, leg_axial)
-                frames.append(
-                    {
-                        "t_s": round(time, 6),
-                        "boom": boom.tolist(),
-                        "lines": lines,
-                        "screen_force_N": round(float(drag.sum()), 1),
-                        "max_net_axial_N": round(float(axial.max()), 1),
-                        "max_surge_m": round(float(np.abs(q).max()), 3),
-                    }
-                )
-            if n == duration * hz:
-                break
-            force = drag + coupling[:, 1]
-            np.add.at(force, station, reactions[:, 1])
-            v += dt * force / inertia
-            q += dt * v
-            ramp_next = 0.5 - 0.5 * math.cos(math.pi * min(1.0, (elapsed + dt) / ramp_time))
-            next_eye = rig.advance(
-                mooring_loads,
-                buoy_surface,
-                ramp * (cfg["current_mps"] + speed[count:]),
-                buoy_vertical,
-                dt,
-            )
-            shoreward = np.concatenate((rest[:, 1] + q, rest[station, 1] + next_eye[:, 1]))
-            phase = np.cos(k * shoreward - omega * (time + dt))
-            speed = orbital * phase
-            surface = ramp_next * amplitude * phase
-            vz = (surface[:count] - z) / dt
-            z = surface[:count]
-            buoy_vertical = (surface[count:] - buoy_surface) / dt
-            buoy_surface = surface[count:]
-            if (
-                not np.isfinite(next_eye).all()
-                or np.max(np.abs(v)) > 50
-                or np.max(np.abs(rig.velocity)) > 50
-            ):
-                raise ArithmeticError(f"Integration unstable at t = {time} s")
-            mooring_loads = moorings.step(eyes(rig.eye), rig.velocity, elapsed, dt)
-            rig.eye = next_eye
+    pretension = float(plan.get("longitudinal_pretension_N", 0.0))
+    mapped = bool(plan.get("use_mapped_anchors") and not plan.get("moorings"))
+    surge = float(plan.get("target_surge_m", 0.0)) if mapped else 0.0
+    result = march(
+        cfg,
+        path,
+        path["rest"] + [0.0, surge],
+        depth,
+        legs,
+        median,
+        pretension,
+        warmup=warmup,
+        duration=duration,
+        substeps=substeps,
+        max_line_step=max_line_step,
+    )
+    peak, frames = result["peak"], result["frames"]
     for i, leg in enumerate(legs):
         leg.update({key: round(float(values[i]), 1) for key, values in peak.items()})
         leg["anchor_local_m"] = leg.pop("anchor").round(3).tolist()
@@ -882,10 +959,10 @@ def simulate(
         "title": cfg["title"],
         "fps": FPS,
         "depth_m": median,
-        "wave": wave,
+        "wave": result["wave"],
         "current_mps": cfg["current_mps"],
         "wind_mps": cfg["wind_mps"],
-        "blocked_fraction": fraction,
+        "blocked_fraction": cfg["blocked_fraction"],
         "reach": path["frame"],
         "route": {
             "description": path["plan"]["description"],
@@ -903,15 +980,18 @@ def simulate(
             "first_chainage_m": round(float(path["chainage"][0]), 3),
             "depth_m": depth.tolist(),
             "legs": legs,
-            "peak_net_axial_N": round(peak_axial, 1),
+            "peak_net_axial_N": round(result["peak_axial_N"], 1),
+            # The detailed 100 m starts where the pilot reach has its first post.
+            "section_first_node": int(np.argmin(np.abs(path["rest"][:, 0]))),
         },
         "assumptions": cfg,
         "numerics": {
             "warmup_s": warmup,
-            "ramp_s": ramp_time,
-            "screen_dt_s": dt,
-            "max_moordyn_dt_s": max_line_step,
-            "moordyn_bed_m": floor,
+            "ramp_s": result["ramp_s"],
+            "screen_dt_s": result["dt"],
+            "net_steps_per_dt": NET_STEPS,
+            "max_moordyn_dt_s": result["line_dt"],
+            "moordyn_bed_m": result["floor"],
         },
         "frames": frames,
     }
@@ -953,9 +1033,8 @@ def section(result: dict, first: int | None = None) -> dict:
     """
     plan = result["route"]
     nodes = round(SECTION_M / plan["node_spacing_m"])
-    boom0 = np.array(result["frames"][0]["boom"])
     if first is None:
-        first = int(np.argmin(np.abs(boom0[:, 0])))
+        first = int(plan["section_first_node"])
     wanted = [(first + nodes * j // 4, "offshore") for j in range(5)]
     wanted.append((first + nodes // 2, "inshore"))
     index = {(leg["node"], leg["side"]): i for i, leg in enumerate(plan["legs"])}
@@ -968,33 +1047,21 @@ def section(result: dict, first: int | None = None) -> dict:
         chosen = list(range(len(plan["legs"])))
         names = tuple(leg["id"] for leg in plan["legs"])
         others = []
-    stations = np.arange(nodes + 1) * plan["node_spacing_m"]
     frames = []
     for frame in result["frames"]:
         boom = np.array(frame["boom"])
-        cut = boom[first : first + nodes + 1].copy()
-        if np.abs(cut[:, 0] - stations).max() > 0.005:
-            raise ValueError("This stretch is not aligned with the viewer's stations")
-        cut[:, 0] = stations
-        boom_out = boom.copy()
-        boom_out[first : first + nodes + 1, 0] = stations
         lines = []
         for i, name in zip(chosen, names, strict=True):
             leg = plan["legs"][i]
             line = {**frame["lines"][i], "id": name, "side": leg["side"]}
-            if first <= leg["node"] <= first + nodes:
-                at = float(stations[leg["node"] - first])
-                for key in ("bridle_upper", "bridle_lower"):
-                    post, fitting = line[key]
-                    line[key] = [[at, *post[1:]], fitting]
             lines.append(line)
         frames.append(
             {
                 **frame,
-                "boom": cut.tolist(),
+                "boom": boom[first : first + nodes + 1].tolist(),
                 "lines": lines,
                 "route": {
-                    "boom": boom_out.round(3).tolist(),
+                    "boom": frame["boom"],
                     "lines": [
                         {
                             "nodes": np.round(frame["lines"][i]["nodes"][::3], 2).tolist(),

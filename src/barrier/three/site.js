@@ -727,9 +727,9 @@ function createSite(scene, site, ripples) {
       ground.visible = !(hidden.has("bed") && hidden.has("land"));
       town.visible = canopy.visible = !hidden.has("land");
       route.visible = !hidden.has("route");
-      // A whole-route run draws its own moving 750 m screen and end moorings in place of the KML lines.
+      // A whole-route run draws its own moving screen, moorings and extension in place of the KML lines.
       for (const part of route.children)
-        if (part.userData.role === "main" || part.userData.role === "auxiliary")
+        if (["main", "auxiliary", "extension"].includes(part.userData.role))
           part.visible = !whole;
       checks.visible = !hidden.has("soundings");
     },

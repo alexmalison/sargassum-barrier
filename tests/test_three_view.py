@@ -21,6 +21,7 @@ def local_files(tmp_path, monkeypatch):
     (tmp_path / "assembly.js").write_text(r"const pattern = /\d/;")
     (tmp_path / "site.js").write_text("function createSite(){}")
     (tmp_path / "route.js").write_text("function createRoute(){}")
+    (tmp_path / "extension.js").write_text("function createExtension(){}")
     (tmp_path / "sargassum.js").write_text("function createSargassum(){}")
     (tmp_path / "sea.js").write_text("function ocean(){}")
     (tmp_path / "viewer.js").write_text('const text = "__THREE_CATALOG__";')
@@ -29,7 +30,7 @@ def local_files(tmp_path, monkeypatch):
         dict(references=dict(anchor=dict(level_N=50), axial=dict(level_N=120))),
     )
     (tmp_path / "viewer.html").write_text(
-        "<script>const menu = __THREE_CATALOG__;\nconst limits = __THREE_LIMITS__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_ROUTE__\n__THREE_SARGASSUM__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
+        "<script>const menu = __THREE_CATALOG__;\nconst limits = __THREE_LIMITS__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_ROUTE__\n__THREE_EXTENSION__\n__THREE_SARGASSUM__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
     )
 
 

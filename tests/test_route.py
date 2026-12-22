@@ -21,8 +21,17 @@ def test_mapped_main_barrier_covers_all_750m_sections_and_anchors():
     offshore = [leg for leg in legs if leg["side"] == "offshore"]
     inshore = [leg for leg in legs if leg["side"] == "inshore"]
     assert len(offshore) == 31 and len(inshore) == 14
-    assert [leg["node"] for leg in offshore] == list(range(0, 751, 25))
-    assert {leg["node"] % 25 for leg in inshore} == {0}
+    # Each leg runs nearly square to the net. Only the end pairs splay outwards.
+    work = path["rest"] + [0, path["plan"]["target_surge_m"]]
+    tangent = np.gradient(work, axis=0)
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    for side in (offshore, inshore):
+        nodes = [leg["node"] for leg in side]
+        assert nodes[0] == 0 and nodes[-1] == 750 and len(set(nodes)) == len(nodes)
+        assert max(np.diff(nodes)) <= (45 if side is offshore else 110)
+        for leg in side[2:-1]:
+            pull = leg["anchor"] - work[leg["node"]]
+            assert abs(pull @ tangent[leg["node"]]) < 4
     assert offshore[0]["id"] == "79F" and offshore[-1]["id"] == "32"
     assert inshore[0]["id"] == "77F" and inshore[-1]["id"] == "63"
     assert "86F" not in {leg["id"] for leg in legs}
@@ -112,6 +121,51 @@ def test_each_leg_keeps_its_own_bed_and_buoy(short):
         assert by_id[end_id]["tension_N"] > 10_000
 
 
+def test_whole_barrier_forces_balance_in_still_water():
+    cfg: dict = case_config("case1")
+    cfg.update(height_m=0.0)
+    run = route.simulate(cfg, warmup=50, duration=1)
+    frame = run["frames"][-1]
+    place = np.array(frame["boom"])[:, :2]
+    span = np.diff(place, axis=0)
+    along = span / np.linalg.norm(span, axis=1)[:, None]
+    facing = np.vstack([along[:1], along[:-1] + along[1:], along[-1:]])
+    facing /= np.linalg.norm(facing, axis=1)[:, None]
+    normal = np.column_stack((-facing[:, 1], facing[:, 0]))
+    net, share = cfg["net"], cfg["blocked_fraction"]
+    wet = cfg["draft_m"] * ((1 - share) * net["clean_cd"] + share * net["blocked_cd"])
+    push = 0.5 * cfg["seawater_kg_m3"] * cfg["current_mps"] ** 2
+    air = 0.5 * cfg["air_kg_m3"] * cfg["wind_mps"] ** 2 * cfg["freeboard_m"] * net["air_cd"]
+    width = np.ones(len(place))
+    width[[0, -1]] = 0.5
+    drag = (width * normal[:, 1] ** 2 * (push * wet + air)) @ normal
+    slip = facing[:, 1]
+    drag = drag + (width * push * route.ALONG_CD_AREA * slip * np.abs(slip)) @ facing
+    pull = np.zeros(2)
+    for line in frame["lines"]:
+        for key in ("bridle_upper", "bridle_lower"):
+            post, eye = map(np.array, line[key])
+            pull += (line[key + "_N"] * (eye - post) / np.linalg.norm(eye - post))[:2]
+    # The barrier stays where the map draws it, with both ends sharing the pull along the line.
+    path = route.course(cfg)
+    slid = place[:, 0] - path["rest"][:, 0]
+    assert np.abs(slid).max() < 1
+    ends = {leg["id"]: leg["tension_N"] for leg in run["route"]["legs"]}
+    assert min(ends[k] for k in ("32", "63", "79F", "77F")) > 8000
+    # Every newton of drag must reach the buoys, along the line as well as across it.
+    assert np.abs(drag + pull).max() < 0.02 * np.linalg.norm(drag)
+
+
+def test_joint_rule_still_ties_offshore_legs_every_25m(tmp_path, monkeypatch):
+    plan = json.loads(route.CONFIG.read_text()) | {"attachment": "joints"}
+    source = tmp_path / "route.json"
+    source.write_text(json.dumps(plan))
+    monkeypatch.setattr(route, "CONFIG", source)
+    cfg = case_config("case1")
+    legs = route.layout(cfg, route.course(cfg))
+    assert [leg["node"] for leg in legs if leg["side"] == "offshore"] == list(range(0, 751, 25))
+
+
 def test_section_reads_as_a_pilot_case(short, tmp_path):
     cut = route.section(short)
     path = tmp_path / "case1.json"
@@ -120,7 +174,9 @@ def test_section_reads_as_a_pilot_case(short, tmp_path):
     frame = case["frames"][0]
     assert len(frame["lines"]) == 45
     assert frame["lines"][0]["id"] == "79F" and frame["lines"][-1]["id"] == "63"
-    assert [p[0] for p in frame["boom"]] == list(range(101))
+    # Posts may slide along the line, so stations are only near their nominal places.
+    along = np.array([p[0] for p in frame["boom"]])
+    assert len(along) == 101 and np.abs(along - np.arange(101)).max() < 4
     assert frame["route"]["lines"] == []
     first = case["route"]["section_first_node"]
     assert np.allclose(frame["route"]["boom"][first], frame["boom"][0], atol=0.006)

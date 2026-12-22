@@ -853,6 +853,10 @@
         white-space: nowrap;
         z-index: 2;
       }
+      /* Below the net, where it leaves the extension in view. */
+      .end-tag.below {
+        transform: translate(-50%, 45%);
+      }
       .end-tag b {
         display: block;
         color: var(--warm);
@@ -1550,26 +1554,85 @@
         .wave-select select {
           padding-inline: 8px 24px;
         }
+        #weather {
+          display: none;
+        }
+        #end-tensions .end-net,
+        .end-tag {
+          display: none;
+        }
+        #app {
+          grid-template-rows: auto minmax(255px, 1fr) auto auto;
+        }
       }
       #weather,
-      #drift {
+      #drift,
+      #extension {
         color: var(--dim);
         font-size: 11.5px;
         line-height: 1.3;
         min-height: 1lh;
         margin: 4px 3px 0;
       }
-      #drift {
+      #drift,
+      #extension {
         color: #e2b461;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 2px 8px;
       }
-      #drift-toggle[aria-pressed="true"] {
+      :is(#drift-toggle, #extension-toggle)[aria-pressed="true"] {
         background: #e2b461;
       }
-      #drift button {
+      #extension {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+      }
+      #extension[hidden],
+      #extension-turn[hidden] {
+        display: none;
+      }
+      #arrivals h3 {
+        margin: 14px 0 6px;
+        font-size: 14px;
+      }
+      #arrivals td {
+        padding: 3px 18px 3px 0;
+        font-variant-numeric: tabular-nums;
+      }
+      #arrivals td + td {
+        color: white;
+        font-weight: 600;
+      }
+      #extension-turn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 1 200px;
+        min-width: 0;
+      }
+      #extension-angle {
+        flex: 1;
+        min-width: 0;
+        width: 0;
+        height: 27px;
+        margin: 0;
+        accent-color: #e2b461;
+        touch-action: none;
+      }
+      #extension-degrees {
+        min-width: 4ch;
+        text-align: right;
+        color: white;
+        font-variant-numeric: tabular-nums;
+      }
+      #bay-share {
+        color: white;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      :is(#drift, #extension) button {
         border-color: #e2b46180;
         border-radius: 6px;
         padding: 4px 8px;
@@ -1633,6 +1696,11 @@
         font-size: 11.5px;
         line-height: 1.35;
       }
+      @media (max-width: 1070px) {
+        #drift-weather {
+          display: none;
+        }
+      }
       @media (max-width: 1000px) {
         #navigation button {
           font-size: 12px;
@@ -1656,7 +1724,8 @@
       }
       @media (max-width: 620px) {
         #weather,
-        #drift {
+        #drift,
+        #extension {
           font-size: 11px;
           margin: 3px 2px 0;
         }
@@ -1763,7 +1832,8 @@
       }
       @media (max-height: 500px) and (orientation: landscape) {
         #weather,
-        #drift {
+        #drift,
+        #extension {
           display: none;
         }
         #navigation {
@@ -1887,6 +1957,26 @@
             ></button>
             <span id="drift-weather"></span>
           </div>
+          <div id="extension" hidden>
+            <button
+              id="extension-toggle"
+              title="Add or remove the 200 m extension at the north end"
+            ></button>
+            <label
+              id="extension-turn"
+              title="Angle from the main barrier. 0° is in line, minus turns toward shore, plus turns out to sea"
+              ><input
+                id="extension-angle"
+                type="range"
+                step="1"
+                aria-label="Extension angle from the main barrier, in degrees"
+              /><output id="extension-degrees"></output
+            ></label>
+            <b
+              id="bay-share"
+              title="Share of the drifting sargassum that enters the bay. 100% is with no barriers"
+            ></b>
+          </div>
         </div>
         <div class="headtools">
           <a class="control desktop" id="limits" href="limits.html"
@@ -1958,6 +2048,7 @@
         <div id="leg-tension" class="hud" aria-live="polite" hidden></div>
         <div id="north-end-tag" class="hud end-tag" aria-hidden="true" hidden></div>
         <div id="south-end-tag" class="hud end-tag" aria-hidden="true" hidden></div>
+        <div id="tip-end-tag" class="hud end-tag" aria-hidden="true" hidden></div>
         <div
           id="end-tensions"
           class="hud"
@@ -2234,6 +2325,10 @@
             <label
               ><input type="checkbox" data-part="floats" />Post floats</label
             >
+            <label
+              ><input type="checkbox" data-part="extension" />200 m
+              extension</label
+            >
             <div class="kicker">Moorings</div>
             <label
               ><input type="checkbox" data-part="buoys" />Buoy bodies</label
@@ -2442,6 +2537,42 @@
         at real speed unless you speed it up with the button under the case name. It adds no load
         to the barrier, and the load cases use their own current.
       </p>
+      <div id="arrivals" hidden>
+        <h3>Sargassum entering the bay</h3>
+        <table>
+          <tr><td>No barriers</td><td>100%</td></tr>
+          <tr><td>Main barrier only</td><td id="share-main"></td></tr>
+          <tr id="share-row">
+            <td id="share-name"></td>
+            <td id="share-both"></td>
+          </tr>
+        </table>
+        <p>
+          This follows evenly spaced sargassum on the one steady drift above and
+          counts what crosses the bay mouth. It assumes straight drift and that
+          nothing passes through, under or over the net, so real shares will be
+          higher at times. Sargassum turned away still lands somewhere: with the
+          extension bent toward shore, much of it piles up on the headland. Use
+          the figure to compare angles, not as a forecast.
+        </p>
+      </div>
+      <p>
+        The <b>200 m extension</b> starts at the main barrier's north end. At 0°
+        it continues in line. Minus turns it toward the shore, until the net
+        touches the bed near the beach. Plus turns it out to sea. It opens at
+        −25°, the angle on the April 2026 map. Its 12 anchors keep their mapped
+        distances and turn with it, moving closer in where that would put them
+        ashore, and each rope is cut again to suit.
+      </p>
+      <p>
+        Its loads come from the same mooring solver, run every 5° for each wave
+        and tension setting and blended in between. The extension is solved
+        together with the last 250 m of the main barrier, so the loads at
+        anchors 32 and 63 also change with the angle. Lines that go slack and
+        snap tight make end loads uncertain, by up to about 10 kN in the
+        largest waves. Nothing here has been
+        checked against measured loads.
+      </p>
       <p>
         The white mesh has 18 mm openings. From a distance its strands are drawn
         thicker than they are so the net stays visible, which makes it look more
@@ -2457,9 +2588,11 @@
         The <b>100 m reach</b> uses uniform depth. The drawn bed is levelled to
         that depth around the rig and follows the survey elsewhere. A
         <b>Whole barrier</b> case moves one contiguous 750 m main barrier
-        (excluding the northern extension) on a smooth, slightly offshore-convex
-        alignment with 100 kN longitudinal pretension across the two continuous
-        16-ton rated top and bottom lines so each 25 m section pulls straight,
+        on a smooth, slightly offshore-convex
+        alignment. The tension menu sets 25 kN (Optimized) or 100 kN (High) of
+        pretension along the two continuous 16-ton rated lines. Each mooring is
+        tied to the post nearest its anchor. The real attachment posts are not
+        recorded. The barrier is
         anchored on all 45 April 2026 map coordinates with fixed 10 m chains and
         stretch-adjusted ropes. Every mooring along the full 750 m barrier can
         be selected, plotted and inspected. Shoreward current is positive. The
@@ -2538,6 +2671,7 @@
       __THREE_ASSEMBLY__;
       __THREE_SITE__;
       __THREE_ROUTE__;
+      __THREE_EXTENSION__
       __THREE_SARGASSUM__;
       __THREE_SEA__;
     </script>

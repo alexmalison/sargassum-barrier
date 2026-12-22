@@ -107,6 +107,10 @@ three:
     python -m barrier.site_view
     python -m barrier.three_view
 
+# Solve the 200 m extension at every saved angle, wave height and tension profile (about 20 min).
+extension *args:
+    python -m barrier.extension {{ args }}
+
 # Extract the skinned Blender model, its materials and floating rafts.
 export-three:
     blender -b --factory-startup -noaudio models/waterline.blend --python-exit-code 1 --python scripts/export_three.py
@@ -133,6 +137,7 @@ verify-three:
     node --check src/barrier/three/sea.js
     node --check src/barrier/three/site.js
     node --check src/barrier/three/route.js
+    node --check src/barrier/three/extension.js
     node --check src/barrier/three/sargassum.js
     node scripts/check_three.cjs
 

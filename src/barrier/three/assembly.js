@@ -94,7 +94,11 @@ function createAssembly(scene, run, model) {
   const legs = first.lines.length;
   if (
     model.bones.length !== first.boom.length ||
-    model.bones.some((b, i) => parseFloat(b.userData.name) !== first.boom[i][0])
+    // Whole-route posts also slide along the line, so there the order gives the station.
+    model.bones.some(
+      (b, i) =>
+        parseFloat(b.userData.name) !== (run.route ? i : first.boom[i][0]),
+    )
   )
     throw new Error(
       "This simulation has different screen stations from the Blender model.",
@@ -439,5 +443,5 @@ function createAssembly(scene, run, model) {
   }
   update(first);
   scene.add(root);
-  return { update, rafts, dispose };
+  return { model, update, rafts, dispose };
 }

@@ -175,6 +175,8 @@ async function net(page) {
 
 // Sargassum drifts west, slides down the barrier and enters only by the north gap.
 async function drift(page) {
+  await page.click("#extension-toggle");
+  await page.waitForTimeout(300);
   const seen = await page.evaluate(() => {
     const boom = frame.route.boom;
     const north = boom.at(-1),
@@ -269,6 +271,104 @@ async function drift(page) {
   console.log("Sargassum follows the barrier and the north gap:", seen);
 }
 
+// The extension turns with its moorings, changes the loads and keeps sargassum out.
+async function extends200(page) {
+  assert.equal(await page.innerText("#extension-toggle"), "Extension: on");
+  const seen = await page.evaluate(() => {
+    const out = [];
+    for (const deg of [extension.least, -40, -25, -12, 0, 8, extension.most]) {
+      el("extension-angle").value = deg;
+      el("extension-angle").dispatchEvent(new Event("input"));
+      const obstacle = extension.obstacle(scenery.surveyed);
+      sargassum.route(obstacle);
+      const { end, dir, normal, length } = obstacle;
+      // No mat may cross the extension between its hinge and its outer end.
+      const place = (mat, t) => {
+        const at = sargassum.locate({ ...mat, phase: 0 }, t);
+        if (!at) return null;
+        const p = [at.x - end[0], at.y - end[1]];
+        return {
+          s: p[0] * dir[0] + p[1] * dir[1],
+          d: p[0] * normal[0] + p[1] * normal[1],
+        };
+      };
+      const cuts = (last, now) => {
+        if (!last || !now || last.d >= 0 || now.d <= 0) return false;
+        const cut = last.s + ((now.s - last.s) * last.d) / (last.d - now.d);
+        // Mats rounding the end may clip its last few centimetres between samples.
+        return cut > 0.2 && cut < length - 0.2;
+      };
+      let crossed = 0;
+      for (const mat of sargassum.mats.filter((_, i) => i % 3 === 0)) {
+        let last = null;
+        for (let t = 0; t < 11500; t += 40) {
+          const now = place(mat, t);
+          if (!now) break;
+          // A 40 s chord can cut a corner that the mat goes round, so look closer.
+          if (cuts(last, now))
+            for (let u = t - 39; u <= t; u++)
+              if (cuts(place(mat, u - 1), place(mat, u))) crossed++;
+          last = now;
+        }
+      }
+      const legs = run.route.legs.filter((l) => l.part === "extension");
+      const lines = legs.map((l) => frame.lines.find((k) => k.id === l.id));
+      const hinge = frame.route.boom.at(-1);
+      const tip = lines.find((l) => l.id === "40").bridle_upper[0];
+      const turn = Math.atan2(tip[1] - end[1], tip[0] - end[0]);
+      const straight = Math.atan2(dir[1], dir[0]) + (deg * Math.PI) / 180;
+      const beds = lines.map((l) => {
+        const [x, y, z] = l.nodes[0];
+        return scenery.surveyed(x, y) - z;
+      });
+      out.push({
+        deg: extension.angle(),
+        shown: ((straight - turn) * 180) / Math.PI,
+        reach: Math.hypot(tip[0] - hinge[0], tip[1] - hinge[1]),
+        crossed,
+        share: sargassum.share(obstacle),
+        legs: lines.length,
+        bed: Math.max(...beds.map(Math.abs)),
+        finite: lines.every((l) => l.tension_N >= 0 && l.anchor_N >= 0),
+        end: Math.max(
+          ...run.frames.map((f) => f.lines.find((l) => l.id === "32").tension_N),
+        ),
+      });
+    }
+    return out;
+  });
+  console.table(seen);
+  for (const s of seen) {
+    assert.equal(s.crossed, 0, "Sargassum crossed the extension at " + s.deg);
+    assert(Math.abs(s.shown - s.deg) < 1.5, "Drawn at " + s.shown);
+    assert(Math.abs(s.reach - 200) < 3 && s.legs === 12 && s.finite);
+    // Near the beach a buried anchor is taken to lie at least 1 m down.
+    assert(s.bed < 1, "Extension anchors left the bed by " + s.bed);
+  }
+  assert(seen[0].share < 0.01 && seen.at(-1).share > seen[4].share);
+  assert(new Set(seen.map((s) => Math.round(s.end))).size > 4);
+  assert.match(await page.evaluate(() => viewLink()), /ext=20/);
+  // At the mapped angle the outer end stays in view at any window size.
+  await page.evaluate(() => {
+    el("extension-angle").value = -25;
+    el("extension-angle").dispatchEvent(new Event("input"));
+  });
+  await page.selectOption("#station", "67");
+  assert.match(await page.innerText("#leg-tension"), /67 · Ext\. inshore 200 m/);
+  await page.click("#extension-toggle");
+  const off = await page.evaluate(() => ({
+    legs: frame.lines.length,
+    chosen,
+    share: el("bay-share").textContent,
+    listed: el("station").options.length,
+  }));
+  assert(off.legs === 45 && off.listed === 45 && off.chosen === "32");
+  assert.match(off.share, /^2\d% enters bay$/);
+  assert(await page.isHidden("#extension-turn"));
+  await page.click("#extension-toggle");
+  assert.equal(await page.evaluate(() => frame.lines.length), 57);
+}
+
 async function whole(page) {
   await open(
     page,
@@ -305,6 +405,7 @@ async function whole(page) {
   );
   await page.uncheck("#loads");
   await page.click("#close-layers");
+  await extends200(page);
   await drift(page);
   await page.selectOption("#case", "case1");
   await page.waitForFunction(() => run.case === "case1" && !barrier);

@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, createRoute, createSargassum, driftWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+/* global THREE, createAssembly, createRoute, createExtension, decodeExtension, mappedAngle, createSargassum, driftWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -11,7 +11,7 @@ const shownAtStart = (query.get("show") || "").split(",");
 // Survey overlays start hidden. A shared link lists the ones to show.
 const optional = ["contours", "soundings", "coverage"];
 // Scenery the Cycles still does not draw.
-const scenic = new Set(["land", "route", "places", ...optional]);
+const scenic = new Set(["land", "route", "places", "extension", ...optional]);
 const layers = {
   hidden: new Set(
     layerInputs
@@ -229,6 +229,7 @@ let index = 0,
   playStart = 0,
   startFrame = 0,
   sargassum = null,
+  extension = null,
   driftS = 0;
 const waterNames = ["Cutaway", "Water on", "Water off"];
 const speedModes = [1, 0.5, 0.25, 2];
@@ -705,7 +706,7 @@ function focus() {
       : new THREE.Vector3(50, -2, (reachSpan[0] + reachSpan[1]) / 2);
   if (view === "bay")
     return run.route
-      ? new THREE.Vector3(10, 0, -20)
+      ? new THREE.Vector3(extension ? 50 : 10, 0, extension ? -32 : -20)
       : new THREE.Vector3(50, 0, -150);
   if (view === "dive")
     return point(leg.bridle_lower[1])
@@ -791,6 +792,7 @@ function resize() {
 }
 function paint() {
   if (!renderer || !run || !frame || !sea || busy) return;
+  if (syncExtension()) pose();
   const leg = current();
   // Keep depth precision for distant shallows when the camera pulls back.
   const range = camera.position.distanceTo(controls.target);
@@ -885,9 +887,7 @@ function paint() {
     if (at.visible) {
       const meta = run.route?.legs?.find((item) => item.id === leg.id);
       const where = meta
-        ? (meta.side === "inshore" ? "Inshore " : "Offshore ") +
-          Math.round(meta.chainage_m) +
-          " m"
+        ? place(meta)
         : (isInshore(leg) ? "Inshore " : "Offshore ") +
           Math.round(leg.bridle_upper[0][0]) +
           " m";
@@ -1002,7 +1002,16 @@ function endGroups() {
       axialN: Math.max(...lines.map((l) => lineNetAxial(frame, l))),
     };
   };
-  return [pick(lastNode, "North end"), pick(0, "South end")].filter(Boolean);
+  const tip = frame.lines.filter((l) => l.id === "40" || l.id === "67");
+  const outer = tip.length && {
+    label: "Extension",
+    lines: tip,
+    post: tip[0].bridle_upper[0],
+    axialN: Math.max(...tip.map((l) => l.net_axial_N)),
+  };
+  return [pick(lastNode, "North end"), pick(0, "South end"), outer].filter(
+    Boolean,
+  );
 }
 function updateEndTensions() {
   const box = el("end-tensions");
@@ -1011,7 +1020,7 @@ function updateEndTensions() {
   const groups = endGroups();
   box.hidden = !groups.length;
   if (!groups.length) {
-    northTag.hidden = southTag.hidden = true;
+    northTag.hidden = southTag.hidden = el("tip-end-tag").hidden = true;
     endHudKey = "";
     return;
   }
@@ -1063,7 +1072,10 @@ function updateEndTensions() {
     });
     row.lastChild.textContent = "Top+Bot " + kN(g.axialN) + " kN";
   });
-  const tags = [northTag, southTag];
+  const tipTag = el("tip-end-tag");
+  tipTag.hidden = true;
+  northTag.classList.toggle("below", groups.length > 2);
+  const tags = [northTag, southTag, tipTag];
   groups.forEach((g, idx) => {
     const tag = tags[idx];
     const hasSelected = g.lines.some((l) => l.id === chosen);
@@ -1094,14 +1106,29 @@ let noted;
 function pose() {
   assembly.update(frame, chosen, layers);
   barrier?.update(frame, layers);
+  extension?.update(frame, layers);
 }
 function siteNote(leg) {
   const [x, y] = leg.anchor_site || leg.nodes[0];
-  const key = leg.id + run.depth_m + x + y;
+  const key = leg.id + run.depth_m + x + y + layers.hidden.has("extension");
   if (key === noted || !scenery) return;
   noted = key;
   const here = scenery.describe(x, y);
-  el("site-note").textContent = run.route
+  const own = run.route?.legs.find((l) => l.id === leg.id);
+  el("site-note").textContent = own?.part === "extension"
+    ? "Anchor " +
+      leg.id +
+      " is laid out again for this angle, " +
+      own.offset_m.toFixed(1) +
+      " m from its post in " +
+      own.depth_m.toFixed(1) +
+      " m of water, with " +
+      own.rope_m.toFixed(1) +
+      " m of rope and " +
+      own.chain_m +
+      " m of chain. The loads come from the solver, " +
+      "blended between angles solved 5° apart."
+    : run.route
     ? "The " +
       leg.id +
       " anchor rests on the surveyed bed, " +
@@ -1111,10 +1138,11 @@ function siteNote(leg) {
       ". " +
       (run.route.mapped_anchors
         ? "All " +
-          run.route.legs.length +
+          run.route.legs.filter((l) => l.part !== "extension").length +
           " anchors along the " +
           Math.round(run.route.length_m) +
-          " m main barrier use the April 2026 map coordinates with rope lengths adjusted on 10 m chains."
+          " m main barrier use the April 2026 map coordinates with rope lengths adjusted on 10 m chains." +
+          " Each is tied to the post nearest its anchor. Attachment posts and rope lengths are assumed."
         : "All " +
           run.route.legs.length +
           " leg positions along the " +
@@ -1357,6 +1385,16 @@ function plot() {
   ctx.fillStyle = "#ffffff";
   ctx.fill();
 }
+function readings() {
+  const leg = current();
+  el("upper").textContent = kN(leg.bridle_upper_N);
+  el("lower").textContent = kN(leg.bridle_lower_N);
+  el("anchor").textContent = kN(leg.anchor_N);
+  el("net").textContent = kN(lineNetAxial(frame, leg));
+  siteNote(leg);
+  el("rope").textContent = kN(leg.tension_N);
+  el("timeText").textContent = kN(series[index]) + " kN";
+}
 function show(i) {
   index = clamp(i, 0, run.frames.length - 1);
   frame = run.frames[index];
@@ -1376,13 +1414,7 @@ function show(i) {
     " <small>/ " +
     clock(run.frames.at(-1).t_s) +
     "</small>";
-  el("upper").textContent = kN(leg.bridle_upper_N);
-  el("lower").textContent = kN(leg.bridle_lower_N);
-  el("anchor").textContent = kN(leg.anchor_N);
-  el("net").textContent = kN(lineNetAxial(frame, leg));
-  siteNote(leg);
-  el("rope").textContent = kN(leg.tension_N);
-  el("timeText").textContent = kN(series[index]) + " kN";
+  readings();
   [...el("releases").children].forEach((item, i) =>
     item.classList.toggle(
       "done",
@@ -1431,6 +1463,78 @@ function bindDrift() {
     label();
   };
   label();
+}
+// Degrees from the main barrier. A shared link carries it.
+let extensionAngle = query.has("ext") ? Number(query.get("ext")) : NaN;
+let settled = null, // extension state the scene and drift were last worked out for
+  rerouting = 0;
+const percent = (share) =>
+  share > 0 && share < 0.005 ? "<1%" : Math.round(100 * share) + "%";
+const signed = (deg) =>
+  (deg < 0 ? "−" : deg > 0 ? "+" : "") + Math.abs(deg) + "°";
+// Bring the clip, readings and drift in step with the switch and slider.
+function syncExtension() {
+  el("extension").hidden = el("arrivals").hidden = !extension;
+  if (!extension) return false;
+  const on = !layers.hidden.has("extension");
+  const wanted = Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle;
+  const state = on ? wanted : "off";
+  if (state === settled) return false;
+  const before = settled;
+  settled = state;
+  if (before !== null) {
+    extension.apply(on, wanted);
+    // The number of moorings changes only with the switch.
+    if (on !== (before !== "off")) {
+      if (!frame.lines.some((l) => l.id === chosen)) {
+        chosen = "32";
+        anchor = null;
+      }
+      assembly.dispose();
+      assembly = createAssembly(scene, run, assembly.model);
+      anchorNames();
+      stations();
+    }
+    loadSeries();
+    readings();
+    plot();
+  }
+  const toggle = el("extension-toggle");
+  toggle.setAttribute("aria-pressed", String(on));
+  toggle.textContent = "Extension: " + (on ? "on" : "off");
+  el("extension-turn").hidden = !on;
+  el("extension-angle").value = extension.angle();
+  el("extension-degrees").textContent = signed(extension.angle());
+  const obstacle = on ? extension.obstacle(scenery.surveyed) : null;
+  const share = percent(sargassum.share(obstacle));
+  el("bay-share").textContent = share + " enters bay";
+  el("share-row").hidden = !on;
+  el("share-name").textContent =
+    "Main barrier and extension at " + signed(extension.angle());
+  el("share-both").textContent = share;
+  // Every mat needs a new path. While the slider moves, wait for a pause.
+  clearTimeout(rerouting);
+  const reroute = () => sargassum?.route(obstacle);
+  if (before === null) reroute();
+  else
+    rerouting = setTimeout(() => {
+      reroute();
+      if (!busy) paint();
+    }, 120);
+  return true;
+}
+function bindExtension() {
+  el("extension-toggle").onclick = () => {
+    if (busy) return;
+    if (!layers.hidden.delete("extension")) layers.hidden.add("extension");
+    syncLayers();
+    paint();
+  };
+  el("extension-angle").oninput = (e) => {
+    if (busy || !extension) return;
+    extensionAngle = +e.target.value;
+    paint();
+  };
 }
 function tick(t) {
   if (!playing || busy) return;
@@ -1505,31 +1609,65 @@ function pickCase(id) {
   script.onload = () => script.remove();
   document.body.append(script);
 }
-async function acceptBarrierCase(id, data) {
+function stations() {
+  const list = el("station");
+  list.replaceChildren();
+  const legMeta = new Map((run.route?.legs || []).map((l) => [l.id, l]));
+  for (const l of frame.lines) {
+    const meta = legMeta.get(l.id);
+    const name = meta
+      ? place(meta)
+      : (isInshore(l) ? "Inshore " : "Offshore ") + l.bridle_upper[0][0] + " m";
+    list.add(new Option(l.id + " · " + name, l.id));
+  }
+  list.value = chosen;
+}
+// Where a whole-barrier mooring is, such as "Offshore 425 m".
+function place(meta) {
+  const side = meta.side === "inshore" ? "Inshore " : "Offshore ";
+  return meta.part === "extension"
+    ? "Ext. " + side.toLowerCase() + meta.station_m + " m"
+    : side + Math.round(meta.chainage_m) + " m";
+}
+async function acceptBarrierCase(id, data, turning) {
   if (id !== preset) return;
   try {
     const binary = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
     const stream = new Blob([binary])
       .stream()
       .pipeThrough(new DecompressionStream("deflate"));
-    const [next, model, place] = await Promise.all([
+    const [next, model, ground, solved] = await Promise.all([
       new Response(stream).json(),
       (blender ??= loadBlenderModel()),
       (site ??= loadSite()),
+      decodeExtension(turning),
     ]);
-    scenery ??= createSite(scene, place, rippleMap());
+    scenery ??= createSite(scene, ground, rippleMap());
     if (id !== preset) return;
     if (!next.assumptions?.bridle || !next.frames?.[0]?.lines[0]?.bridle_upper)
       throw new Error("This run has no bridle geometry.");
     assembly?.dispose();
     barrier?.dispose();
     sargassum?.dispose();
+    extension?.dispose();
+    extension = null;
+    clearTimeout(rerouting);
+    settled = null;
     sea?.dispose();
     sea = null;
     run = next;
     reachSpan = drift();
     if (!customLoad) stress = Boolean(next.failure);
     el("station").replaceChildren();
+    if (run.route && solved) {
+      extension = createExtension(scene, run, solved);
+      extension.apply(
+        !layers.hidden.has("extension"),
+        Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
+      );
+      el("extension-angle").min = extension.least;
+      el("extension-angle").max = extension.most;
+    }
     frame = run.frames[0];
     const ids = frame.lines.map((l) => l.id);
     const suggested =
@@ -1546,22 +1684,7 @@ async function acceptBarrierCase(id, data) {
       : ids.includes("O3")
         ? "O3"
         : offshore[0]?.id || ids[0];
-    const legMeta = new Map((run.route?.legs || []).map((l) => [l.id, l]));
-    for (const l of frame.lines) {
-      const meta = legMeta.get(l.id);
-      const stationM = meta
-        ? Math.round(meta.chainage_m)
-        : l.bridle_upper[0][0];
-      const name =
-        l.id +
-        " · " +
-        (isInshore(l) ? "Inshore" : "Offshore") +
-        " " +
-        stationM +
-        " m";
-      el("station").add(new Option(name, l.id));
-    }
-    el("station").value = chosen;
+    stations();
     el("time").max = run.frames.length - 1;
     const wave = run.wave;
     const describe = wave.components
@@ -1582,6 +1705,7 @@ async function acceptBarrierCase(id, data) {
     assembly = createAssembly(scene, run, model);
     barrier = run.route ? createRoute(scene, run) : null;
     sargassum = run.route ? createSargassum(scene, run, scenery) : null;
+    if (extension) el("share-main").textContent = percent(sargassum.share(null));
     // Whole-route legs rest on the surveyed bed, so the drawn bed keeps its shape.
     if (!(initializing && query.has("level"))) levelled = !run.route;
     el("level").checked = levelled;
@@ -1699,6 +1823,7 @@ function viewLink() {
     level: +levelled,
     load: +stress,
     ...(driftRate > 1 && { drift: driftRate }),
+    ...(extension && { ext: extension.angle() }),
     ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
       ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),
     }),
@@ -1933,7 +2058,9 @@ function syncLayers() {
       : "";
   for (const input of layerInputs) {
     const id = input.dataset.part;
-    input.disabled = id === "rafts" && !sargassum && (!canShowRafts() || water !== 1);
+    input.disabled =
+      (id === "extension" && !extension) ||
+      (id === "rafts" && !sargassum && (!canShowRafts() || water !== 1));
     input.checked = !input.disabled && !layers.hidden.has(id);
   }
   el("layers").classList.toggle(
@@ -2005,6 +2132,7 @@ function bind() {
   bindStills();
   bindProbe();
   bindDrift();
+  bindExtension();
   const groups = new Map();
   for (const [id, { title, group }] of Object.entries(catalog)) {
     if (!groups.has(group)) {
