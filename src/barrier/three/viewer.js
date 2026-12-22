@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, createRoute, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+/* global THREE, createAssembly, createRoute, createSargassum, driftWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -227,7 +227,9 @@ let index = 0,
   playing = false,
   speed = 1,
   playStart = 0,
-  startFrame = 0;
+  startFrame = 0,
+  sargassum = null,
+  driftS = 0;
 const waterNames = ["Cutaway", "Water on", "Water off"];
 const speedModes = [1, 0.5, 0.25, 2];
 const positions = {
@@ -827,6 +829,12 @@ function paint() {
     sea,
     water === 1 && canShowRafts() && !layers.hidden.has("rafts"),
   );
+  sargassum?.update(frame, driftS, {
+    show: !layers.hidden.has("rafts"),
+    wet: water !== 2,
+    centre: sea.centre(),
+  });
+  driftNote();
   scene.fog.density =
     under > 0.5 ? (wide() ? 0.0025 : 0.012) : wide() ? 0.0004 : 0.0012;
   renderer.render(scene, camera);
@@ -1387,12 +1395,36 @@ function show(i) {
     plot();
   }
 }
-let timer = 0;
+let timer = 0,
+  lastTick = 0;
+// Real drift is too slow to see, so it runs faster the farther back the camera is.
+function driftRate() {
+  const range = camera.position.distanceTo(controls.target);
+  const rate = clamp(range / 7, 2, 60);
+  return rate < 10 ? Math.round(rate) : 5 * Math.round(rate / 5);
+}
+function driftNote() {
+  const note = el("drift");
+  note.hidden = !sargassum || layers.hidden.has("rafts");
+  if (note.hidden) return;
+  const { current_mps, wind_mps } = driftWeather;
+  const text =
+    "Sargassum ×" +
+    driftRate() +
+    " · " +
+    current_mps +
+    " m/s current from N · " +
+    wind_mps +
+    " m/s SE wind";
+  if (note.textContent !== text) note.textContent = text;
+}
 function tick(t) {
   if (!playing || busy) return;
   const next =
     (startFrame + Math.floor(((t - playStart) * speed * run.fps) / 1000)) %
     (run.frames.length - 1);
+  driftS += (Math.min(t - lastTick, 250) / 1000) * speed * driftRate();
+  lastTick = t;
   if (next !== index && next >= 0) show(next);
   timer = requestAnimationFrame(tick);
 }
@@ -1409,7 +1441,7 @@ function play(on) {
   );
   el("play").title = playing ? "Pause (Space)" : "Play (Space)";
   if (playing) {
-    playStart = performance.now();
+    playStart = lastTick = performance.now();
     startFrame = index;
     timer = requestAnimationFrame(tick);
   }
@@ -1477,6 +1509,7 @@ async function acceptBarrierCase(id, data) {
       throw new Error("This run has no bridle geometry.");
     assembly?.dispose();
     barrier?.dispose();
+    sargassum?.dispose();
     sea?.dispose();
     sea = null;
     run = next;
@@ -1534,6 +1567,7 @@ async function acceptBarrierCase(id, data) {
       "% blocked";
     assembly = createAssembly(scene, run, model);
     barrier = run.route ? createRoute(scene, run) : null;
+    sargassum = run.route ? createSargassum(scene, run, scenery) : null;
     // Whole-route legs rest on the surveyed bed, so the drawn bed keeps its shape.
     if (!(initializing && query.has("level"))) levelled = !run.route;
     el("level").checked = levelled;
@@ -1860,7 +1894,9 @@ function bindStills() {
 }
 
 function canShowRafts() {
+  // The drifting mats replace the still rafts along the whole barrier.
   return Boolean(
+    !sargassum &&
     run?.blocked_fraction > 0 &&
     !run.assumptions.heave &&
     !measuring &&
@@ -1882,7 +1918,7 @@ function syncLayers() {
       : "";
   for (const input of layerInputs) {
     const id = input.dataset.part;
-    input.disabled = id === "rafts" && (!canShowRafts() || water !== 1);
+    input.disabled = id === "rafts" && !sargassum && (!canShowRafts() || water !== 1);
     input.checked = !input.disabled && !layers.hidden.has(id);
   }
   el("layers").classList.toggle(

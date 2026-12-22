@@ -467,6 +467,8 @@ function ocean() {
       haze.visible = mode === 0 || depth > 0;
     },
     elevation,
+    // Middle of the saved wave field, as [along, shoreward].
+    centre: () => [middle, ys[(height - 1) / 2]],
     immersed: () => uniforms.immersed.value,
     dispose() {
       scene.remove(mesh, haze, beyond);

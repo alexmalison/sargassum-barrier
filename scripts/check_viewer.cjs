@@ -173,6 +173,72 @@ async function net(page) {
   console.log("The net stands out from the water by", gains.map(Math.round));
 }
 
+// Sargassum drifts west, slides down the barrier and enters only by the north gap.
+async function drift(page) {
+  const seen = await page.evaluate(() => {
+    const boom = frame.route.boom;
+    const north = boom.at(-1),
+      south = boom[0];
+    const { mats, locate, speed } = sargassum;
+    const live = (x) => {
+      const u = ((x - south[0]) / (north[0] - south[0])) * (boom.length - 1);
+      const i = Math.min(boom.length - 2, Math.floor(u));
+      return boom[i][1] + (boom[i + 1][1] - boom[i][1]) * (u - i);
+    };
+    const out = { crossed: 0, entered: 0, held: 0, spilled: 0, wrong: 0 };
+    for (const mat of mats) {
+      let last = null,
+        side = null,
+        by = null;
+      for (let t = 0; t < 11500; t += 40) {
+        const at = locate({ ...mat, phase: 0 }, t, live);
+        if (!at) break;
+        // Down the barrier is towards smaller stations.
+        if (last && at.x > last.x + 1e-6) out.wrong++;
+        if (at.held) by = "held";
+        if (at.x > south[0] && at.x < north[0]) {
+          const now = at.y < live(at.x) ? "sea" : "bay";
+          if (side === "sea" && now === "bay") out.crossed++;
+          side = now;
+        }
+        last = at;
+      }
+      if (by) out.held++;
+      if (by && last.x < south[0]) out.spilled++;
+      if (side === "bay") out.entered++;
+    }
+    const before = driftS;
+    const clock = performance.now();
+    for (let i = 0; i < 20; i++)
+      sargassum.update(frame, i, { show: true, wet: true, centre: [50, 0] });
+    out.ms = (performance.now() - clock) / 20;
+    const [e, n] = [
+      [-scenery.north.z, -scenery.north.x],
+      [scenery.north.x, -scenery.north.z],
+    ].map((axis) => {
+      const v = driftVelocity(scenery.north);
+      return v[0] * axis[0] + v[1] * axis[1];
+    });
+    return { ...out, speed, east: e, northward: n, before };
+  });
+  assert.equal(seen.crossed, 0, "Sargassum passed through the net");
+  assert.equal(seen.wrong, 0, "Sargassum moved north");
+  assert(seen.held > 500 && seen.entered > 300, JSON.stringify(seen));
+  assert.equal(seen.spilled, seen.held);
+  assert(seen.east < -0.1 && Math.abs(seen.northward) < 0.1);
+  assert(await page.isVisible("#drift"));
+  const start = await page.evaluate(() => (play(true), driftS));
+  await page.waitForFunction((from) => driftS > from + 5, start);
+  await page.evaluate(() => play(false));
+  await page.click("#layers");
+  await page.uncheck("[data-part=rafts]");
+  assert(await page.evaluate(() => !sargassum.mesh.visible));
+  assert(await page.isHidden("#drift"));
+  await page.check("[data-part=rafts]");
+  await page.click("#close-layers");
+  console.log("Sargassum follows the barrier and the north gap:", seen);
+}
+
 async function whole(page) {
   await open(
     page,
@@ -209,6 +275,7 @@ async function whole(page) {
   );
   await page.uncheck("#loads");
   await page.click("#close-layers");
+  await drift(page);
   await page.selectOption("#case", "case1");
   await page.waitForFunction(() => run.case === "case1" && !barrier);
   assert(await page.isChecked("#level"));

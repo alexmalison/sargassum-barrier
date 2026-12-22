@@ -133,6 +133,7 @@ verify-three:
     node --check src/barrier/three/sea.js
     node --check src/barrier/three/site.js
     node --check src/barrier/three/route.js
+    node --check src/barrier/three/sargassum.js
     node scripts/check_three.cjs
 
 # Repeat the numerical convergence checks, limiting cases and parameter variations.

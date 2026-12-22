@@ -217,6 +217,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         "__THREE_ASSEMBLY__",
         "__THREE_SITE__",
         "__THREE_ROUTE__",
+        "__THREE_SARGASSUM__",
         "__THREE_SEA__",
         "__THREE_VIEWER__",
     )
@@ -227,6 +228,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         "__THREE_ASSEMBLY__": (VIEW / "assembly.js").read_text(encoding="utf-8"),
         "__THREE_SITE__": (VIEW / "site.js").read_text(encoding="utf-8"),
         "__THREE_ROUTE__": (VIEW / "route.js").read_text(encoding="utf-8"),
+        "__THREE_SARGASSUM__": (VIEW / "sargassum.js").read_text(encoding="utf-8"),
         "__THREE_SEA__": (VIEW / "sea.js").read_text(encoding="utf-8"),
         "__THREE_VIEWER__": (VIEW / "viewer.js").read_text(encoding="utf-8"),
     }
