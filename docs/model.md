@@ -126,7 +126,7 @@ In the Optimized profile no anchor passes the unverified `58.84 kN` (6 Tn) compa
 
 ## The extension
 
-`just extension` solves the 200 m extension for the viewer's six wave heights and two tension profiles, with the barrier off and at 17 angles 5° apart. The viewer blends neighbouring angles.
+`just extension` solves the 200 m extension for the viewer's six wave heights and two tension profiles, with the barrier off and at 17 angles 5° apart. These runs are the reference for [the live loads in the viewer](#live-loads-in-the-viewer), which no longer plays them back.
 
 | Assumed element | Representation |
 | --- | --- |
@@ -164,6 +164,42 @@ Peak rope loads in kN on the main barrier's north end (`32`, `63`) and the exten
 | High, 5 m | +20° | 17.1 | 35.1 | 103.4 | 96.8 |
 
 With the extension on, inshore anchor `63` goes nearly slack in most settings. Turning the extension towards the shore moves load onto anchor `32`, which peaks at the −59° limit in every state. Seaward, the extension's own outer lines carry the most. With the extension off the shared stretch reproduces the whole-barrier peaks within 0.01 kN. These are comparisons between assumed layouts and not design loads.
+
+## Live loads in the viewer
+
+The viewer solves the main barrier and the extension together in the browser, for any current, wind and amount of held sargassum ([loads](../src/barrier/three/loads.js), [build-up](../src/barrier/three/buildup.js)). `just moorings` saves the anchor positions and rope lengths it needs, at every whole degree of the extension. The net, buoys, bridles, drag and waves follow the whole-route equations above, with three changes.
+
+- Net nodes are 2.5 m apart instead of 1 m, with one step of 1/240 s.
+- Each mooring is an elastic line whose pull follows from the distance between its ends, its stretch and the bow its own weight puts in it. Drag and inertia of the ropes and chains, and contact with the bed, are left out.
+- Current and wind can come from any direction. Drag still acts square to the net and along it. Waves stay regular, 5 s long and straight towards the shore.
+
+A run settles for 60 s and then records one wave period.
+
+| Compared with MoorDyn | Peak rope tension, median error | Largest error |
+| --- | ---: | ---: |
+| Main barrier, 12 saved wave and tension cases | up to 0.9 kN | 2.7 kN |
+| With the extension at −59°, −25°, 0° and +20°, same 12 cases | up to 0.9 kN | 4.2 kN (`63`, High, 4 m) |
+| Six new runs with other current and wind directions, uneven blockage and a push from held mats | up to 0.4 kN | 4.9 kN (`80F`, 3 m waves) |
+
+The largest errors are on lines that go slack and snap tight. In the six new runs the three most heavily loaded legs were each within 0.5 kN. Agreement with MoorDyn says nothing about agreement with the sea.
+
+### Sargassum held by the net
+
+Mats drift at the current plus 3% of the wind. Where their straight paths first meet the net they join a band along it. The flow pushes each mat along the net and friction holds it back, so it slides at the drift speed along the net minus the grip times the drift speed square to it, or stops. Mats leave at a free end and are held in a corner or against the shore. What arrives always equals what is held, has slid off and has got past.
+
+| Assumed value | Setting | Basis |
+| --- | --- | --- |
+| Weight of floating mats | 3.34 kg/m² | [Wang et al. (2018)](https://doi.org/10.1029/2018GL078858), wet, open sea |
+| Share of the sea under mats | 1%, adjustable | Assumed |
+| Duration | 12 h, adjustable | Assumed |
+| Grip of the net | 0.5, adjustable | Assumed. No measurement found |
+| Clogged beforehand | 20%, adjustable | The owner's Case 1 entry |
+| Packed weight at the net | 200 kg/m³ | Between reported values of about 122 loose and 200–420 piled |
+| Shape of the band | Wedge ten times wider than deep, no deeper than the 1 m draft | Assumed |
+| Widest band | 20 m. The rest gets under or over the net | Assumed |
+| Friction between water and mat | 0.03 | Assumed |
+
+The depth of the wedge at the net, as a share of the draft, replaces the blocked fraction b wherever it is larger than the clogging set beforehand. The mat's own push per metre is ½ × 1025 × 0.03 × drift speed² × band width. A sliding mat passes on only its friction along the net. The mass of the held mat, waves breaking up the band, sinking weed and the shelter it gives are left out. These loads compare settings. They are not design loads.
 
 ## What remains unresolved
 

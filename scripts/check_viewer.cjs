@@ -1,5 +1,6 @@
 // Exercise the distributed page and WebGL controls with real browser input.
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require(
   process.env.PLAYWRIGHT_DRIVER || "playwright-core",
@@ -13,6 +14,18 @@ const orbit = "button[data-drag=orbit]";
 const delta = (a, b) => a.map((x, i) => x - b[i]);
 const norm = (v) => Math.hypot(...v);
 
+// Whole-barrier loads are worked out in the page after every change.
+const ready = (page) => page.waitForFunction(() => !busy && loadsReady());
+const peakRopes = (page) =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      frame.lines.map((l, i) => [
+        l.id,
+        Math.max(...run.frames.map((f) => f.lines[i].tension_N)),
+      ]),
+    ),
+  );
+
 async function open(page, link = url) {
   await page.goto(link);
   await page.waitForFunction(
@@ -24,6 +37,7 @@ async function open(page, link = url) {
     await page.locator("#loading").isHidden(),
     await page.innerText("#loading"),
   );
+  await ready(page);
 }
 
 async function pose(page) {
@@ -176,7 +190,7 @@ async function net(page) {
 // Sargassum drifts west, slides down the barrier and enters only by the north gap.
 async function drift(page) {
   await page.click("#extension-toggle");
-  await page.waitForTimeout(300);
+  await ready(page);
   const seen = await page.evaluate(() => {
     const boom = frame.route.boom;
     const north = boom.at(-1),
@@ -250,7 +264,15 @@ async function drift(page) {
     );
     return Math.hypot(b.x - a.x, b.y - a.y) / 100;
   });
-  assert(slide > 0.1 && slide < 0.2, "Speed along the net " + slide);
+  // Drift speed along the net, less the grip times the drift speed square to it.
+  const due = await page.evaluate(() => {
+    const [a, b] = [frame.route.boom[0], frame.route.boom.at(-1)];
+    const size = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [tx, ty] = [(b[0] - a[0]) / size, (b[1] - a[1]) / size];
+    const [vx, vy] = sargassum.velocity();
+    return Math.abs(vx * tx + vy * ty) - seaState.grip * Math.abs(vy * tx - vx * ty);
+  });
+  assert(due > 0.04 && Math.abs(slide / due - 1) < 0.15, "Speed along the net " + slide + ", due " + due);
   console.log("Real-speed drift:", pace, "× clock,", slide, "m/s along the net");
   await page.click("#drift-rate");
   await page.click("#drift-rate");
@@ -275,15 +297,96 @@ async function drift(page) {
   console.log("Sargassum follows the barrier and the north gap:", seen);
 }
 
+// The roses on the main screen set the direction by dragging and the speed by buttons.
+async function roses(page) {
+  const now = () => page.evaluate(() => ({ ...driftWeather, solvedKey }));
+  const before = await now();
+  const box = await page.locator("#current-rose svg").boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  // Pull the arrow to the right of the screen.
+  await page.mouse.move(x, y - 15);
+  await page.mouse.down();
+  await page.mouse.move(x + 15, y - 10, { steps: 3 });
+  await page.mouse.move(x + 25, y, { steps: 3 });
+  await page.mouse.up();
+  assert(await page.isHidden("#flow-panel"), "Turning a rose opened the panel");
+  await page.click('#wind-rose [data-nudge="1"]');
+  await page.click('#current-rose [data-nudge="1"]');
+  await page.click('#current-rose [data-nudge="1"]');
+  await ready(page);
+  const after = await now();
+  assert(Math.abs(after.current_mps - 0.4) < 1e-9 && after.wind_mps === 9);
+  assert(after.current_to !== before.current_to && after.current_to % 5 === 0);
+  assert.notEqual(after.solvedKey, before.solvedKey);
+  const shown = await page.evaluate(() => {
+    const a = el("current-rose").querySelector(".flow").getScreenCTM();
+    return Math.atan2(-a.c, -a.d) * (180 / Math.PI);
+  });
+  assert(Math.abs(Math.abs(shown) - 90) < 3, "The arrow points " + shown);
+  await page.evaluate(() => {
+    Object.assign(driftWeather, usualWeather);
+    paint();
+  });
+  await ready(page);
+  console.log("The roses set the current and wind from the main screen.");
+}
+
+// The panels over the model stay clear of each other on phones of common sizes.
+async function clearPanels(page) {
+  await open(
+    page,
+    url.replace("case=case1", "case=route-case1").replace("surface", "bay"),
+  );
+  await ready(page);
+  assert(await page.isVisible("#current-rose"));
+  for (const [width, height] of [
+    [390, 844],
+    [390, 664],
+    [375, 553],
+    [320, 590],
+    [844, 390],
+    [568, 320],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    const clashes = await page.evaluate(() => {
+      const boxes = [
+        ...document.querySelectorAll(
+          ".rose, .tools, .tabs, #navigation, #water-tools, #end-tensions, aside, footer",
+        ),
+      ]
+        .filter((e) => e.checkVisibility())
+        .map((e) => [e.id || e.className || e.tagName, e.getBoundingClientRect()]);
+      return boxes.flatMap(([a, p], i) =>
+        boxes
+          .slice(i + 1)
+          .filter(
+            ([, q]) =>
+              p.left < q.right - 1 &&
+              q.left < p.right - 1 &&
+              p.top < q.bottom - 1 &&
+              q.top < p.bottom - 1,
+          )
+          .map(([b]) => a + " over " + b),
+      );
+    });
+    assert.deepEqual(clashes, [], width + " × " + height);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  console.log("The panels stay clear of each other on phones.");
+}
+
 // The reader sets the current and wind. Mats follow them past either face of the net.
 async function flow(page) {
   assert.match(await page.innerText("#current-rose"), /0\.20 m\/s\s+to S/);
   assert.match(await page.innerText("#wind-rose"), /8 m\/s\s+from SE/);
   assert.doesNotMatch(await page.evaluate(() => viewLink()), /[?&](wind|current)=/);
-  await page.click("#wind-rose");
+  await roses(page);
+  await page.click("#wind-rose .face");
   assert(await page.isVisible("#flow-panel"));
   const usual = await page.innerText("#bay-share");
-  const loads = await page.innerText("#end-tensions");
+  const calm = await peakRopes(page);
+  assert.match(await page.innerText("#held"), /t met the net: .* t on it now/);
   const slide = (values) =>
     page.evaluate((values) => {
       for (const [id, value] of Object.entries(values)) {
@@ -308,7 +411,7 @@ async function flow(page) {
       "wind-speed": wind,
       "wind-way": from,
     });
-    await page.waitForTimeout(500);
+    await ready(page);
     seen.push(
       await page.evaluate(() => {
         const line = frame.route.boom;
@@ -360,23 +463,91 @@ async function flow(page) {
   const link = await page.evaluate(() => viewLink());
   assert.match(link, /current=0\.3%2C200/);
   assert.match(link, /wind=6%2C60/);
-  assert.equal(await page.innerText("#end-tensions"), loads);
+  await stormy(page);
   await page.click("#usual-flow");
+  await ready(page);
+  const again = await peakRopes(page);
+  for (const id of Object.keys(calm))
+    assert(Math.abs(again[id] - calm[id]) < 50, "Reset changed the loads at " + id);
   assert.equal(await page.innerText("#bay-share"), usual);
+  await piles(page, calm);
   await page.click("#close-flow");
   assert(await page.isHidden("#flow-panel"));
+}
+
+// Case 1's own conditions must bring back the loads that MoorDyn saved for it.
+async function stormy(page) {
+  await page.click("#storm-flow");
+  if ((await page.innerText("#extension-toggle")).endsWith("on"))
+    await page.click("#extension-toggle");
+  await ready(page);
+  const live = await peakRopes(page);
+  const rows = readFileSync("data/derived/route/case1-legs.csv", "utf8")
+    .trim()
+    .split("\n")
+    .map((row) => row.split(","));
+  const column = rows[0].indexOf("tension_N");
+  const errors = rows
+    .slice(1)
+    .map((row) => [row[0], Math.abs(live[row[0]] - Number(row[column]))])
+    .sort((a, b) => b[1] - a[1]);
+  assert.equal(errors.length, Object.keys(live).length);
+  assert(errors[0][1] < 1500, "Live loads left MoorDyn at " + errors[0]);
+  assert.match(await page.innerText("#weather"), /1\.50 m\/s .*net 20% blocked/);
+  console.log("Live storm loads: worst rope", errors[0].join(" "), "N from MoorDyn");
+}
+
+// Sargassum that cannot slide off builds up, blocks the net and adds load.
+async function piles(page, calm) {
+  const set = (values) =>
+    page.evaluate((values) => {
+      Object.assign(driftWeather, { current_mps: 0.4, current_to: 305, wind_mps: 10,
+        wind_from: 125 });
+      Object.assign(seaState, values);
+      paint();
+    }, values);
+  const state = () =>
+    page.evaluate(() => {
+      const r = extension.result();
+      return {
+        met: r.arrived_t,
+        rest: r.held_t + r.off_t + r.past_t,
+        held: r.held_t,
+        packed: sargassum.packed(),
+        blocked: Math.max(...r.blocked),
+      };
+    });
+  const pull = async () =>
+    Object.values(await peakRopes(page)).reduce((a, b) => a + b, 0);
+  const results = [];
+  for (const hours of [0, 3, 24]) {
+    await set({ cover: 1, hours });
+    await ready(page);
+    results.push({ hours, pull: await pull(), ...(await state()) });
+  }
+  console.table(results);
+  const [none, some, most] = results;
+  assert(none.held === 0 && none.packed === 0);
+  assert(some.held > 10 && most.held > some.held && most.packed > 1000);
+  assert(some.pull > none.pull && most.pull > some.pull);
+  for (const r of results) assert(Math.abs(r.met - r.rest) < 1e-6 * (1 + r.met));
+  assert.match(await page.evaluate(() => viewLink()), /sea=1%2C24%2C0\.5%2C20/);
+  await page.click("#usual-flow");
+  await ready(page);
+  assert(Object.keys(calm).length === Object.keys(await peakRopes(page)).length);
 }
 
 // The extension turns with its moorings, changes the loads and keeps sargassum out.
 async function extends200(page) {
   assert.equal(await page.innerText("#extension-toggle"), "Extension: on");
-  const seen = await page.evaluate(() => {
+  const seen = await page.evaluate(async () => {
     const out = [];
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
     for (const deg of [extension.least, -40, -25, -12, 0, 8, extension.most]) {
       el("extension-angle").value = deg;
       el("extension-angle").dispatchEvent(new Event("input"));
-      const obstacle = extension.obstacle(scenery.surveyed);
-      sargassum.route(obstacle);
+      while (!loadsReady()) await wait(20);
+      const obstacle = extension.obstacle(deg, scenery.surveyed);
       const { end, dir, normal, length } = obstacle;
       // No mat may cross the extension between its hinge and its outer end.
       const place = (mat, t) => {
@@ -422,7 +593,7 @@ async function extends200(page) {
         shown: ((straight - turn) * 180) / Math.PI,
         reach: Math.hypot(tip[0] - hinge[0], tip[1] - hinge[1]),
         crossed,
-        share: sargassum.share(obstacle),
+        share: sargassum.share(obstacle).share,
         legs: lines.length,
         bed: Math.max(...beds.map(Math.abs)),
         finite: lines.every((l) => l.tension_N >= 0 && l.anchor_N >= 0),
@@ -450,9 +621,11 @@ async function extends200(page) {
     el("extension-angle").value = -25;
     el("extension-angle").dispatchEvent(new Event("input"));
   });
+  await ready(page);
   await page.selectOption("#station", "67");
   assert.match(await page.innerText("#leg-tension"), /67 · Ext\. inshore 200 m/);
   await page.click("#extension-toggle");
+  await ready(page);
   const off = await page.evaluate(() => ({
     legs: frame.lines.length,
     chosen,
@@ -463,6 +636,7 @@ async function extends200(page) {
   assert.match(off.share, /^(2|3)\d% enters bay$/);
   assert(await page.isHidden("#extension-turn"));
   await page.click("#extension-toggle");
+  await ready(page);
   assert.equal(await page.evaluate(() => frame.lines.length), 57);
 }
 
@@ -503,12 +677,19 @@ async function whole(page) {
   await page.uncheck("#loads");
   await page.click("#close-layers");
   await extends200(page);
-  await drift(page);
-  await flow(page);
   await page.selectOption("#case", "case1");
   await page.waitForFunction(() => run.case === "case1" && !barrier);
   assert(await page.isChecked("#level"));
   console.log("Verified the whole-route case, its bed and the section seam.");
+}
+
+async function conditions(page) {
+  await open(
+    page,
+    url.replace("case=case1", "case=route-case1").replace("surface", "bay"),
+  );
+  await drift(page);
+  await flow(page);
 }
 
 async function touch(page) {
@@ -732,7 +913,18 @@ async function release(page) {
   );
 }
 
+// Every part by default. Name some to run them on their own, side by side.
+const parts = {
+  desktop: { mobile: false, run: [desktop, bay, net, release] },
+  whole: { mobile: false, run: [whole] },
+  conditions: { mobile: false, run: [conditions] },
+  phone: { mobile: true, run: [touch, closeup, open, reach] },
+  clean: { mobile: true, run: [clearPanels, open, clean] },
+};
+
 async function main() {
+  const named = process.argv.slice(2);
+  assert(named.every((name) => name in parts), "Parts: " + Object.keys(parts));
   const browser = await chromium.launch({
     channel: "chromium",
     args: [
@@ -744,7 +936,8 @@ async function main() {
   });
   const errors = [];
   try {
-    for (const mobile of [false, true]) {
+    for (const name of named.length ? named : Object.keys(parts)) {
+      const { mobile, run } = parts[name];
       const page = await browser.newPage({
         reducedMotion: "reduce",
         isMobile: mobile,
@@ -755,19 +948,7 @@ async function main() {
       });
       page.setDefaultTimeout(90000);
       page.on("pageerror", (e) => errors.push(e.message));
-      if (mobile) {
-        await touch(page);
-        await closeup(page);
-        await open(page);
-        await reach(page);
-        await clean(page);
-      } else {
-        await desktop(page);
-        await bay(page);
-        await whole(page);
-        await net(page);
-        await release(page);
-      }
+      for (const check of run) await check(page);
       await page.close();
     }
     assert.deepEqual(errors, []);

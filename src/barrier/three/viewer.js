@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, createRoute, createExtension, decodeExtension, mappedAngle, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+/* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -793,7 +793,7 @@ function resize() {
 function paint() {
   if (!renderer || !run || !frame || !sea || busy) return;
   flowNote();
-  if (syncExtension()) pose();
+  syncExtension();
   const leg = current();
   // Keep depth precision for distant shallows when the camera pulls back.
   const range = camera.position.distanceTo(controls.target);
@@ -1133,8 +1133,7 @@ function siteNote(leg) {
       own.rope_m.toFixed(1) +
       " m of rope and " +
       own.chain_m +
-      " m of chain. The loads come from the solver, " +
-      "blended between angles solved 5° apart."
+      " m of chain."
     : run.route
     ? "The " +
       leg.id +
@@ -1453,9 +1452,38 @@ function driftNote() {
 }
 // Current is named by where it flows to and wind by where it blows from.
 const flows = {
-  current: { speed: "current_mps", way: "current_to", word: "to ", most: 2 },
-  wind: { speed: "wind_mps", way: "wind_from", word: "from ", most: 25 },
+  current: { speed: "current_mps", way: "current_to", word: "to ", most: 2, step: 0.1 },
+  wind: { speed: "wind_mps", way: "wind_from", word: "from ", most: 25, step: 1 },
 };
+// Sargassum settings, each picked from a short list.
+const seaSteps = {
+  cover: { steps: [0, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20], text: (v) => v + "% of sea" },
+  hours: { steps: [0, 1, 3, 6, 12, 24, 48, 72], text: (v) => v + " h" },
+  grip: {
+    steps: [0, 0.25, 0.5, 0.75, 1, 1.5, 2],
+    text: (v) => v + (v < 0.5 ? " slips" : v > 1 ? " snags" : ""),
+  },
+  clogged: { steps: [0, 10, 20, 30, 40, 60, 80, 100], text: (v) => v + "%" },
+};
+(query.get("sea") || "").split(",").forEach((text, i) => {
+  const [key, { steps }] = Object.entries(seaSteps)[i] || ["", {}];
+  if (steps?.includes(parseFloat(text))) seaState[key] = parseFloat(text);
+});
+// Case 1 as the owner entered it: everything straight at the shore on a net 20% blocked.
+function stormFlow() {
+  const shoreward = new THREE.Vector3(0, 0, -1);
+  const east = new THREE.Vector3(-scenery.north.z, 0, scenery.north.x);
+  const to =
+    (Math.atan2(shoreward.dot(east), shoreward.dot(scenery.north)) * 180) / Math.PI;
+  const way = (deg) => +((deg + 360) % 360).toFixed(1);
+  Object.assign(driftWeather, {
+    current_mps: 1.5,
+    current_to: way(to),
+    wind_mps: 15,
+    wind_from: way(to + 180),
+  });
+  Object.assign(seaState, { ...usualSea, cover: 0 });
+}
 const winds = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const wayName = (deg) => winds[Math.round(deg / 45) % 8];
 for (const [name, f] of Object.entries(flows)) {
@@ -1470,9 +1498,13 @@ let flowed = "";
 function flowNote() {
   for (const id of ["current-rose", "wind-rose"]) el(id).hidden = !sargassum;
   if (!sargassum) el("flow-panel").hidden = true;
-  const key = Object.values(driftWeather).join();
+  const key = Object.values({ ...driftWeather, ...seaState }).join();
   if (key === flowed) return;
   flowed = key;
+  for (const [name, { steps, text }] of Object.entries(seaSteps)) {
+    el("sea-" + name).value = steps.indexOf(seaState[name]);
+    el("sea-" + name + "-now").textContent = text(seaState[name]);
+  }
   for (const [name, f] of Object.entries(flows)) {
     const speed = driftWeather[f.speed],
       way = driftWeather[f.way];
@@ -1480,7 +1512,7 @@ function flowNote() {
     const toward = f.word + wayName(way);
     el(name + "-rose").querySelector("b").textContent = shown;
     el(name + "-rose").querySelector("small").textContent = toward;
-    el(name + "-rose").setAttribute(
+    el(name + "-rose").querySelector(".face").setAttribute(
       "aria-label",
       "Change the " + name + ": " + shown + " " + toward,
     );
@@ -1488,12 +1520,13 @@ function flowNote() {
     el(name + "-speed").value = speed;
     el(name + "-speed-now").textContent = shown;
     el(name + "-way").value = way;
-    el(name + "-way-now").textContent = toward + " · " + way + "°";
+    el(name + "-way-now").textContent = toward + " · " + Math.round(way) + "°";
   }
 }
 // The roses turn with the camera, so each arrow points the way it flows on screen.
+let roseTurn = 0; // degrees that north is turned on screen
 function turnRoses(turn) {
-  const deg = (turn * 180) / Math.PI;
+  const deg = (roseTurn = (turn * 180) / Math.PI);
   for (const [name, f] of Object.entries(flows)) {
     const rose = el(name + "-rose");
     if (rose.hidden) continue;
@@ -1506,6 +1539,51 @@ function turnRoses(turn) {
         `rotate(${90 * i} 0 0) translate(0 -24) rotate(${-90 * i - deg})`,
       );
   }
+}
+// Drag round a rose to turn its arrow. The buttons under it change the speed.
+function bindRose(name, f, changed) {
+  const rose = el(name + "-rose"),
+    face = rose.querySelector(".face");
+  let from = null,
+    turned = false;
+  face.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button) return;
+    from = [e.clientX, e.clientY];
+    turned = false;
+    face.setPointerCapture(e.pointerId);
+  });
+  face.addEventListener("pointermove", (e) => {
+    if (!from) return;
+    if (!turned && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6)
+      return;
+    turned = true;
+    const box = rose.querySelector("svg").getBoundingClientRect();
+    const x = e.clientX - box.x - box.width / 2,
+      y = e.clientY - box.y - box.height / 2;
+    if (Math.hypot(x, y) < 5) return;
+    // The arrow follows the finger. Wind is named by where it comes from.
+    const toward =
+      (Math.atan2(x, -y) * 180) / Math.PI - roseTurn - (name === "wind" ? 180 : 0);
+    driftWeather[f.way] = (((5 * Math.round(toward / 5)) % 360) + 360) % 360;
+    changed();
+  });
+  for (const end of ["pointerup", "pointercancel"])
+    face.addEventListener(end, () => (from = null));
+  // A drag must not also open the panel.
+  face.addEventListener(
+    "click",
+    (e) => {
+      if (turned) e.stopImmediatePropagation();
+      turned = false;
+    },
+    true,
+  );
+  for (const button of rose.querySelectorAll("[data-nudge]"))
+    button.onclick = () => {
+      const next = driftWeather[f.speed] + button.dataset.nudge * f.step;
+      driftWeather[f.speed] = +clamp(next, 0, f.most).toFixed(2);
+      changed();
+    };
 }
 function bindFlow() {
   const panel = el("flow-panel");
@@ -1530,8 +1608,23 @@ function bindFlow() {
         driftWeather[key] = +e.target.value;
         changed();
       };
+  for (const [name, { steps }] of Object.entries(seaSteps)) {
+    const input = el("sea-" + name);
+    input.max = steps.length - 1;
+    input.oninput = () => {
+      seaState[name] = steps[+input.value];
+      changed();
+    };
+  }
+  for (const [name, f] of Object.entries(flows)) bindRose(name, f, changed);
   el("usual-flow").onclick = () => {
     Object.assign(driftWeather, usualWeather);
+    Object.assign(seaState, usualSea);
+    changed();
+  };
+  el("storm-flow").onclick = () => {
+    if (busy || !sargassum) return;
+    stormFlow();
     changed();
   };
 }
@@ -1555,73 +1648,149 @@ function bindDrift() {
 }
 // Degrees from the main barrier. A shared link carries it.
 let extensionAngle = query.has("ext") ? Number(query.get("ext")) : NaN;
-let settled = null, // extension state the scene and drift were last worked out for
-  settledFlow = null, // and the current and wind
-  rerouting = 0;
+const savedMoorings = JSON.parse(el("moorings").textContent);
+let shownKey = "", // conditions the panels were last written for
+  solvedKey = "", // conditions of the loads on screen
+  shownGrip = null,
+  solving = false,
+  approach = null; // where the present drift meets the net
 const percent = (share) =>
   share > 0 && share < 0.005 ? "<1%" : Math.round(100 * share) + "%";
 const shareText = (share) => (share === null ? "–" : percent(share));
 const signed = (deg) =>
   (deg < 0 ? "−" : deg > 0 ? "+" : "") + Math.abs(deg) + "°";
-// Bring the clip, readings and drift in step with the switch and slider.
+const tonnes = (t) =>
+  t >= 10 || !t ? Math.round(t).toLocaleString("en") : t.toFixed(1);
+// Everything the live loads depend on besides the wave and tension, which come with the case.
+function conditions() {
+  const on = !layers.hidden.has("extension");
+  const angle = extension.limit(
+    Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
+  );
+  const flow = Object.values(driftWeather).join(),
+    sea = Object.values(seaState).join();
+  return { on, angle, flow, key: [on && angle, flow, sea].join("|") };
+}
+const loadsReady = () => !extension || (!solving && conditions().key === solvedKey);
+// Bring the panels in step with the controls, then ask for new loads.
 function syncExtension() {
   el("extension").hidden = el("arrivals").hidden = !extension;
-  if (!extension) return false;
-  const on = !layers.hidden.has("extension");
-  const wanted = Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle;
-  const state = on ? wanted : "off";
-  const flow = Object.values(driftWeather).join();
-  if (state === settled && flow === settledFlow) return false;
-  const before = settled;
-  const turned = state !== settled;
-  if (flow !== settledFlow) {
-    if (settledFlow !== null) sargassum.weather();
-    el("share-main").textContent = shareText(sargassum.share(null));
+  if (!extension) return;
+  const now = conditions();
+  if (now.key !== shownKey) {
+    const flowChanged = now.flow !== shownKey.split("|")[1];
+    shownKey = now.key;
+    if (flowChanged || seaState.grip !== shownGrip) sargassum.weather();
+    shownGrip = seaState.grip;
+    const toggle = el("extension-toggle");
+    toggle.setAttribute("aria-pressed", String(now.on));
+    toggle.textContent = "Extension: " + (now.on ? "on" : "off");
+    el("extension-turn").hidden = !now.on;
+    el("extension-angle").value = now.angle;
+    el("extension-degrees").textContent = signed(now.angle);
+    approach = shares(
+      now,
+      now.on ? extension.obstacle(now.angle, scenery.surveyed) : null,
+    );
   }
-  settled = state;
-  settledFlow = flow;
-  if (before !== null && turned) {
-    extension.apply(on, wanted);
-    // The number of moorings changes only with the switch.
-    if (on !== (before !== "off")) {
+  if (!busy && !solving && now.key !== solvedKey) refresh();
+}
+// Fill in what enters the bay with the net in its present shape.
+function shares(now, obstacle) {
+  el("share-main").textContent = shareText(sargassum.share(null).share);
+  const met = sargassum.share(obstacle);
+  const share = shareText(met.share);
+  const none = share === "–";
+  el("bay-share").textContent = none ? "None heads in" : share + " enters bay";
+  el("share-open").textContent = none ? "None heads in" : "100%";
+  el("share-row").hidden = !now.on;
+  el("share-name").textContent =
+    "Main barrier and extension at " + signed(now.angle);
+  el("share-both").textContent = share;
+  return met;
+}
+// Work out the loads for the present conditions and put them on screen. Changes made
+// meanwhile are picked up when this one is done.
+async function refresh() {
+  const mine = extension,
+    now = conditions();
+  solving = true;
+  el("app").classList.add("solving");
+  try {
+    const apply = await mine.solve({
+      on: now.on,
+      angle: now.angle,
+      sea: {
+        drift: sargassum.velocity(),
+        cover: seaState.cover / 100,
+        hours: seaState.hours,
+        grip: seaState.grip,
+        clogged: seaState.clogged / 100,
+        caught: approach.caught,
+        closed: now.on && now.angle <= mine.least,
+      },
+      ...localFlow(scenery.north),
+    });
+    if (mine !== extension) return;
+    const before = frame.lines.map((l) => l.id).join();
+    apply();
+    solvedKey = now.key;
+    index = Math.min(index, run.frames.length - 1);
+    frame = run.frames[index];
+    el("time").max = run.frames.length - 1;
+    if (frame.lines.map((l) => l.id).join() !== before) {
       if (!frame.lines.some((l) => l.id === chosen)) {
         chosen = "32";
         anchor = null;
       }
+      const { model } = assembly;
       assembly.dispose();
-      assembly = createAssembly(scene, run, assembly.model);
+      assembly = createAssembly(scene, run, model);
       anchorNames();
       stations();
     }
-    loadSeries();
-    readings();
-    plot();
+    const obstacle = now.on ? mine.obstacle(now.angle, scenery.surveyed) : null;
+    sargassum.route(obstacle);
+    sargassum.pack(mine.result(), obstacle);
+    // Later changes may already be waiting, and their own shares are on screen.
+    if (conditions().key === now.key) shares(now, obstacle);
+    liveNote();
+  } finally {
+    if (mine === extension) {
+      solving = false;
+      el("app").classList.remove("solving");
+    }
   }
-  const toggle = el("extension-toggle");
-  toggle.setAttribute("aria-pressed", String(on));
-  toggle.textContent = "Extension: " + (on ? "on" : "off");
-  el("extension-turn").hidden = !on;
-  el("extension-angle").value = extension.angle();
-  el("extension-degrees").textContent = signed(extension.angle());
-  const obstacle = on ? extension.obstacle(scenery.surveyed) : null;
-  const share = shareText(sargassum.share(obstacle));
-  const none = share === "–";
-  el("bay-share").textContent = none ? "None heads in" : share + " enters bay";
-  el("share-open").textContent = none ? "None heads in" : "100%";
-  el("share-row").hidden = !on;
-  el("share-name").textContent =
-    "Main barrier and extension at " + signed(extension.angle());
-  el("share-both").textContent = share;
-  // Every mat needs a new path. While the slider moves, wait for a pause.
-  clearTimeout(rerouting);
-  const reroute = () => sargassum?.route(obstacle);
-  if (before === null) reroute();
-  else
-    rerouting = setTimeout(() => {
-      reroute();
-      if (!busy) paint();
-    }, 120);
-  return true;
+  if (busy) return;
+  playFrom(index);
+  loadSeries();
+  show(index);
+}
+function liveNote() {
+  const live = extension.result();
+  const [low, top] = [Math.min(...live.blocked), Math.max(...live.blocked)].map(
+    (share) => Math.round(100 * share),
+  );
+  const w = run.wave;
+  const closed = "net " + (low === top ? low : low + "–" + top) + "% blocked";
+  el("blocked").textContent = closed;
+  el("weather").textContent = [
+    w.amplitude_m
+      ? +(2 * w.amplitude_m).toFixed(3) + " m · " + run.assumptions.period_s + " s waves"
+      : "No waves",
+    driftWeather.current_mps.toFixed(2) + " m/s current",
+    driftWeather.wind_mps + " m/s wind",
+    closed,
+  ].join("  ·  ");
+  el("held").textContent =
+    tonnes(live.arrived_t) +
+    " t met the net: " +
+    tonnes(live.held_t) +
+    " t on it now, " +
+    tonnes(live.off_t) +
+    " t slid off" +
+    (live.past_t >= 0.5 ? ", " + tonnes(live.past_t) + " t got past" : "") +
+    ".";
 }
 function bindExtension() {
   el("extension-toggle").onclick = () => {
@@ -1659,10 +1828,14 @@ function play(on) {
   );
   el("play").title = playing ? "Pause (Space)" : "Play (Space)";
   if (playing) {
-    playStart = lastTick = performance.now();
-    startFrame = index;
+    lastTick = performance.now();
+    playFrom(index);
     timer = requestAnimationFrame(tick);
   }
+}
+function playFrom(i) {
+  playStart = performance.now();
+  startFrame = i;
 }
 function jump(i) {
   if (!run || busy) return;
@@ -1729,18 +1902,17 @@ function place(meta) {
     ? "Ext. " + side.toLowerCase() + meta.station_m + " m"
     : side + Math.round(meta.chainage_m) + " m";
 }
-async function acceptBarrierCase(id, data, turning) {
+async function acceptBarrierCase(id, data) {
   if (id !== preset) return;
   try {
     const binary = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
     const stream = new Blob([binary])
       .stream()
       .pipeThrough(new DecompressionStream("deflate"));
-    const [next, model, ground, solved] = await Promise.all([
+    const [next, model, ground] = await Promise.all([
       new Response(stream).json(),
       (blender ??= loadBlenderModel()),
       (site ??= loadSite()),
-      decodeExtension(turning),
     ]);
     scenery ??= createSite(scene, ground, rippleMap());
     if (id !== preset) return;
@@ -1750,25 +1922,30 @@ async function acceptBarrierCase(id, data, turning) {
     barrier?.dispose();
     sargassum?.dispose();
     extension?.dispose();
-    extension = null;
-    clearTimeout(rerouting);
-    settled = settledFlow = null;
+    extension = sargassum = null;
+    shownKey = solvedKey = "";
+    solving = false;
+    el("app").classList.remove("solving");
     sea?.dispose();
     sea = null;
     run = next;
     reachSpan = drift();
     if (!customLoad) stress = Boolean(next.failure);
     el("station").replaceChildren();
-    if (run.route && solved) {
-      extension = createExtension(scene, run, solved);
-      extension.apply(
-        !layers.hidden.has("extension"),
-        Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
-      );
+    frame = run.frames[0];
+    if (run.route) {
+      extension = createLive(scene, run, savedMoorings);
+      sargassum = createSargassum(scene, run, scenery, extension.breadth);
       el("extension-angle").min = extension.least;
       el("extension-angle").max = extension.most;
+      // The file holds a saved storm. Replace it before anything is shown.
+      syncExtension();
+      el("loading").querySelector("span").textContent = "Working out the loads…";
+      assembly = createAssembly(scene, run, model);
+      await refresh();
+      if (id !== preset) return;
+      frame = run.frames[0];
     }
-    frame = run.frames[0];
     const ids = frame.lines.map((l) => l.id);
     const suggested =
       (initializing && query.get("leg")) || run.peak_240hz_line || chosen;
@@ -1795,21 +1972,16 @@ async function acceptBarrierCase(id, data, turning) {
           run.assumptions.period_s.toFixed(2).replace(/\.?0+$/, "") +
           " s"
         : "No waves";
-    // Loads have their own current. The roses show the one that moves sargassum.
-    el("weather").textContent =
-      (run.route ? "Load case: " : "") +
-      describe +
+    if (!run.route)
+      el("weather").textContent =
+        describe +
       "  ·  " +
       +run.current_mps.toFixed(3) +
       " m/s current  ·  " +
       Math.round(100 * run.blocked_fraction) +
       "% blocked";
-    assembly = createAssembly(scene, run, model);
+    if (!run.route) assembly = createAssembly(scene, run, model);
     barrier = run.route ? createRoute(scene, run) : null;
-    // The main barrier alone has its own shape, which the drift reads first.
-    extension?.apply(false, mappedAngle);
-    sargassum = run.route ? createSargassum(scene, run, scenery) : null;
-    extension?.apply(true, mappedAngle);
     // Whole-route legs rest on the surveyed bed, so the drawn bed keeps its shape.
     if (!(initializing && query.has("level"))) levelled = !run.route;
     el("level").checked = levelled;
@@ -1937,6 +2109,10 @@ function viewLink() {
           driftWeather[f.speed] + "," + driftWeather[f.way],
         ]),
       )),
+    ...(sargassum &&
+      Object.values(seaState).join() !== Object.values(usualSea).join() && {
+        sea: Object.values(seaState).join(),
+      }),
     ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
       ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),
     }),

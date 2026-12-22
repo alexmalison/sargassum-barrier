@@ -107,6 +107,10 @@ three:
     python -m barrier.site_view
     python -m barrier.three_view
 
+# Lay out the moorings at every angle for the viewer's live loads (about 20 s).
+moorings:
+    python -m barrier.live_view
+
 # Solve the 200 m extension at every saved angle, wave height and tension profile (about 20 min).
 extension *args:
     python -m barrier.extension {{ args }}
@@ -137,7 +141,9 @@ verify-three:
     node --check src/barrier/three/sea.js
     node --check src/barrier/three/site.js
     node --check src/barrier/three/route.js
-    node --check src/barrier/three/extension.js
+    node --check src/barrier/three/loads.js
+    node --check src/barrier/three/buildup.js
+    node --check src/barrier/three/live.js
     node --check src/barrier/three/sargassum.js
     node scripts/check_three.cjs
 

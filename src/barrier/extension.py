@@ -100,9 +100,9 @@ def least_angle(path: dict, draft: float) -> int:
     raise ValueError("The extension never reaches the shore")
 
 
-def assemble(cfg: dict, tension: str, angle: float | None) -> dict:
+def assemble(cfg: dict, tension: str, angle: float | None, path: dict | None = None) -> dict:
     """Posts and legs of the shared stretch, plus the extension unless ``angle`` is None."""
-    path = course(cfg, tension=tension)
+    path = path or course(cfg, tension=tension)
     plan = path["plan"]
     pretension = float(plan["longitudinal_pretension_N"])
     work, straight = hinge(path)

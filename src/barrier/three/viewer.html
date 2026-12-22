@@ -1782,7 +1782,51 @@
         font-size: 11px;
         line-height: 1.3;
         z-index: 3;
+      }
+      /* Dragging round a rose turns it, so the page must not scroll or select. */
+      .rose .face {
+        display: grid;
+        justify-items: center;
+        width: 100%;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        line-height: inherit;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .rose .nudge {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        width: 100%;
+        margin-top: 4px;
+      }
+      .rose .nudge button {
+        min-width: 0;
+        min-height: 32px;
+        height: 32px;
+        padding: 0;
+        border: 1px solid #68e4ce50;
+        border-radius: 7px;
+        background: #12384799;
+        color: white;
+        font-size: 18px;
+        line-height: 1;
         touch-action: manipulation;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      /* The label of the chosen mooring passes behind the tabs. */
+      .tabs {
+        z-index: 3;
       }
       .rose[hidden],
       #flow-panel[hidden] {
@@ -1840,6 +1884,8 @@
         right: 116px;
         top: 66px;
         width: 310px;
+        max-height: calc(100% - 82px);
+        overflow-y: auto;
         box-sizing: border-box;
         padding: 8px 12px 10px;
         font-size: 12px;
@@ -1851,6 +1897,21 @@
       #flow-panel .row b {
         flex: 1;
         font-size: 13px;
+      }
+      /* Narrow screens have no room for the full line of conditions. */
+      #blocked {
+        display: none;
+        font-size: 11px;
+        color: var(--dim);
+      }
+      #storm-flow {
+        color: var(--sea);
+        padding: 4px 0;
+        text-decoration: underline;
+      }
+      /* Loads still being worked out for the latest settings. */
+      #app.solving :is(#weather, #blocked, #end-tensions, #leg-tension, #held) {
+        opacity: 0.55;
       }
       #usual-flow {
         color: var(--sea);
@@ -1868,7 +1929,7 @@
       }
       #flow-panel label {
         display: grid;
-        grid-template-columns: 40px 1fr 92px;
+        grid-template-columns: 50px 1fr 92px;
         align-items: center;
         gap: 8px;
       }
@@ -1896,8 +1957,11 @@
         line-height: 1.35;
       }
       @media (max-width: 620px) {
+        #blocked {
+          display: inline;
+        }
         .rose {
-          top: 48px;
+          top: 52px;
           left: 8px;
           width: 60px;
           padding: 4px 1px 3px;
@@ -1925,8 +1989,13 @@
         #app:has(.rose:not([hidden])) #end-tensions button {
           padding: 1px 3px;
         }
+        /* The roses fill the right edge, so the layer buttons sit at the lower left. */
         #app:has(.rose:not([hidden])) .tools {
-          top: 144px;
+          top: auto;
+          right: auto;
+          bottom: 100px;
+          left: 8px;
+          flex-direction: row;
         }
         #flow-panel {
           top: auto;
@@ -1937,9 +2006,83 @@
           padding: 4px 10px 8px;
         }
       }
+      /* A phone held upright with its browser bars showing. */
+      @media (max-width: 620px) and (max-height: 760px) and (orientation: portrait) {
+        #app {
+          min-height: 700px;
+        }
+        #gesture,
+        #app:not(.clean) #clean span,
+        #navigation #reset span {
+          display: none;
+        }
+        #navigation {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          bottom: 6px;
+        }
+        #navigation .camera-buttons {
+          flex: 1;
+        }
+        .nav-foot {
+          margin: 0;
+        }
+        .metric[data-metric="net"] {
+          display: flex;
+          align-items: baseline;
+          gap: 6px;
+        }
+        .rose svg {
+          width: 38px;
+          height: 38px;
+        }
+        #app:has(.rose:not([hidden])) .tools {
+          bottom: 60px;
+          left: 74px;
+        }
+        #water-tools {
+          bottom: 60px;
+        }
+        #app:has(.rose:not([hidden])) #water-tools {
+          right: 74px;
+        }
+      }
+      @media (max-width: 389px) and (orientation: portrait) {
+        .tabs button {
+          padding-inline: 1px;
+          font-size: 11px;
+          white-space: nowrap;
+        }
+        #app:has(.rose:not([hidden])) .tools {
+          left: 70px;
+        }
+        #app:has(.rose:not([hidden])) #water-tools {
+          right: 70px;
+        }
+        #app:has(.rose:not([hidden])) #end-tensions,
+        #app:has(.rose:not([hidden])) #end-tensions button {
+          padding-inline: 2px;
+          font-size: 9.5px;
+        }
+        #app:has(.rose:not([hidden])) #end-tensions .end-row {
+          gap: 2px;
+        }
+      }
+      @media (max-width: 350px) and (orientation: portrait) {
+        #app {
+          min-height: 770px;
+        }
+        #app:has(.rose:not([hidden])) .tools {
+          left: 8px;
+        }
+        #app:has(.rose:not([hidden])) #water-tools {
+          right: 8px;
+        }
+      }
       @media (max-height: 500px) and (orientation: landscape) {
         .rose {
-          top: 50px;
+          top: 58px;
           left: 10px;
           padding: 3px 2px;
           width: 66px;
@@ -1963,9 +2106,19 @@
           left: auto;
           right: 84px;
           width: 300px;
+          max-height: calc(100% - 12px);
           padding: 2px 10px 6px;
         }
-        #flow-panel p,
+        #app:has(.rose:not([hidden])) .tools {
+          top: 6px;
+          right: 10px;
+          bottom: auto;
+          left: auto;
+        }
+        #app:has(.rose:not([hidden])) #end-tensions {
+          right: 82px;
+          width: fit-content;
+        }
         #end-tensions .end-net {
           display: none;
         }
@@ -2151,10 +2304,11 @@
               data-flow
               aria-controls="flow-panel"
               aria-expanded="false"
-              title="Set the speed and direction of the current and the wind"
+              title="Set the current, the wind and how much sargassum arrives"
             >
-              Current &amp; wind
+              Conditions
             </button>
+            <span id="blocked"></span>
           </div>
           <div id="extension" hidden>
             <button
@@ -2254,62 +2408,70 @@
           aria-label="North and south end line tensions"
           hidden
         ></div>
-        <button
-          id="current-rose"
-          class="hud rose"
-          data-flow
-          aria-controls="flow-panel"
-          aria-expanded="false"
-          title="Current outside the bay. The arrow points the way it flows. Tap to change"
-          hidden
-        >
-          <svg viewBox="-34 -34 68 68" aria-hidden="true">
-            <circle r="31" />
-            <g class="dial">
-              <path
-                d="M0-31v4M22-22l-3 3M31 0h-4M22 22l-3-3M0 31v-4M-22 22l3-3M-31 0h4M-22-22l3 3"
-              />
-              <text class="north">N</text><text>E</text><text>S</text
-              ><text>W</text>
-              <path class="flow" d="M0-17 7-5H2.6V16h-5.2V-5H-7z" />
-            </g>
-          </svg>
-          <span>Current</span>
-          <b></b>
-          <small></small>
-        </button>
-        <button
-          id="wind-rose"
-          class="hud rose"
-          data-flow
-          aria-controls="flow-panel"
-          aria-expanded="false"
-          title="Wind. The arrow points the way it blows. Tap to change"
-          hidden
-        >
-          <svg viewBox="-34 -34 68 68" aria-hidden="true">
-            <circle r="31" />
-            <g class="dial">
-              <path
-                d="M0-31v4M22-22l-3 3M31 0h-4M22 22l-3-3M0 31v-4M-22 22l3-3M-31 0h4M-22-22l3 3"
-              />
-              <text class="north">N</text><text>E</text><text>S</text
-              ><text>W</text>
-              <path class="flow" d="M0-17 7-5H2.6V16h-5.2V-5H-7z" />
-            </g>
-          </svg>
-          <span>Wind</span>
-          <b></b>
-          <small></small>
-        </button>
+        <div id="current-rose" class="hud rose" hidden>
+          <button
+            class="face"
+            data-flow
+            aria-controls="flow-panel"
+            aria-expanded="false"
+            title="Current outside the bay. The arrow points the way it flows. Drag to turn it, tap for all settings"
+          >
+              <svg viewBox="-34 -34 68 68" aria-hidden="true">
+                <circle r="31" />
+                <g class="dial">
+                  <path
+                    d="M0-31v4M22-22l-3 3M31 0h-4M22 22l-3-3M0 31v-4M-22 22l3-3M-31 0h4M-22-22l3 3"
+                  />
+                  <text class="north">N</text><text>E</text><text>S</text
+                  ><text>W</text>
+                  <path class="flow" d="M0-17 7-5H2.6V16h-5.2V-5H-7z" />
+                </g>
+              </svg>
+              <span>Current</span>
+              <b></b>
+              <small></small>
+          </button>
+          <div class="nudge">
+            <button data-nudge="-1" aria-label="Weaken the current">−</button>
+            <button data-nudge="1" aria-label="Strengthen the current">+</button>
+          </div>
+        </div>
+        <div id="wind-rose" class="hud rose" hidden>
+          <button
+            class="face"
+            data-flow
+            aria-controls="flow-panel"
+            aria-expanded="false"
+            title="Wind. The arrow points the way it blows. Drag to turn it, tap for all settings"
+          >
+              <svg viewBox="-34 -34 68 68" aria-hidden="true">
+                <circle r="31" />
+                <g class="dial">
+                  <path
+                    d="M0-31v4M22-22l-3 3M31 0h-4M22 22l-3-3M0 31v-4M-22 22l3-3M-31 0h4M-22-22l3 3"
+                  />
+                  <text class="north">N</text><text>E</text><text>S</text
+                  ><text>W</text>
+                  <path class="flow" d="M0-17 7-5H2.6V16h-5.2V-5H-7z" />
+                </g>
+              </svg>
+              <span>Wind</span>
+              <b></b>
+              <small></small>
+          </button>
+          <div class="nudge">
+            <button data-nudge="-1" aria-label="Weaken the wind">−</button>
+            <button data-nudge="1" aria-label="Strengthen the wind">+</button>
+          </div>
+        </div>
         <section
           id="flow-panel"
           class="hud"
-          aria-label="Current and wind"
+          aria-label="Conditions"
           hidden
         >
           <div class="row">
-            <b>Current and wind</b>
+            <b>Conditions</b>
             <button id="usual-flow">Reset</button>
             <button id="close-flow" class="icon" aria-label="Close">
               <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
@@ -2365,9 +2527,54 @@
               /><output id="wind-way-now"></output
             ></label>
           </fieldset>
+          <fieldset>
+            <legend>Sargassum on the net</legend>
+            <p id="held" aria-live="polite"></p>
+            <label
+              ><span>Arriving</span
+              ><input
+                id="sea-cover"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Share of the sea surface under arriving sargassum"
+              /><output id="sea-cover-now"></output
+            ></label>
+            <label
+              ><span>Lasting</span
+              ><input
+                id="sea-hours"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Hours of steady drift"
+              /><output id="sea-hours-now"></output
+            ></label>
+            <label
+              ><span>Grip</span
+              ><input
+                id="sea-grip"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Grip of the net on the sargassum"
+              /><output id="sea-grip-now"></output
+            ></label>
+            <label
+              ><span>Clogged</span
+              ><input
+                id="sea-clogged"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Share of the net already clogged before any arrives"
+              /><output id="sea-clogged-now"></output
+            ></label>
+          </fieldset>
           <p>
-            These move the sargassum. Mooring loads still use the load case's own
-            current and wind.
+            Every mooring load follows these settings. Waves stay straight
+            towards the shore.
+            <button id="storm-flow">Use the Case 1 storm</button>
           </p>
         </section>
         <div id="pins" aria-hidden="true">
@@ -2847,16 +3054,40 @@
       <p>
         The drifting sargassum is illustrative. The wind pushes it everywhere,
         at an assumed 3% of the wind speed. The current moves it only outside the
-        bay. <b>Current &amp; wind</b> sets the speed and direction of both, and
+        bay. Turn an arrow by dragging round its rose, and change its speed with − and +.
+        <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
         screen. It opens with an assumed 0.2 m/s current to the south and an
         8 m/s wind from the south-east. Mats that meet the barrier or its
-        extension slide along it, or pile up where they are trapped. They move at
-        real speed unless you speed them up with the button under the case name.
+        extension slide along it, or stay where the flow presses them on too hard
+        to slide. They move at real speed unless you speed them up with the button
+        under the case name.
+      </p>
+      <h3>How the loads follow the conditions</h3>
+      <p>
+        Your browser works out the net, buoys and moorings again whenever you
+        change the current, wind, sargassum, waves, tension or extension.
+        <b>Conditions</b> opens at everyday values, so the loads are well below
+        the Case 1 storm, which has a 1.5 m/s current and a 15 m/s wind straight
+        at the shore. <b>Use the Case 1 storm</b> sets those. Waves always travel
+        straight towards the shore.
       </p>
       <p>
-        These settings do not change the mooring loads. Each load case has its
-        own current and wind, which push straight at the shore.
+        Sargassum on the net closes its openings and is pushed by the current and
+        wind itself. How much stays is an estimate from assumed values:
+        3.34 kg per square metre of floating mat (published), 200 kg/m³ once
+        packed against the net, a wedge ten times wider than it is deep, and a
+        friction of 0.03 between water and mat. <b>Arriving</b> is the share of
+        the sea covered by mats, <b>Lasting</b> how long the drift has held, and
+        <b>Grip</b> how hard the net holds on to them: at 0.5, mats slide unless
+        the flow meets the net within about 27° of square. <b>Clogged</b> is the
+        part of the net closed before any arrives. A band wider than 20 m is
+        assumed to lose the rest under or over the net.
+      </p>
+      <p>
+        Against the slower MoorDyn solver, rope peaks usually agree within 1 kN.
+        Lines that go slack and snap tight can differ by about 5 kN. Neither has
+        been checked against measured loads, and none of these are design limits.
       </p>
       <div id="arrivals" hidden>
         <h3>Sargassum entering the bay</h3>
@@ -2887,13 +3118,8 @@
         ashore, and each rope is cut again to suit.
       </p>
       <p>
-        Its loads come from the same mooring solver, run every 5° for each wave
-        and tension setting and blended in between. The extension is solved
-        together with the last 250 m of the main barrier, so the loads at
-        anchors 32 and 63 also change with the angle. Lines that go slack and
-        snap tight make end loads uncertain, by up to about 10 kN in the
-        largest waves. Nothing here has been
-        checked against measured loads.
+        It is solved together with the whole main barrier, so the loads at
+        anchors 32 and 63 also change with the angle.
       </p>
       <p>
         The white mesh has 18 mm openings. From a distance its strands are drawn
@@ -2984,6 +3210,12 @@
     <script id="catalog" type="application/json">
       __THREE_CATALOG__
     </script>
+    <script id="moorings" type="application/json">
+      __THREE_MOORINGS__
+    </script>
+    <script id="live-source" type="text/plain">
+      __THREE_SOLVER__
+    </script>
     <script id="comparison-loads" type="application/json">
       __THREE_LIMITS__
     </script>
@@ -2994,7 +3226,7 @@
       __THREE_ASSEMBLY__;
       __THREE_SITE__;
       __THREE_ROUTE__;
-      __THREE_EXTENSION__
+      __THREE_LIVE__;
       __THREE_SARGASSUM__;
       __THREE_SEA__;
     </script>

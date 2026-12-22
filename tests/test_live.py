@@ -1,0 +1,90 @@
+"""The browser's load solver against MoorDyn, and its saved mooring layouts."""
+
+import csv
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from barrier import extension, live_view
+from barrier.route import DESTINATION
+from barrier.simulate import case_config
+
+SOLVER = "".join(
+    (Path("src/barrier/three") / name).read_text() for name in ("loads.js", "buildup.js")
+)
+
+
+@pytest.fixture(scope="module")
+def saved() -> dict:
+    return json.loads(live_view.DESTINATION.read_text())
+
+
+def javascript(body: str, *args) -> dict:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed")
+    script = (
+        f"{SOLVER}\nconst args={json.dumps(args)};\nconsole.log(JSON.stringify((()=>{{{body}}})()))"
+    )
+    done = subprocess.run([node, "-"], input=script, capture_output=True, text=True, check=True)
+    return json.loads(done.stdout)
+
+
+@pytest.mark.parametrize("angle", [-59, -25, 13])
+def test_saved_layouts_match_the_model(saved, angle):
+    model = extension.assemble(case_config("case1"), "high", angle)
+    legs = [leg for leg in model["legs"] if leg["part"] == "extension"]
+    rows = saved["profiles"]["high"]["turned"][angle - saved["least_deg"]]
+    assert [row[0] for row in rows] == [leg["id"] for leg in legs]
+    assert [row[6] for row in rows] == [leg["rope_m"] for leg in legs]
+    assert np.allclose([row[3:5] for row in rows], [leg["anchor"] for leg in legs], atol=0.006)
+
+
+@pytest.mark.parametrize(
+    ("stem", "tension", "worst"),
+    [("case1-h0", "optimized", 600), ("case1", "optimized", 1500), ("case1-high-h5", "high", 3000)],
+)
+def test_live_peaks_follow_moordyn(saved, stem, tension, worst):
+    case = json.loads((DESTINATION / f"{stem}.json").read_text())
+    with (DESTINATION / f"{stem}-legs.csv").open() as stream:
+        reference = {row["id"]: float(row["tension_N"]) for row in csv.DictReader(stream)}
+    result = javascript(
+        """const [saved,spec,wave,tension]=args;const layout=liveLayout(saved,tension,null);
+        const r=solveLoads(spec,wave,layout,{current:[0,spec.current_mps],wind:[0,spec.wind_mps],
+          blocked:layout.posts.map(()=>spec.blocked_fraction)});
+        return {ids:layout.legs.map(l=>l.id),peak:[...r.peak.tension_N],drift:r.drift_m}""",
+        saved,
+        case["assumptions"],
+        case["wave"],
+        tension,
+    )
+    assert result["drift"] < 0.01
+    error = [abs(p - reference[i]) for i, p in zip(result["ids"], result["peak"], strict=True)]
+    assert len(error) == 45 and max(error) < worst and np.median(error) < worst / 2
+
+
+def test_build_up_keeps_its_mass_and_depends_on_grip(saved):
+    spec = json.loads((DESTINATION / "case1-h0.json").read_text())["assumptions"]
+    result = javascript(
+        """const [saved,spec]=args;const layout=liveLayout(saved,"optimized",null);
+        const run=(drift,grip,hours,cover=.01)=>{const b=buildUp(spec,layout,{drift,grip,hours,cover,
+          clogged:0,closed:false,caught:new Array(75).fill(8)});
+          return {...b,most:Math.max(...b.blocked)}};
+        return {along:run([-.3,.1],.5,24),onto:run([-.05,.3],.5,24),none:run([-.05,.3],.5,0),
+          flood:run([0,1],.5,72,.2)}""",
+        saved,
+        spec,
+    )
+    for case in result.values():
+        total = case["held_t"] + case["off_t"] + case["past_t"]
+        assert case["arrived_t"] == pytest.approx(total)
+    # Flow along the net carries the mats off its end. Flow square to it leaves them there.
+    assert result["along"]["off_t"] > 0.8 * result["along"]["arrived_t"]
+    assert result["onto"]["off_t"] == 0
+    assert result["onto"]["most"] > 2 * result["along"]["most"]
+    assert result["none"]["most"] == 0
+    assert result["flood"]["most"] == 1 and result["flood"]["past_t"] > 0
