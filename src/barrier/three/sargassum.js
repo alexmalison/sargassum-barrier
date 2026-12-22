@@ -1,25 +1,40 @@
 /* global THREE */
 
 // Illustrative surface drift past the whole barrier. It feeds no load calculation.
-// A north-to-south current plus the push of a south-east wind sets one steady drift.
-// Mats that meet the barrier or its extension slide along the offshore side.
-// Mats that miss both pass through the open gap and strand on the bay's beach.
-const driftWeather = {
-  current_mps: 0.2, // flowing towards the south
-  wind_mps: 8, // blowing from the south-east
+// The wind pushes the mats everywhere. The current runs only outside the bay's mouth.
+// Mats that meet the barrier or its extension slide along it, on whichever side they
+// meet it. Mats that miss both and reach the bay strand on its beach.
+const usualWeather = {
+  current_mps: 0.2,
+  current_to: 180, // degrees from north that it flows towards
+  wind_mps: 8,
+  wind_from: 135, // degrees from north that it blows from
   windage: 0.03, // share of the wind speed passed to the mats, waves included
 };
+const driftWeather = { ...usualWeather };
+const slowestDrift = 0.01; // m/s, below which the mats count as still
 
-// Metres per second in reach axes [along, shoreward].
-function driftVelocity(north) {
-  const { current_mps, wind_mps, windage } = driftWeather;
-  const push = windage * wind_mps * Math.SQRT1_2;
-  const northward = push - current_mps,
-    eastward = -push;
+// Turn metres per second [north, east] into reach axes [along, shoreward].
+function reachAxes([northward, eastward], north) {
   // `north` is a scene direction, whose third axis points offshore.
   const n = [north.x, -north.z],
     e = [-north.z, -north.x];
   return [0, 1].map((i) => northward * n[i] + eastward * e[i]);
+}
+const bearing = (deg) => [
+  Math.cos((deg * Math.PI) / 180),
+  Math.sin((deg * Math.PI) / 180),
+];
+// Outside the bay the mats ride the current as well as the wind.
+function driftVelocity(north, outside = true) {
+  const w = driftWeather;
+  const to = bearing(w.current_to),
+    from = bearing(w.wind_from);
+  const current = outside ? w.current_mps : 0;
+  return reachAxes(
+    [0, 1].map((i) => current * to[i] - w.windage * w.wind_mps * from[i]),
+    north,
+  );
 }
 
 // The bay starts at this line between its two headlands, as [along, shoreward].
@@ -31,155 +46,221 @@ function inBay(x, y) {
   const [[x0, y0], [x1, y1]] = bayMouth;
   return x > x0 && x < x1 && y > y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
 }
+// Whether a drift crosses the mouth into the bay rather than out of it.
+const inward = (v) =>
+  v[1] * (bayMouth[1][0] - bayMouth[0][0]) >
+  v[0] * (bayMouth[1][1] - bayMouth[0][1]);
+// Drift from any direction starts upstream of all of these.
+const outline = [...bayMouth, [-400, 0], [370, 0], [570, -80], [480, 230]];
 
-// Where one mat goes, as distances and times along its own path.
+// Where one mat goes, as stretches of free drift and of sliding along a net.
 // `line` is the main barrier and `ext` its extension. Either may be missing.
-function driftPath(start, radius, slack, v, line, ext, shoal) {
+// `v` is the drift outside the bay and `inner` the one inside it.
+// `side` is -1 on the seaward face of a net and 1 on the bay's.
+function driftPath(start, radius, slack, v, inner, line, ext, shoal) {
   const speed = Math.hypot(...v);
   const south = line ? line.x(0) : 0,
     north = line ? line.x(line.count - 1) : 0;
   const slide = ext ? v[0] * ext.dir[0] + v[1] * ext.dir[1] : 0;
-  const fed = slide < 0 ? ext.length : 0;
-  // The held band widens down the barrier as more mats join it.
+  const into = ext ? v[0] * ext.normal[0] + v[1] * ext.normal[1] : 0;
+  // Mats can pass from one net to the other where the two meet.
+  const joined = Boolean(ext && line && slide * v[0] > 0);
+  // The held band widens downstream as more mats join it.
   const band = (run) => 0.3 + radius + slack * (1 + (8 * run) / 746);
-  const gap = (x) => band(north - x + fed);
-  const extGap = (s) => band(fed ? fed - s : s);
-  const step = 4 / speed;
+  const gap = (x) =>
+    band(v[0] < 0 ? north - x + (joined ? ext.length : 0) : x - south);
+  const extGap = (s) =>
+    band(slide < 0 ? ext.length - s : s + (joined ? north - south : 0));
+  const beside = (x, side) => [x, line.y(x) + side * gap(x)];
+  function besideExt(s, side) {
+    // Ease round the corner between the two nets.
+    const u = joined ? Math.min(1, Math.max(0, s / 15)) : 1;
+    const turn = u * u * (3 - 2 * u);
+    const g = side * extGap(s);
+    return [
+      ext.end[0] + ext.dir[0] * s + ext.normal[0] * g * turn,
+      ext.end[1] + ext.dir[1] * s + (ext.normal[1] * turn + 1 - turn) * g,
+    ];
+  }
+  // Does the drift hold a mat against this face? The net's bows are smoothed out.
+  function pressed(x, side) {
+    const a = Math.max(south, x - 25),
+      b = Math.min(north, x + 25);
+    const slope = (line.y(b) - line.y(a)) / (b - a);
+    return (v[1] - slope * v[0]) * side < 0;
+  }
   const path = {
-    start,
+    parts: [],
     hit: Infinity,
     exit: Infinity,
     land: Infinity,
     entered: false,
-    slide: null,
+    beside,
+    besideExt,
   };
   let [x, y] = start,
     t = 0,
-    from = 0;
-  const limit = 1700 / speed;
-  while (t - from < limit) {
-    const offshore = line && y < line.y(x);
-    const before = line ? y - line.y(x) + gap(x) : 0;
-    const was = ext
-      ? (x - ext.end[0]) * ext.normal[0] + (y - ext.end[1]) * ext.normal[1]
-      : 0;
-    x += v[0] * step;
-    y += v[1] * step;
+    steps = 0,
+    now, // the drift where the mat is
+    shed = 0, // the face of the extension that it has already slid off
+    step;
+  function release(place, drift = v) {
+    [x, y] = place;
+    steps = 0;
+    now = drift;
+    step = 4 / Math.hypot(...now);
+    path.parts.push({ kind: "free", since: t, from: place, v: now });
+  }
+  function alongMain(x0, side) {
+    const part = { kind: "main", since: t, x0, side, until: Infinity };
+    path.parts.push(part);
+    if (path.hit === Infinity) path.hit = t;
+    if (Math.abs(v[0]) < 1e-3 * speed) return void (path.land = t);
+    // Follow the net to its end, or to where it turns away from the drift.
+    const stop = v[0] < 0 ? south : north;
+    let x1 = x0;
+    while (x1 !== stop && pressed(x1, side))
+      x1 = v[0] < 0 ? Math.max(stop, x1 - 10) : Math.min(stop, x1 + 10);
+    t = part.until = t + (x1 - x0) / v[0];
+    if (path.exit === Infinity) path.exit = t;
+    if (x1 === north && v[0] > 0 && ext && into * side < 0) {
+      if (slide > 0) return alongExt(0, side);
+      part.until = Infinity;
+      part.rest = north;
+      path.land = t;
+      return;
+    }
+    release(beside(x1, side));
+  }
+  function alongExt(s0, side) {
+    const part = { kind: "ext", since: t, s0, side, until: Infinity };
+    path.parts.push(part);
+    path.slide ??= part;
+    if (Math.abs(slide) < 1e-3 * speed) return void (path.land = t);
+    if (slide > 0 && ext.closed) {
+      // Against the shore they pile up in the corner.
+      part.rest = Math.max(s0, ext.length - 12 - 45 * slack);
+      path.land = t + (part.rest - s0) / slide;
+      return;
+    }
+    const stop = slide < 0 ? 0 : ext.length;
+    t = part.until = t + (stop - s0) / slide;
+    if (stop === 0 && line && pressed(north, side)) {
+      if (v[0] < 0) return alongMain(north, side);
+      part.until = Infinity;
+      part.rest = 0;
+      path.land = t;
+      return;
+    }
+    shed = side;
+    release(besideExt(stop, side));
+  }
+  // Mats come from open water.
+  if (shoal(x, y) || inBay(x, y)) {
+    path.end = 0;
+    return path;
+  }
+  release(start);
+  while (steps++ < 550 && path.land === Infinity && path.parts.length < 9) {
+    const old = [x, y];
+    x += now[0] * step;
+    y += now[1] * step;
     t += step;
-    if (ext && was < 0 && !path.slide) {
-      const dx = x - ext.end[0],
-        dy = y - ext.end[1];
-      const s = dx * ext.dir[0] + dy * ext.dir[1],
-        d = dx * ext.normal[0] + dy * ext.normal[1];
-      const over = d + extGap(s);
-      const back = step * Math.min(1, Math.max(0, over / (d - was)));
-      const met = s - slide * back;
-      // Where this step passes the net itself. Near an end that can differ.
-      const cut = d > 0 ? s - (slide * step * d) / (d - was) : met;
-      const on = (at) => at >= 0 && at <= ext.length;
-      if (over >= 0 && (on(met) || on(cut))) {
-        const s0 = Math.min(ext.length, Math.max(0, met));
-        const since = t - back;
-        // The drift along the extension decides which end the mats leave by.
-        const stop = slide < 0 ? 0 : ext.length;
-        const until = since + (stop - s0) / slide;
-        path.slide = { since, until, s0 };
-        if (slide > 0 && ext.closed) {
-          // Against the shore they pile up in the corner.
-          const rest = Math.max(s0, ext.length - 12 - 45 * slack);
-          path.land = since + (rest - s0) / slide;
-          path.pile = rest;
-          path.slide.until = Infinity;
-          t = path.land;
-          break;
+    const within = now === inner;
+    if (ext && !within) {
+      const local = ([a, b]) => {
+        const dx = a - ext.end[0],
+          dy = b - ext.end[1];
+        return {
+          s: dx * ext.dir[0] + dy * ext.dir[1],
+          d: dx * ext.normal[0] + dy * ext.normal[1],
+        };
+      };
+      const was = local(old),
+        is = local([x, y]);
+      const side = was.d < 0 ? -1 : 1;
+      const over = extGap(is.s) - side * is.d;
+      if (over >= 0 && into * side < 0 && side !== shed) {
+        const back =
+          step * Math.min(1, Math.max(0, over / Math.abs(is.d - was.d)));
+        const met = is.s - slide * back;
+        // Where this step passes the net itself. Near an end that can differ.
+        const cut =
+          is.d * side < 0
+            ? is.s - (slide * step * is.d) / (is.d - was.d)
+            : met;
+        const on = (at) => at >= 0 && at <= ext.length;
+        if (on(met) || on(cut)) {
+          t -= back;
+          alongExt(Math.min(ext.length, Math.max(0, met)), side);
+          continue;
         }
-        t = until;
-        if (slide < 0) {
-          path.hit = t;
-          path.hitX = north;
-          path.exit = t + (north - south) / -v[0];
-          path.leave = [south, line.y(south) - gap(south)];
-          [x, y] = path.leave;
-          t = path.exit;
-        } else {
-          const g = extGap(ext.length);
-          path.leave = [0, 1].map(
-            (k) => ext.end[k] + ext.dir[k] * ext.length - ext.normal[k] * g,
-          );
-          [x, y] = path.leave;
-        }
-        from = t;
+      }
+    }
+    if (line && !within && x > south && x < north) {
+      const before = old[1] - line.y(old[0]),
+        after = y - line.y(x);
+      const side = before < 0 ? -1 : 1;
+      const over = gap(x) - side * after;
+      if (over >= 0 && pressed(x, side)) {
+        // Step back to the moment the mat first touches the held band.
+        const closed = side * (before - after);
+        const back =
+          closed > 0 ? step * Math.min(1, Math.max(0, over / closed)) : 0;
+        t -= back;
+        alongMain(Math.min(north, Math.max(south, x - v[0] * back)), side);
         continue;
       }
     }
-    if (
-      line &&
-      path.hit === Infinity &&
-      offshore &&
-      x > south &&
-      x < north &&
-      y >= line.y(x) - gap(x)
-    ) {
-      // Step back to the moment the mat first touches the held band.
-      const after = y - line.y(x) + gap(x);
-      const back =
-        before < 0 ? step * Math.min(1, after / (after - before)) : 0;
-      path.hit = t - back;
-      path.hitX = Math.min(north, x - v[0] * back);
-      path.exit = path.hit + (path.hitX - south) / -v[0];
-      path.leave = [south, line.y(south) - gap(south)];
-      [x, y] = path.leave;
-      t = from = path.exit;
-      continue;
-    }
-    path.entered ||= inBay(x, y);
-    if (shoal(x, y)) {
+    const bay = inBay(x, y);
+    // With no wind to carry them in, mats stop where the current does.
+    const stuck = bay && !within && !(inward(inner) && Math.hypot(...inner) > 1e-3);
+    if (shoal(x, y) || stuck) {
+      path.entered ||= bay && !stuck;
       path.land = t;
       path.beach = [x, y];
-      break;
+    } else if (bay !== within) {
+      path.entered ||= bay;
+      release([x, y], bay ? inner : v);
     }
   }
-  path.gap = gap;
-  path.extGap = extGap;
-  path.end = Math.min(t, path.land) + 2600;
+  path.end = Math.min(t, path.land) + 440 / speed;
   return path;
 }
 
 function createSargassum(scene, run, scenery) {
   const T = THREE;
-  const v = driftVelocity(scenery.north);
-  const speed = Math.hypot(...v);
-  const heading = v.map((c) => c / speed);
-  const across = [heading[1], -heading[0]];
   // Barrier position by distance along the reach, averaged over the saved clip.
   // The extension shifts the main barrier's north end, so read it at every change.
   const count = run.frames[0].route.boom.length;
-  const mean = [new Float64Array(count), new Float64Array(count)];
-  let x0, x1;
   function survey() {
+    const mean = [new Float64Array(count), new Float64Array(count)];
     const sampled = run.frames.filter((_, i) => i % 12 === 0);
     mean.forEach((row, k) => {
-      row.fill(0);
       for (const f of sampled)
         f.route.boom.forEach((p, i) => (row[i] += p[k] / sampled.length));
     });
-    [x0, x1] = [mean[0][0], mean[0][count - 1]];
+    const [x0, x1] = [mean[0][0], mean[0][count - 1]];
+    const along = (read, x) => {
+      const u = T.MathUtils.clamp(
+        ((x - x0) / (x1 - x0)) * (count - 1),
+        0,
+        count - 1.001,
+      );
+      const i = Math.floor(u);
+      return read(i) + (read(i + 1) - read(i)) * (u - i);
+    };
+    return {
+      count,
+      x0,
+      x1,
+      along,
+      x: (i) => mean[0][i],
+      y: (x) => along((i) => mean[1][i], x),
+    };
   }
-  survey();
-  function along(read, x) {
-    const u = T.MathUtils.clamp(
-      ((x - x0) / (x1 - x0)) * (count - 1),
-      0,
-      count - 1.001,
-    );
-    const i = Math.floor(u);
-    return read(i) + (read(i + 1) - read(i)) * (u - i);
-  }
-  const line = {
-    count,
-    x: (i) => mean[0][i],
-    y: (x) => along((i) => mean[1][i], x),
-  };
+  const alone = survey(); // the main barrier with no extension
+  let line = alone;
 
   let seed = 20261221;
   const random = () => {
@@ -189,79 +270,109 @@ function createSargassum(scene, run, scenery) {
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
   const bell = () => random() + random() + random() - 1.5;
-  // Windrows run along the wind, from the south-east.
-  const n = [scenery.north.x, -scenery.north.z];
-  const wind = [n[0] - n[1], n[1] + n[0]].map((c) => c * Math.SQRT1_2);
   const mats = [];
-  const cycle = 11500;
   for (let row = 0; row < 420; row++) {
-    const s = -380 + 1000 * random(),
-      phase = cycle * random(),
+    const lane = random(),
+      turn = random(),
       length = 25 + 45 * random();
-    for (let k = 0; k < 18; k++) {
-      const l = length * bell(),
-        w = 2.6 * bell();
-      const off = [l * wind[0] - w * wind[1], l * wind[1] + w * wind[0]];
-      const side = s + off[0] * across[0] + off[1] * across[1];
-      const ahead = off[0] * heading[0] + off[1] * heading[1];
-      const radius = 0.5 + 2.1 * random() ** 1.8;
-      const start = [0, 1].map((i) => side * across[i] - 650 * heading[i]);
-      const shallow = 0.25 + 0.7 * random();
-      const slack = random() ** 1.4;
+    for (let k = 0; k < 18; k++)
       mats.push({
-        start,
-        radius,
-        slack,
-        shallow,
-        phase: phase + ahead / speed,
+        lane,
+        turn,
+        off: [length * bell(), 2.6 * bell()],
+        radius: 0.5 + 2.1 * random() ** 1.8,
+        shallow: 0.25 + 0.7 * random(),
+        slack: random() ** 1.4,
       });
-    }
   }
 
+  let v, inner, speed, cycle, heading, across, lanes, begin, open;
   let ext = null,
-    extSlide = 0;
+    extSlide = 0,
+    stale = false; // new weather, but no new paths yet
+  // Read `driftWeather` again and send every mat in from upstream.
+  function weather() {
+    stale = true;
+    v = driftVelocity(scenery.north);
+    inner = driftVelocity(scenery.north, false);
+    speed = Math.hypot(...v);
+    if (speed < slowestDrift) {
+      open = 0;
+      return;
+    }
+    // Leave time for a slower trip inside the bay.
+    cycle = 1950 / Math.min(speed, Math.max(0.3 * speed, Math.hypot(...inner)));
+    heading = v.map((c) => c / speed);
+    across = [heading[1], -heading[0]];
+    const reach = (axis) =>
+      outline.map((p) => p[0] * axis[0] + p[1] * axis[1]);
+    lanes = [Math.min(...reach(across)) - 60, Math.max(...reach(across)) + 60];
+    begin = Math.min(-650, Math.min(...reach(heading)) - 150);
+    // Windrows run along the wind.
+    const from = reachAxes(bearing(driftWeather.wind_from), scenery.north);
+    const wind = driftWeather.wind_mps > 0 ? from : heading;
+    for (const mat of mats) {
+      const [l, w] = mat.off;
+      const off = [l * wind[0] - w * wind[1], l * wind[1] + w * wind[0]];
+      const side =
+        lanes[0] +
+        (lanes[1] - lanes[0]) * mat.lane +
+        off[0] * across[0] +
+        off[1] * across[1];
+      const ahead = off[0] * heading[0] + off[1] * heading[1];
+      mat.start = upstream(side);
+      mat.phase = mat.turn * cycle + ahead / speed;
+    }
+    open = arrivals(null, null);
+  }
+  const upstream = (side) =>
+    [0, 1].map((k) => side * across[k] + begin * heading[k]);
   const follow = (mat, line, ext) =>
     driftPath(
       mat.start,
       mat.radius,
       mat.slack,
       v,
+      inner,
       line,
       ext,
       (x, y) => scenery.surveyed(x, y) > -mat.shallow,
     );
   function route(next) {
-    survey();
+    stale = false;
+    line = next ? survey() : alone;
     ext = next;
     extSlide = ext ? v[0] * ext.dir[0] + v[1] * ext.dir[1] : 0;
     for (const mat of mats) {
-      mat.path = follow(mat, line, ext);
+      mat.path =
+        speed < slowestDrift ? { end: 0, parts: [] } : follow(mat, line, ext);
       mat.path.end = Math.min(mat.path.end, cycle);
     }
   }
-  route(null);
   // Evenly spaced mats across the whole approach. Every one that crosses the bay
   // mouth counts, however long its trip.
   function arrivals(line, ext) {
     let count = 0;
     for (let i = 0; i < 1500; i++) {
-      const side = -300 + (i * 2) / 3;
       const mat = {
-        start: [0, 1].map((k) => side * across[k] - 650 * heading[k]),
-        radius: 1,
-        slack: 0.4,
-        shallow: 0.3 + 0.3 * (i % 3),
+        start: upstream(lanes[0] + ((lanes[1] - lanes[0]) * (i + 0.5)) / 1500),
+        // The same spread of sizes as the drawn mats, in a fixed order.
+        radius: 0.5 + 2.1 * ((i * 0.618) % 1) ** 1.8,
+        slack: ((i * 0.4142) % 1) ** 1.4,
+        shallow: 0.25 + 0.7 * ((i * 0.7321) % 1),
       };
       if (follow(mat, line, ext).entered) count++;
     }
     return count;
   }
-  const open = arrivals(null, null);
-  // Share of the sargassum that would enter with no barrier at all.
-  function share(ext) {
-    survey();
-    return arrivals(line, ext) / open;
-  }
+  // Share of the sargassum that would enter with no barrier at all, or null if
+  // this drift would bring none.
+  const share = (ext) =>
+    open
+      ? Math.min(1, arrivals(ext ? survey() : alone, ext) / open)
+      : null;
+  weather();
+  route(null);
 
   const geometry = new T.InstancedBufferGeometry();
   const quad = new T.PlaneGeometry(2, 2, 4, 4);
@@ -355,50 +466,49 @@ function createSargassum(scene, run, scenery) {
   // A mat's place at `time` seconds of drift, or null while it is out of the scene.
   function locate(mat, time, live) {
     const { path } = mat;
+    if (!path.end) return null;
     const t = (((time + mat.phase) % cycle) + cycle) % cycle;
     if (t > path.end) return null;
+    const { x0, x1 } = line;
+    const part = path.parts.findLast((p) => t >= p.since);
+    const beached = t >= path.land;
     let x, y;
-    const along = path.slide && t >= path.slide.since && t < path.slide.until;
-    const main = t >= path.hit && t < path.exit;
-    const held = along || main;
-    if (along) {
-      const { since, s0 } = path.slide;
-      const s = t >= path.land ? path.pile : s0 + extSlide * (t - since);
-      // Ease round the corner onto the main barrier.
-      const turn = extSlide < 0 ? smooth(s, 0, 15) : 1;
-      const g = path.extGap(s);
-      x = ext.end[0] + ext.dir[0] * s - ext.normal[0] * g * turn;
-      y =
-        ext.end[1] +
-        ext.dir[1] * s -
-        (ext.normal[1] * turn + 1 - turn) * g;
+    if (part.kind === "ext") {
+      const s =
+        beached && part.rest !== undefined
+          ? part.rest
+          : part.s0 + (beached ? 0 : extSlide * (t - part.since));
+      [x, y] = path.besideExt(s, part.side);
       if (live) y += live(x1) - line.y(x1);
-    } else if (t >= path.land) [x, y] = path.beach;
-    else if (main) {
-      x = path.hitX + v[0] * (t - path.hit);
-      y = line.y(x) - path.gap(x);
-    } else {
-      const freed =
-        path.exit < Infinity ? path.exit : path.slide ? path.slide.until : 0;
-      const [from, since] =
-        freed && t >= freed ? [path.leave, t - freed] : [path.start, t];
-      x = from[0] + v[0] * since;
-      y = from[1] + v[1] * since;
-    }
-    // Follow the barrier's own sway when close to its offshore side.
-    if (live && !along && t < path.exit && x > x0 && x < x1) {
-      const away = line.y(x) - path.gap(x) - y;
-      y += (live(x) - line.y(x)) * Math.exp(-Math.max(0, away) / 8);
+    } else if (part.kind === "main") {
+      x = beached
+        ? (part.rest ?? part.x0)
+        : part.x0 + v[0] * (t - part.since);
+      [x, y] = path.beside(x, part.side);
+      if (live) y += live(x) - line.y(x);
+    } else if (beached) [x, y] = path.beach;
+    else {
+      x = part.from[0] + part.v[0] * (t - part.since);
+      y = part.from[1] + part.v[1] * (t - part.since);
+      // Follow the barrier's own sway when close to it.
+      if (live && x > x0 && x < x1) {
+        const away = Math.abs(y - line.y(x)) - 3;
+        y += (live(x) - line.y(x)) * Math.exp(-Math.max(0, away) / 8);
+      }
     }
     const size =
-      smooth(speed * t, 0, 70) * (1 - smooth(t, path.end - 500, path.end));
-    return { x, y, size, held, beached: t >= path.land };
+      smooth(speed * t, 0, 70) *
+      (1 - smooth(speed * t, speed * path.end - 85, speed * path.end));
+    return { x, y, size, held: part.kind !== "free", beached };
   }
 
   return {
     mesh,
     mats,
-    speed,
+    speed: () => speed,
+    cycle: () => cycle,
+    velocity: () => v,
+    weather,
     locate,
     route,
     share,
@@ -409,8 +519,9 @@ function createSargassum(scene, run, scenery) {
       mesh.renderOrder = wet ? 2.5 : -2;
       uniforms.clockS.value = frame.t_s;
       uniforms.centre.value.set(...centre);
+      if (stale) return;
       const now = frame.route.boom;
-      const live = (x) => along((i) => now[i][1], x);
+      const live = (x) => line.along((i) => now[i][1], x);
       mats.forEach((mat, i) => {
         const at = locate(mat, time, live);
         if (at) placed.setXYZ(i, at.x, at.y, mat.radius * at.size);

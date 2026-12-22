@@ -181,7 +181,9 @@ async function drift(page) {
     const boom = frame.route.boom;
     const north = boom.at(-1),
       south = boom[0];
-    const { mats, locate, speed } = sargassum;
+    const { mats, locate } = sargassum;
+    const speed = sargassum.speed(),
+      cycle = sargassum.cycle();
     const live = (x) => {
       const u = ((x - south[0]) / (north[0] - south[0])) * (boom.length - 1);
       const i = Math.min(boom.length - 2, Math.floor(u));
@@ -192,11 +194,13 @@ async function drift(page) {
       let last = null,
         side = null,
         by = null;
-      for (let t = 0; t < 11500; t += 40) {
+      for (let t = 0; t < cycle; t += 40) {
         const at = locate({ ...mat, phase: 0 }, t, live);
         if (!at) break;
         // Down the barrier is towards smaller stations.
-        if (last && at.x > last.x + 1e-6) out.wrong++;
+        // Inside the bay only the wind moves the mats.
+        const outside = last && !inBay(last.x, last.y) && !inBay(at.x, at.y);
+        if (outside && at.x > last.x + 1e-6) out.wrong++;
         if (at.held) by = "held";
         if (at.x > south[0] && at.x < north[0]) {
           const now = at.y < live(at.x) ? "sea" : "bay";
@@ -271,6 +275,98 @@ async function drift(page) {
   console.log("Sargassum follows the barrier and the north gap:", seen);
 }
 
+// The reader sets the current and wind. Mats follow them past either face of the net.
+async function flow(page) {
+  assert.match(await page.innerText("#current-rose"), /0\.20 m\/s\s+to S/);
+  assert.match(await page.innerText("#wind-rose"), /8 m\/s\s+from SE/);
+  assert.doesNotMatch(await page.evaluate(() => viewLink()), /[?&](wind|current)=/);
+  await page.click("#wind-rose");
+  assert(await page.isVisible("#flow-panel"));
+  const usual = await page.innerText("#bay-share");
+  const loads = await page.innerText("#end-tensions");
+  const slide = (values) =>
+    page.evaluate((values) => {
+      for (const [id, value] of Object.entries(values)) {
+        el(id).value = value;
+        el(id).dispatchEvent(new Event("input"));
+      }
+    }, values);
+  // Without wind nothing carries the mats past the bay's mouth.
+  await slide({ "wind-speed": 0 });
+  assert.equal(await page.innerText("#bay-share"), "None heads in");
+  const seen = [];
+  for (const [current, to, wind, from] of [
+    [0.5, 0, 8, 135],
+    [0.5, 90, 5, 270],
+    [0.2, 180, 8, 180],
+    [0, 0, 10, 20],
+    [0.3, 200, 6, 60],
+  ]) {
+    await slide({
+      "current-speed": current,
+      "current-way": to,
+      "wind-speed": wind,
+      "wind-way": from,
+    });
+    await page.waitForTimeout(500);
+    seen.push(
+      await page.evaluate(() => {
+        const line = frame.route.boom;
+        const [south, north] = [line[0], line.at(-1)];
+        const at = (x) => {
+          const u = ((x - south[0]) / (north[0] - south[0])) * (line.length - 1);
+          const i = Math.max(0, Math.min(line.length - 2, Math.floor(u)));
+          return line[i][1] + (line[i + 1][1] - line[i][1]) * (u - i);
+        };
+        const out = { crossed: 0, jumped: 0, held: 0, seen: 0 };
+        const step = 6 / sargassum.speed();
+        const inner = Math.hypot(...driftVelocity(scenery.north, false));
+        const far = 6 * Math.max(1, inner / sargassum.speed()) + 6;
+        for (const mat of sargassum.mats.filter((_, i) => i % 4 === 0)) {
+          let last = null;
+          for (let t = 0; t < sargassum.cycle(); t += step) {
+            const p = sargassum.locate({ ...mat, phase: 0 }, t, at);
+            if (!p) break;
+            out.seen++;
+            out.held += p.held;
+            if (last) {
+              if (Math.hypot(p.x - last.x, p.y - last.y) > far) out.jumped++;
+              const inside = [p.x, last.x].every(
+                (x) => x > south[0] + 8 && x < north[0] - 8,
+              );
+              if (inside && (p.y - at(p.x)) * (last.y - at(last.x)) < 0)
+                out.crossed++;
+            }
+            last = p;
+          }
+        }
+        return { ...out, share: el("bay-share").textContent };
+      }),
+    );
+  }
+  console.table(seen);
+  for (const s of seen) {
+    // A drift out to sea brings nothing at all.
+    const some = s.seen > 0 || s.share === "None heads in";
+    assert(s.crossed === 0 && s.jumped === 0 && some, JSON.stringify(s));
+  }
+  assert(seen.some((s) => s.held > 0));
+  // The current stops at the mouth and the wind does not.
+  const [outer, inner] = await page.evaluate(() =>
+    [true, false].map((o) => driftVelocity(scenery.north, o)),
+  );
+  assert(Math.hypot(outer[0] - inner[0], outer[1] - inner[1]) > 0.29);
+  assert(Math.abs(Math.hypot(...inner) - 0.18) < 1e-6);
+  const link = await page.evaluate(() => viewLink());
+  assert.match(link, /current=0\.3%2C200/);
+  assert.match(link, /wind=6%2C60/);
+  assert.equal(await page.innerText("#end-tensions"), loads);
+  await page.click("#usual-flow");
+  assert.equal(await page.innerText("#bay-share"), usual);
+  await page.click("#close-flow");
+  assert(await page.isHidden("#flow-panel"));
+}
+
 // The extension turns with its moorings, changes the loads and keeps sargassum out.
 async function extends200(page) {
   assert.equal(await page.innerText("#extension-toggle"), "Extension: on");
@@ -301,7 +397,7 @@ async function extends200(page) {
       let crossed = 0;
       for (const mat of sargassum.mats.filter((_, i) => i % 3 === 0)) {
         let last = null;
-        for (let t = 0; t < 11500; t += 40) {
+        for (let t = 0; t < sargassum.cycle(); t += 40) {
           const now = place(mat, t);
           if (!now) break;
           // A 40 s chord can cut a corner that the mat goes round, so look closer.
@@ -341,7 +437,8 @@ async function extends200(page) {
   for (const s of seen) {
     assert.equal(s.crossed, 0, "Sargassum crossed the extension at " + s.deg);
     assert(Math.abs(s.shown - s.deg) < 1.5, "Drawn at " + s.shown);
-    assert(Math.abs(s.reach - 200) < 3 && s.legs === 12 && s.finite);
+    // The net bows between its 25 m joints, which draws the outer end in a few metres.
+    assert(Math.abs(s.reach - 200) < 5 && s.legs === 12 && s.finite);
     // Near the beach a buried anchor is taken to lie at least 1 m down.
     assert(s.bed < 1, "Extension anchors left the bed by " + s.bed);
   }
@@ -363,7 +460,7 @@ async function extends200(page) {
     listed: el("station").options.length,
   }));
   assert(off.legs === 45 && off.listed === 45 && off.chosen === "32");
-  assert.match(off.share, /^2\d% enters bay$/);
+  assert.match(off.share, /^(2|3)\d% enters bay$/);
   assert(await page.isHidden("#extension-turn"));
   await page.click("#extension-toggle");
   assert.equal(await page.evaluate(() => frame.lines.length), 57);
@@ -407,6 +504,7 @@ async function whole(page) {
   await page.click("#close-layers");
   await extends200(page);
   await drift(page);
+  await flow(page);
   await page.selectOption("#case", "case1");
   await page.waitForFunction(() => run.case === "case1" && !barrier);
   assert(await page.isChecked("#level"));

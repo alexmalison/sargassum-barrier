@@ -38,6 +38,8 @@ MOST_DEG = 20
 STEP_DEG = 5
 # Shallower or dry places cannot take a mapped anchor, so it moves in towards its post.
 SHALLOWEST_ANCHOR_M = 1.0
+# The usual mooring step is stable for ropes at least this long.
+STEADY_ROPE_M = 10.0
 SAVED_FPS = 12
 PERIOD_S = 5
 
@@ -214,6 +216,8 @@ def simulate(
     substeps: int = 10,
 ) -> dict:
     model = assemble(cfg, tension, angle)
+    # A short rope has short, stiff elements, which need a finer step to stay stable.
+    shortest = min(leg["rope_m"] for leg in model["legs"])
     result = march(
         cfg,
         model["path"],
@@ -226,6 +230,7 @@ def simulate(
         duration=duration,
         substeps=substeps,
         fps=SAVED_FPS,
+        max_line_step=0.00026 * min(1.0, shortest / STEADY_ROPE_M),
         lead=cut_motion(cfg, tension),
     )
     return {**result, "angle": angle, "model": model, "frames": result["frames"][:-1]}

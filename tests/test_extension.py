@@ -37,14 +37,14 @@ def test_shoreward_limit_is_where_the_net_grounds(cfg, path):
         tip = work[-1] + extension.LENGTH * extension.unit(straight - math.radians(deg))
         return extension.depths(path, tip)[0]
 
-    assert least == -58
+    assert least == -59
     assert depth(least) <= cfg["draft_m"] < depth(least + 1)
     solved = extension.angles(least)
     assert solved[0] == least and solved[-1] == 20 and {-25, 0} <= set(solved)
     assert max(np.diff(solved)) == 5
 
 
-@pytest.mark.parametrize("angle", [-58, -25, 0, 20])
+@pytest.mark.parametrize("angle", [-59, -25, 0, 20])
 def test_anchors_turn_with_the_extension(cfg, angle):
     model = extension.assemble(cfg, "optimized", angle)
     along = extension.unit(model["straight"] - math.radians(angle))

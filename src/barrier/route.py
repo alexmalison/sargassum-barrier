@@ -158,6 +158,10 @@ def course(cfg: dict, *, tension: str | None = None) -> dict:
     if include_south and plan.get("smooth_convex"):
         mid_count = round(SECTION_M / spacing)
         north_nodes = len(rest) - 1 - south_nodes - mid_count
+        # Slide the whole barrier along its line so its joints match the measured anchors.
+        slide = round(plan.get("slide_north_m", 0) / spacing)
+        south_nodes -= slide
+        north_nodes += slide
         if (
             plan.get("center_between_anchors")
             and plan.get("use_mapped_anchors")
@@ -234,7 +238,9 @@ def survey_depth(bed: Bed, east: float, north: float) -> float | None:
 
 
 def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
-    """Tie anchors from the HMB Barrier Anchors layer to their nearest posts or 25 m joints.
+    """Tie anchors from the HMB Barrier Anchors layer to the doubled posts at the 25 m joints.
+
+    Every joint takes one offshore anchor, in order along the barrier.
 
     Chain length stays fixed and each rope length is sized for one uniform surge target so the
     barrier stays aligned along its slightly offshore-convex mapped curve.
@@ -268,25 +274,9 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
             f"Expected {len(joints)} offshore anchors for {len(joints)} section joints, "
             f"found {len(offshore)}"
         )
-    assigned: list[tuple[str, int, tuple[float, float, float, float, float, str]]] = []
-    nearest = plan.get("attachment", "joints") == "nearest"
-    if nearest:
-        # An oblique leg pulls the whole net along the line, so tie each one opposite its anchor.
-        # The outermost anchors on each side splay past the ends and hold the end posts.
-        work = rest + [0.0, float(plan.get("target_surge_m", 6.0))]
-        last = len(rest) - 1
-        margin = round(plan["end_attachment_margin_m"] / spacing)
-        for side, items in (("offshore", offshore), ("inshore", inshore)):
-            for k, item in enumerate(items):
-                place = int(np.argmin(np.hypot(*(work - np.array(item[:2])).T)))
-                node = 0 if k == 0 else last if k == len(items) - 1 else place
-                if 0 < k < len(items) - 1:
-                    node = min(last - margin, max(margin, node))
-                assigned.append((side, node, item))
-    else:
-        assigned = [("offshore", joint, item) for joint, item in zip(joints, offshore, strict=True)]
+    assigned = [("offshore", joint, item) for joint, item in zip(joints, offshore, strict=True)]
     used_inshore: set[int] = set()
-    for item in [] if nearest else inshore:
+    for item in inshore:
         ch = item[4]
         joint = min(
             (j for j in joints if j not in used_inshore), key=lambda j: abs(chainage[j] - ch)
@@ -351,21 +341,6 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
                 end_tensions[lo["id"]] = float(t_o)
                 end_tensions[li["id"]] = float(t_i)
 
-    held = np.array(sorted(leg["node"] for leg in legs if leg["side"] == "offshore"))
-    # Steady push of the current and wind on each metre of net, square to it.
-    share, net = cfg["blocked_fraction"], cfg["net"]
-    wet = cfg["draft_m"] * ((1 - share) * net["clean_cd"] + share * net["blocked_cd"])
-    push = 0.5 * (
-        cfg["seawater_kg_m3"] * wet * cfg["current_mps"] ** 2
-        + cfg["air_kg_m3"] * cfg["freeboard_m"] * net["air_cd"] * cfg["wind_mps"] ** 2
-    )
-
-    def bow(node: int) -> float:
-        """How far the net bows shoreward here, between its two offshore moorings."""
-        k = min(max(int(np.searchsorted(held, node, side="right")), 1), len(held) - 1)
-        left, right = (node - held[k - 1]) * spacing, (held[k] - node) * spacing
-        return float(push * left * right / (2 * max(1.15 * pretension, 1.0)))
-
     centered = bool(plan.get("center_between_anchors"))
     inshore_pretension = float(plan.get("inshore_pretension_N", 5000.0))
     inshore_fy_by_node: dict[int, float] = {}
@@ -378,8 +353,6 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
         surge = (
             target_surge if (leg["side"] == "offshore" or is_end_v or centered) else -target_surge
         )
-        if leg["side"] == "inshore" and nearest and not is_end_v:
-            surge += bow(leg["node"])
         post_w = np.array([px, py + surge])
         hvec = leg["anchor"] - post_w
         hdist = float(np.linalg.norm(hvec))
@@ -402,6 +375,8 @@ def _mapped_legs(cfg: dict, path: dict) -> list[dict]:
             fy = 16000.0 + inshore_fy_by_node.get(leg["node"], 0.0)
             t_est = fy * slant / max(dy, 1.0)
             rope -= t_est * rope / ea_rope
+        # Slack a crew would take out of single ropes once the net has settled.
+        rope -= plan.get("inshore_take_up_m", {}).get(leg["id"], 0.0)
         rope = round(float(rope), 2)
         if rope <= 0:
             raise ValueError(f"Anchor {leg['id']} is too close to fit a {leg['chain_m']} m chain")

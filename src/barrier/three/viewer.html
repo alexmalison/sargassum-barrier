@@ -1696,11 +1696,6 @@
         font-size: 11.5px;
         line-height: 1.35;
       }
-      @media (max-width: 1070px) {
-        #drift-weather {
-          display: none;
-        }
-      }
       @media (max-width: 1000px) {
         #navigation button {
           font-size: 12px;
@@ -1728,10 +1723,6 @@
         #extension {
           font-size: 11px;
           margin: 3px 2px 0;
-        }
-        /* A second line would push the readings into the chart. */
-        #drift-weather {
-          display: none;
         }
         #navigation {
           left: 8px;
@@ -1778,6 +1769,206 @@
         border-color: #68e4ce70;
         color: var(--sea);
         white-space: nowrap;
+      }
+      .rose {
+        position: absolute;
+        top: 66px;
+        left: 16px;
+        width: 92px;
+        padding: 7px 4px 6px;
+        display: grid;
+        justify-items: center;
+        color: #effafd;
+        font-size: 11px;
+        line-height: 1.3;
+        z-index: 3;
+        touch-action: manipulation;
+      }
+      .rose[hidden],
+      #flow-panel[hidden] {
+        display: none;
+      }
+      #wind-rose {
+        left: auto;
+        right: 16px;
+      }
+      .rose svg {
+        width: 68px;
+        height: 68px;
+        fill: none;
+        stroke: #8ecadc90;
+        stroke-width: 1.3;
+      }
+      .rose text {
+        fill: var(--dim);
+        stroke: none;
+        font-size: 9px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .rose .north {
+        fill: white;
+        font-size: 11px;
+      }
+      .rose .flow {
+        stroke: none;
+        fill: var(--sea);
+      }
+      #wind-rose .flow {
+        fill: #e2b461;
+      }
+      .rose.still .flow {
+        opacity: 0.2;
+      }
+      .rose span {
+        color: var(--dim);
+      }
+      .rose b {
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .rose small {
+        font-size: 11px;
+      }
+      /* The roses show north themselves. */
+      #app:has(.rose:not([hidden])) #compass {
+        display: none;
+      }
+      #flow-panel {
+        position: absolute;
+        right: 116px;
+        top: 66px;
+        width: 310px;
+        box-sizing: border-box;
+        padding: 8px 12px 10px;
+        font-size: 12px;
+        z-index: 5;
+      }
+      #flow-panel .row {
+        gap: 6px;
+      }
+      #flow-panel .row b {
+        flex: 1;
+        font-size: 13px;
+      }
+      #usual-flow {
+        color: var(--sea);
+        padding: 6px;
+      }
+      #flow-panel fieldset {
+        border: 0;
+        margin: 4px 0 0;
+        padding: 0;
+      }
+      #flow-panel legend {
+        color: var(--warm);
+        font-weight: 650;
+        padding: 0;
+      }
+      #flow-panel label {
+        display: grid;
+        grid-template-columns: 40px 1fr 92px;
+        align-items: center;
+        gap: 8px;
+      }
+      #flow-panel input {
+        width: 100%;
+        min-width: 0;
+        height: 28px;
+        margin: 0;
+        accent-color: var(--sea);
+        touch-action: none;
+      }
+      #flow-panel #wind-speed,
+      #flow-panel #wind-way {
+        accent-color: #e2b461;
+      }
+      #flow-panel output {
+        text-align: right;
+        color: white;
+        font-variant-numeric: tabular-nums;
+      }
+      #flow-panel p {
+        margin: 6px 0 0;
+        color: var(--dim);
+        font-size: 11px;
+        line-height: 1.35;
+      }
+      @media (max-width: 620px) {
+        .rose {
+          top: 48px;
+          left: 8px;
+          width: 60px;
+          padding: 4px 1px 3px;
+          font-size: 10px;
+          line-height: 1.2;
+        }
+        #wind-rose {
+          right: 8px;
+        }
+        .rose svg {
+          width: 46px;
+          height: 46px;
+        }
+        .rose b,
+        .rose small {
+          font-size: 10.5px;
+        }
+        #app:has(.rose:not([hidden])) #end-tensions {
+          right: 74px;
+          gap: 3px;
+        }
+        #app:has(.rose:not([hidden])) #end-tensions .end-row {
+          gap: 4px;
+        }
+        #app:has(.rose:not([hidden])) #end-tensions button {
+          padding: 1px 3px;
+        }
+        #app:has(.rose:not([hidden])) .tools {
+          top: 144px;
+        }
+        #flow-panel {
+          top: auto;
+          left: 8px;
+          right: 8px;
+          bottom: 8px;
+          width: auto;
+          padding: 4px 10px 8px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        .rose {
+          top: 50px;
+          left: 10px;
+          padding: 3px 2px;
+          width: 66px;
+          font-size: 10px;
+          line-height: 1.2;
+        }
+        #wind-rose {
+          right: 10px;
+        }
+        .rose svg {
+          width: 44px;
+          height: 44px;
+        }
+        .rose b,
+        .rose small {
+          font-size: 10.5px;
+        }
+        #flow-panel {
+          top: 6px;
+          bottom: auto;
+          left: auto;
+          right: 84px;
+          width: 300px;
+          padding: 2px 10px 6px;
+        }
+        #flow-panel p,
+        #end-tensions .end-net {
+          display: none;
+        }
       }
       /* Leave only the model and the camera box. */
       #app.clean {
@@ -1955,7 +2146,15 @@
               id="drift-rate"
               title="Change how fast the sargassum drifts: real speed, 10× or 60×"
             ></button>
-            <span id="drift-weather"></span>
+            <button
+              id="flow-open"
+              data-flow
+              aria-controls="flow-panel"
+              aria-expanded="false"
+              title="Set the speed and direction of the current and the wind"
+            >
+              Current &amp; wind
+            </button>
           </div>
           <div id="extension" hidden>
             <button
@@ -2055,6 +2254,122 @@
           aria-label="North and south end line tensions"
           hidden
         ></div>
+        <button
+          id="current-rose"
+          class="hud rose"
+          data-flow
+          aria-controls="flow-panel"
+          aria-expanded="false"
+          title="Current outside the bay. The arrow points the way it flows. Tap to change"
+          hidden
+        >
+          <svg viewBox="-34 -34 68 68" aria-hidden="true">
+            <circle r="31" />
+            <g class="dial">
+              <path
+                d="M0-31v4M22-22l-3 3M31 0h-4M22 22l-3-3M0 31v-4M-22 22l3-3M-31 0h4M-22-22l3 3"
+              />
+              <text class="north">N</text><text>E</text><text>S</text
+              ><text>W</text>
+              <path class="flow" d="M0-17 7-5H2.6V16h-5.2V-5H-7z" />
+            </g>
+          </svg>
+          <span>Current</span>
+          <b></b>
+          <small></small>
+        </button>
+        <button
+          id="wind-rose"
+          class="hud rose"
+          data-flow
+          aria-controls="flow-panel"
+          aria-expanded="false"
+          title="Wind. The arrow points the way it blows. Tap to change"
+          hidden
+        >
+          <svg viewBox="-34 -34 68 68" aria-hidden="true">
+            <circle r="31" />
+            <g class="dial">
+              <path
+                d="M0-31v4M22-22l-3 3M31 0h-4M22 22l-3-3M0 31v-4M-22 22l3-3M-31 0h4M-22-22l3 3"
+              />
+              <text class="north">N</text><text>E</text><text>S</text
+              ><text>W</text>
+              <path class="flow" d="M0-17 7-5H2.6V16h-5.2V-5H-7z" />
+            </g>
+          </svg>
+          <span>Wind</span>
+          <b></b>
+          <small></small>
+        </button>
+        <section
+          id="flow-panel"
+          class="hud"
+          aria-label="Current and wind"
+          hidden
+        >
+          <div class="row">
+            <b>Current and wind</b>
+            <button id="usual-flow">Reset</button>
+            <button id="close-flow" class="icon" aria-label="Close">
+              <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
+            </button>
+          </div>
+          <fieldset>
+            <legend>Current, outside the bay only</legend>
+            <label
+              ><span>Speed</span
+              ><input
+                id="current-speed"
+                type="range"
+                min="0"
+                max="2"
+                step="0.05"
+                aria-label="Current speed in metres per second"
+              /><output id="current-speed-now"></output
+            ></label>
+            <label
+              ><span>Flows</span
+              ><input
+                id="current-way"
+                type="range"
+                min="0"
+                max="355"
+                step="5"
+                aria-label="Current direction in degrees from north"
+              /><output id="current-way-now"></output
+            ></label>
+          </fieldset>
+          <fieldset>
+            <legend>Wind, everywhere</legend>
+            <label
+              ><span>Speed</span
+              ><input
+                id="wind-speed"
+                type="range"
+                min="0"
+                max="25"
+                step="1"
+                aria-label="Wind speed in metres per second"
+              /><output id="wind-speed-now"></output
+            ></label>
+            <label
+              ><span>Blows</span
+              ><input
+                id="wind-way"
+                type="range"
+                min="0"
+                max="355"
+                step="5"
+                aria-label="Wind direction in degrees from north"
+              /><output id="wind-way-now"></output
+            ></label>
+          </fieldset>
+          <p>
+            These move the sargassum. Mooring loads still use the load case's own
+            current and wind.
+          </p>
+        </section>
         <div id="pins" aria-hidden="true">
           <div class="pin" id="top-pin"><i></i><b>Post top</b></div>
           <div class="pin" id="foot-pin"><i></i><b>Shared eye</b></div>
@@ -2530,17 +2845,23 @@
         everything back.
       </p>
       <p>
-        The drifting sargassum is illustrative. An assumed 0.2 m/s current from
-        the north and an 8 m/s south-east wind, with 3% of the wind speed passed
-        to the mats, carry it west at about 0.17 m/s. It slides south along the
-        barrier, and enters the bay through the gap at the north end. It moves
-        at real speed unless you speed it up with the button under the case name. It adds no load
-        to the barrier, and the load cases use their own current.
+        The drifting sargassum is illustrative. The wind pushes it everywhere,
+        at an assumed 3% of the wind speed. The current moves it only outside the
+        bay. <b>Current &amp; wind</b> sets the speed and direction of both, and
+        the two roses show them, with each arrow pointing the way it flows on
+        screen. It opens with an assumed 0.2 m/s current to the south and an
+        8 m/s wind from the south-east. Mats that meet the barrier or its
+        extension slide along it, or pile up where they are trapped. They move at
+        real speed unless you speed them up with the button under the case name.
+      </p>
+      <p>
+        These settings do not change the mooring loads. Each load case has its
+        own current and wind, which push straight at the shore.
       </p>
       <div id="arrivals" hidden>
         <h3>Sargassum entering the bay</h3>
         <table>
-          <tr><td>No barriers</td><td>100%</td></tr>
+          <tr><td>No barriers</td><td id="share-open"></td></tr>
           <tr><td>Main barrier only</td><td id="share-main"></td></tr>
           <tr id="share-row">
             <td id="share-name"></td>
@@ -2548,10 +2869,11 @@
           </tr>
         </table>
         <p>
-          This follows evenly spaced sargassum on the one steady drift above and
+          This follows evenly spaced sargassum on the current and wind you set and
           counts what crosses the bay mouth. It assumes straight drift and that
           nothing passes through, under or over the net, so real shares will be
-          higher at times. Sargassum turned away still lands somewhere: with the
+          higher at times. Currents inside the bay are not included yet.
+          Sargassum turned away still lands somewhere: with the
           extension bent toward shore, much of it piles up on the headland. Use
           the figure to compare angles, not as a forecast.
         </p>
@@ -2591,8 +2913,9 @@
         on a smooth, slightly offshore-convex
         alignment. The tension menu sets 25 kN (Optimized) or 100 kN (High) of
         pretension along the two continuous 16-ton rated lines. Each mooring is
-        tied to the post nearest its anchor. The real attachment posts are not
-        recorded. The barrier is
+        tied to a doubled post at a 25 m joint, one offshore mooring per joint.
+        The mapped anchor positions are approximate, so the barrier is drawn
+        18 m south of the mapped line, where the joints match them best. It is
         anchored on all 45 April 2026 map coordinates with fixed 10 m chains and
         stretch-adjusted ropes. Every mooring along the full 750 m barrier can
         be selected, plotted and inspected. Shoreward current is positive. The

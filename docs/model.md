@@ -100,8 +100,8 @@ The [long records](../data/derived/longrun/README.md) compare 24 Hz and 240 Hz p
 | Assumed element | Representation |
 | --- | --- |
 | Screen | 751 posts at 1 m on a smooth, slightly offshore-convex 750 m alignment fitted to the centerline between the offshore and inshore anchor coordinates (within ~1.5 m RMS across the full 750 m), with the pilot's stiffness, damping, inertia and drag plus `25 kN` longitudinal pretension in the default **Optimized** profile (or `100 kN` in the **High** tension profile). |
-| Legs | All 45 distinct anchors from the `HMB Barrier Anchors` layer (excluding the `Anclajes Abril 2026` title pin and duplicate `86F`, 1.9 m from `86.0`): 31 offshore anchors (`79F`–`32`) and 14 inshore anchors (`77F`–`63`). The outermost pair on each side holds the end posts. Every other leg is tied to the post nearest its anchor, at least 8 m in from the ends, so offshore attachments are 8 to 40 m apart. Real attachment posts are unrecorded. |
-| Chain & rope | Chain length is fixed at 10 m on every leg. Each rope length is adjusted to its anchor's mapped coordinates, bed depth and nominal working elastic stretch so the working barrier sits along the anchor centerline, allowing for the net's bow between offshore moorings at the inshore legs, with both end V-pairs (`79F`/`77F` at `0 m` and `32`/`63` at `750 m`) holding the longitudinal pretension. In both profiles all 45 ropes stay lifted clear of the bed (`>= 0.74 m` in still water, `>= 0.29 m` in 5 m waves). A **High** tension profile (`100 kN` / `5 kN`) is also provided for comparison. |
+| Legs | All 45 distinct anchors from the `HMB Barrier Anchors` layer (excluding the `Anclajes Abril 2026` title pin and duplicate `86F`, 1.9 m from `86.0`): 31 offshore anchors (`79F`–`32`) and 14 inshore anchors (`77F`–`63`). The owner confirms that moorings attach only at the 25 m joints, where the posts are doubled. The 31 offshore anchors take the 31 joints in order and each inshore anchor takes the free joint nearest to it. Which anchor belongs to which joint is assumed. The outermost pair on each side holds the end posts. |
+| Chain & rope | Chain length is fixed at 10 m on every leg. Each rope length is adjusted to its anchor's mapped coordinates, bed depth and nominal working elastic stretch so the working barrier sits along the anchor centerline, with 0.15 to 0.5 m of slack taken out of four inshore ropes (`80F`, `56`, `57`, `62`), with both end V-pairs (`79F`/`77F` at `0 m` and `32`/`63` at `750 m`) holding the longitudinal pretension. In both profiles all 45 ropes stay lifted clear of the bed (`>= 0.58 m` in still water, `>= 0.28 m` in waves). A **High** tension profile (`100 kN` / `5 kN`) is also provided for comparison. |
 | Bed | Each anchor takes its depth between the August 2025 echo-sounded contours at its mapped position (42 of 45 anchors), with the satellite raster as the fallback for the three far-south anchors (`77F`, `79F`, `81F`) outside the 2025 contour footprint (`3.54` to `9.79 m` overall). Its chain lies on a flat bed at that depth. Depth along the screen is `5.32` to `8.76 m` (median `7.57 m`). |
 | Motion | Every post surges shoreward, slides along the line and follows the passing surface. |
 | Forcing | Current, wind and one regular wave travel along that same axis. Drag acts square to the net's present line and, with an assumed 0.10 m² of drag area per metre, along it. The wavenumber uses the median `7.57 m` depth. Amplitude is capped at `0.39` times the local depth, which Case 1 never reaches. |
@@ -109,18 +109,18 @@ The [long records](../data/derived/longrun/README.md) compare 24 Hz and 240 Hz p
 
 MoorDyn has a single flat bed, so each leg is lowered by the difference between that level and its own anchor depth, then raised again in the saved positions.
 
-In still water the current's push on the net and the pull of the moorings balance to within 2%, along the line as well as across it, and no post slides more than 1 m from its mapped place. Peak rope tensions in kN:
+In still water the current's push on the net and the pull of the moorings balance to within 2%, along the line as well as across it, and no post slides more than 1.5 m from its starting place. Peak rope tensions in kN:
 
 | Profile, waves | `32` | `63` | `79F` | `77F` | Largest interior leg | Top and bottom lines together |
 | --- | --- | --- | --- | --- | --- | --- |
-| Optimized, 2 m | 32.9 | 35.8 | 23.2 | 18.4 | 33.9 (`82F`) | 53.0 |
-| Optimized, 5 m | 60.0 | 51.9 | 38.5 | 20.7 | 72.4 (`82F`) | 87.7 |
-| High, 2 m | 88.8 | 92.7 | 56.1 | 66.4 | 41.2 (`82F`) | 109.0 |
-| High, 5 m | 109.5 | 100.4 | 67.6 | 70.4 | 83.8 (`82F`) | 129.0 |
+| Optimized, 2 m | 17.2 | 12.4 | 34.0 | 24.3 | 35.2 (`81F`) | 60.3 |
+| Optimized, 5 m | 26.5 | 14.8 | 55.9 | 30.4 | 70.7 (`82F`) | 98.3 |
+| High, 2 m | 52.7 | 65.6 | 80.0 | 93.4 | 41.7 (`82F`) | 125.1 |
+| High, 5 m | 62.6 | 68.5 | 97.7 | 96.2 | 82.3 (`88F`) | 153.0 |
 
-In the Optimized profile no anchor passes the unverified `58.84 kN` (6 Tn) comparison load up to 3 m waves. 4 pass it at 4 m and 25 at 5 m. In the High profile three of the four end anchors pass it even in still water.
+In the Optimized profile no anchor passes the unverified `58.84 kN` (6 Tn) comparison load up to 3 m waves. 4 pass it at 4 m and 22 at 5 m. In the High profile two of the four end anchors pass it even in still water, and 33 anchors pass it at 5 m.
 
-**These results replace an earlier version that pinned posts in place along the line** and tied offshore legs to 25 m joints in order. Most offshore anchors lie 14 to 30 m south of the joint they were given, so every leg pulled the net south. Pinned posts hid that. Freed, the barrier slid about 11 m, the south end pair went slack and the north pair carried 60 to 75 kN in 2 m waves. Tying each leg opposite its anchor leaves the barrier where the map draws it. The old rule is kept as `"attachment": "joints"` in the [route inputs](../data/illustrative-route.json).
+**Where the joints lie is an estimate.** The surface fixes of the anchors are approximate. With the joints counted from the mapped ends, most offshore anchors lie 10 to 30 m south of their joint, every leg pulls the net south, and in still water the barrier slides about 10 m and the south end pair goes slack. The barrier is therefore drawn 18 m south along its own line (`slide_north_m` in the [route inputs](../data/illustrative-route.json)), where the interior offshore anchors lie opposite their joints on average. Most are then within 5 m and the rest within 15 m, not counting the splayed end pairs. The anchors keep their mapped positions. An error of a few metres in one anchor changes how its neighbours share the load. The second post at each joint is drawn but adds no mass or drag, which would change either by well under 1% of the net's.
 
 [Leg peaks](../data/derived/route/case1-legs.csv) list every mapped anchor position, depth, adjusted rope length and peak load (including per-mooring `net_axial_N`). To override the mapped-anchor rule, list measured legs under `moorings` in the [route inputs](../data/illustrative-route.json) with an ID, side, chainage from the southern end and optional rope, chain and offset lengths, then rerun. All 45 legs are retained in full detail in the [3D viewer](interactive.md#the-bay) with no 100 m monitoring restriction, and tensions on the north and south end lines are permanently displayed alongside Tension (`Optimized` / `High`) and Wave height (`0–5 m`) selectors. Free heave and directional seas are not available along the route.
 
@@ -132,38 +132,38 @@ In the Optimized profile no anchor passes the unverified `58.84 kN` (6 Tn) compa
 | --- | --- |
 | Shape | 200 posts at 1 m, straight, hinged to the main barrier's north end. Angles are measured from the direction of its last 50 m. The April 2026 map draws a 197.58 m line at −25°. |
 | Shared stretch | The last 250 m of the main barrier is solved again with the extension. Its cut end follows the whole-barrier run at the same waves and tension. |
-| Moorings | The 12 mapped extension anchors (`33`–`40` offshore, `64`–`67` inshore) keep their mapped distances along and across the extension and turn with it. Each takes the surveyed depth at its new place. An anchor that would land in under 1 m of water moves in towards its post, to 16 m at the closest. Chains stay 10 m and each rope is sized again for the working pull at that angle. The main barrier's ropes are not retuned. |
+| Moorings | The 12 mapped extension anchors (`33`–`40` offshore, `64`–`67` inshore) keep their mapped distances along and across the extension and turn with it. Each takes the surveyed depth at its new place. An anchor that would land in under 1 m of water moves in towards its post, to 16 m at the closest. Chains stay 10 m and each rope is sized again for the working pull at that angle. Near the shoreward limit two ropes are under 4 m long, and the lines are then solved with a proportionally finer step. The main barrier's ropes are not retuned. |
 | Forcing | The same shoreward current, wind and wave as the whole route. Drag acts square to the net and, with an assumed 0.10 m² of drag area per metre, along it. |
-| Shoreward limit | −58°, the first whole degree at which the outer end is shallower than the 0.96 m draft. |
+| Shoreward limit | −59°, the first whole degree at which the outer end is shallower than the 0.96 m draft. |
 
-In still water the forces on the extension balance to within about 1% of its drag. Halving the solver's time step moved no peak rope load by more than 0.02 kN in trials at −58°, −25°, 0° and +20° in 2 m waves. In waves the end lines go slack and snap tight, so peaks at `32`, `63`, `40` and `67` scatter between neighbouring angles, by up to about 6 kN in 2 m waves and 10 kN in 5 m waves. In an earlier trial without drag along the net the scatter was two to three times larger, so those peaks depend on the assumed 0.10 m².
+In still water the forces on the extension balance to within about 1% of its drag. Halving the solver's time step moved no peak rope load by more than 0.02 kN in trials of an earlier mooring layout at −58°, −25°, 0° and +20° in 2 m waves. In waves the end lines go slack and snap tight, so peaks at `32`, `63`, `40` and `67` scatter between neighbouring angles, by up to about 6 kN in 2 m waves and 10 kN in 5 m waves. In an earlier trial without drag along the net the scatter was two to three times larger, so those peaks depend on the assumed 0.10 m².
 
 Peak rope loads in kN on the main barrier's north end (`32`, `63`) and the extension's outer end (`40`, `67`):
 
 | Tension and waves | Extension | `32` | `63` | `40` | `67` |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Optimized, 2 m | off | 32.9 | 35.8 | – | – |
-| Optimized, 2 m | −58° | 51.5 | 0.5 | 9.4 | 5.7 |
-| Optimized, 2 m | −25° | 36.4 | 0.5 | 31.6 | 21.7 |
-| Optimized, 2 m | 0° | 25.2 | 8.4 | 36.7 | 31.8 |
-| Optimized, 2 m | +20° | 15.6 | 16.4 | 36.3 | 33.2 |
-| Optimized, 5 m | off | 60.0 | 51.9 | – | – |
-| Optimized, 5 m | −58° | 86.2 | 0.8 | 11.6 | 8.9 |
-| Optimized, 5 m | −25° | 64.1 | 0.6 | 39.7 | 24.4 |
-| Optimized, 5 m | 0° | 51.3 | 9.1 | 64.5 | 43.5 |
-| Optimized, 5 m | +20° | 39.1 | 21.6 | 59.0 | 47.6 |
-| High, 2 m | off | 88.8 | 92.7 | – | – |
-| High, 2 m | −58° | 121.4 | 8.7 | 57.7 | 63.8 |
-| High, 2 m | −25° | 76.0 | 11.0 | 81.7 | 76.6 |
-| High, 2 m | 0° | 48.3 | 32.2 | 81.3 | 80.0 |
-| High, 2 m | +20° | 33.2 | 51.3 | 80.9 | 83.0 |
-| High, 5 m | off | 109.5 | 100.4 | – | – |
-| High, 5 m | −58° | 153.9 | 2.4 | 60.8 | 65.8 |
-| High, 5 m | −25° | 104.7 | 3.3 | 88.9 | 78.9 |
-| High, 5 m | 0° | 77.2 | 36.0 | 104.8 | 87.4 |
-| High, 5 m | +20° | 60.2 | 57.2 | 104.6 | 97.3 |
+| Optimized, 2 m | off | 17.2 | 12.4 | – | – |
+| Optimized, 2 m | −59° | 40.6 | 0.1 | 7.4 | 0.1 |
+| Optimized, 2 m | −25° | 29.6 | 0.1 | 24.3 | 15.6 |
+| Optimized, 2 m | 0° | 17.2 | 0.2 | 34.7 | 28.6 |
+| Optimized, 2 m | +20° | 8.5 | 0.4 | 34.9 | 30.0 |
+| Optimized, 5 m | off | 26.5 | 14.8 | – | – |
+| Optimized, 5 m | −59° | 62.0 | 0.2 | 6.7 | 0.0 |
+| Optimized, 5 m | −25° | 51.9 | 0.2 | 33.0 | 17.7 |
+| Optimized, 5 m | 0° | 35.6 | 0.2 | 63.6 | 41.5 |
+| Optimized, 5 m | +20° | 24.6 | 0.3 | 54.8 | 45.5 |
+| High, 2 m | off | 52.7 | 65.6 | – | – |
+| High, 2 m | −59° | 96.5 | 0.2 | 44.9 | 49.5 |
+| High, 2 m | −25° | 56.8 | 0.2 | 70.6 | 68.4 |
+| High, 2 m | 0° | 23.7 | 9.4 | 83.2 | 79.0 |
+| High, 2 m | +20° | 3.5 | 36.1 | 80.2 | 84.2 |
+| High, 5 m | off | 62.6 | 68.5 | – | – |
+| High, 5 m | −59° | 121.0 | 0.4 | 44.0 | 47.8 |
+| High, 5 m | −25° | 79.9 | 0.3 | 76.7 | 69.2 |
+| High, 5 m | 0° | 42.7 | 2.7 | 107.6 | 83.1 |
+| High, 5 m | +20° | 17.1 | 35.1 | 103.4 | 96.8 |
 
-Turning the extension towards the shore moves load onto anchor `32`, which peaks at the −58° limit in every state. Seaward, the extension's own outer lines carry the most. With the extension off the shared stretch reproduces the whole-barrier peaks within 0.01 kN. These are comparisons between assumed layouts and not design loads.
+With the extension on, inshore anchor `63` goes nearly slack in most settings. Turning the extension towards the shore moves load onto anchor `32`, which peaks at the −59° limit in every state. Seaward, the extension's own outer lines carry the most. With the extension off the shared stretch reproduces the whole-barrier peaks within 0.01 kN. These are comparisons between assumed layouts and not design loads.
 
 ## What remains unresolved
 

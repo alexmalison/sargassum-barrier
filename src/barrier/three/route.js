@@ -84,6 +84,16 @@ function createRoute(scene, run) {
     new T.MeshStandardMaterial({ color: 0xe85a12, roughness: 0.55 }),
     postNodes.length,
   );
+  // The posts at the section joints are doubled, and every mooring is tied to one.
+  const step = Math.round(spec.spacing_m / (run.route.node_spacing_m ?? 1));
+  const joints = [];
+  for (let i = 0; i < nodes; i += step) joints.push(i);
+  const doubles = new T.InstancedMesh(
+    shafts.geometry,
+    shafts.material,
+    joints.length,
+  );
+  doubles.name = "Doubled joint posts";
   const floatGeo = new T.SphereGeometry(1, 10, 8);
   const lowerFloats = new T.InstancedMesh(
     floatGeo,
@@ -139,6 +149,7 @@ function createRoute(scene, run) {
     topCables,
     botCables,
     shafts,
+    doubles,
     lowerFloats,
     upperFloats,
     buoys,
@@ -225,6 +236,23 @@ function createRoute(scene, run) {
       );
     }
     shafts.instanceMatrix.needsUpdate = true;
+    joints.forEach((i, k) => {
+      const p = state.boom[i],
+        n = i + 1 < nodes ? i + 1 : i - 1;
+      // The second post stands 7 cm along the net from the first.
+      const dx = state.boom[n][0] - p[0],
+        dy = state.boom[n][1] - p[1],
+        near = 0.07 / Math.hypot(dx, dy);
+      doubles.setMatrixAt(
+        k,
+        matrix.makeTranslation(
+          p[0] + near * dx,
+          p[2] + postCenterZ,
+          -(p[1] + near * dy),
+        ),
+      );
+    });
+    doubles.instanceMatrix.needsUpdate = true;
     lowerFloats.instanceMatrix.needsUpdate = true;
     upperFloats.instanceMatrix.needsUpdate = true;
 
@@ -266,7 +294,7 @@ function createRoute(scene, run) {
       topCables.visible =
       botCables.visible =
         !hidden.has("edge");
-    shafts.visible = !hidden.has("posts");
+    shafts.visible = doubles.visible = !hidden.has("posts");
     lowerFloats.visible = upperFloats.visible = !hidden.has("floats");
   }
   function dispose() {

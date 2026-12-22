@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, createRoute, createExtension, decodeExtension, mappedAngle, createSargassum, driftWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+/* global THREE, createAssembly, createRoute, createExtension, decodeExtension, mappedAngle, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -127,7 +127,7 @@ function loadKey() {
   const key = el("load-key");
   const anchorEl = ends && !ends.hidden ? ends : tabs;
   key.style.top = anchorEl.offsetTop + anchorEl.offsetHeight + 8 + "px";
-  key.style.left = tabs.offsetLeft + "px";
+  key.style.left = anchorEl.offsetLeft + "px";
   const top = highest();
   const loose = frame.lines.filter((l) => l.anchor_site).length;
   el("load-worst").textContent = top
@@ -792,6 +792,7 @@ function resize() {
 }
 function paint() {
   if (!renderer || !run || !frame || !sea || busy) return;
+  flowNote();
   if (syncExtension()) pose();
   const leg = current();
   // Keep depth precision for distant shallows when the camera pulls back.
@@ -1026,7 +1027,10 @@ function updateEndTensions() {
   }
   const tabs = document.querySelector(".tabs");
   box.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
-  box.style.left = tabs.offsetLeft + "px";
+  const rose = el("current-rose");
+  box.style.left =
+    (rose.hidden ? tabs.offsetLeft : rose.offsetLeft + rose.offsetWidth + 6) +
+    "px";
   // Rebuild the buttons only when the lines change. iOS Safari drops a tap when
   // new clickable elements appear during it, which happened on every played frame.
   const key =
@@ -1087,7 +1091,10 @@ function updateEndTensions() {
     const at = onScreen(point(g.post).add(new THREE.Vector3(0, 1.8, 0)));
     tag.hidden = !at.visible;
     if (!at.visible) return;
-    const padX = 95;
+    // Keep clear of the roses in the upper corners.
+    const rose = el("wind-rose");
+    const low = rose.offsetTop + rose.offsetHeight + 50;
+    const padX = !rose.hidden && at.y < low ? 105 + rose.offsetWidth : 95;
     tag.style.left =
       clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX)) + "px";
     tag.style.top =
@@ -1142,7 +1149,7 @@ function siteNote(leg) {
           " anchors along the " +
           Math.round(run.route.length_m) +
           " m main barrier use the April 2026 map coordinates with rope lengths adjusted on 10 m chains." +
-          " Each is tied to the post nearest its anchor. Attachment posts and rope lengths are assumed."
+          " Each is tied to a doubled post at a 25 m joint. Which joint and the rope lengths are assumed."
         : "All " +
           run.route.legs.length +
           " leg positions along the " +
@@ -1213,6 +1220,7 @@ function compass() {
     scenery.north.dot(ahead.normalize()),
   );
   el("needle").style.transform = "rotate(" + turn + "rad)";
+  turnRoses(turn);
 }
 function probe(p) {
   probed = p;
@@ -1441,12 +1449,93 @@ function driftNote() {
   if (toggle.getAttribute("aria-pressed") === String(on)) return;
   toggle.setAttribute("aria-pressed", String(on));
   toggle.textContent = "Sargassum: " + (on ? "on" : "off");
-  el("drift-rate").hidden = el("drift-weather").hidden = !on;
+  el("drift-rate").hidden = !on;
+}
+// Current is named by where it flows to and wind by where it blows from.
+const flows = {
+  current: { speed: "current_mps", way: "current_to", word: "to ", most: 2 },
+  wind: { speed: "wind_mps", way: "wind_from", word: "from ", most: 25 },
+};
+const winds = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const wayName = (deg) => winds[Math.round(deg / 45) % 8];
+for (const [name, f] of Object.entries(flows)) {
+  // A shared link carries each one as speed,direction.
+  const given = (query.get(name) || "").split(",").map(parseFloat);
+  if (given.length === 2 && given.every((n) => n >= 0)) {
+    driftWeather[f.speed] = Math.min(f.most, given[0]);
+    driftWeather[f.way] = given[1] % 360;
+  }
+}
+let flowed = "";
+function flowNote() {
+  for (const id of ["current-rose", "wind-rose"]) el(id).hidden = !sargassum;
+  if (!sargassum) el("flow-panel").hidden = true;
+  const key = Object.values(driftWeather).join();
+  if (key === flowed) return;
+  flowed = key;
+  for (const [name, f] of Object.entries(flows)) {
+    const speed = driftWeather[f.speed],
+      way = driftWeather[f.way];
+    const shown = speed.toFixed(name === "wind" ? 0 : 2) + " m/s";
+    const toward = f.word + wayName(way);
+    el(name + "-rose").querySelector("b").textContent = shown;
+    el(name + "-rose").querySelector("small").textContent = toward;
+    el(name + "-rose").setAttribute(
+      "aria-label",
+      "Change the " + name + ": " + shown + " " + toward,
+    );
+    el(name + "-rose").classList.toggle("still", !speed);
+    el(name + "-speed").value = speed;
+    el(name + "-speed-now").textContent = shown;
+    el(name + "-way").value = way;
+    el(name + "-way-now").textContent = toward + " · " + way + "°";
+  }
+}
+// The roses turn with the camera, so each arrow points the way it flows on screen.
+function turnRoses(turn) {
+  const deg = (turn * 180) / Math.PI;
+  for (const [name, f] of Object.entries(flows)) {
+    const rose = el(name + "-rose");
+    if (rose.hidden) continue;
+    const toward = driftWeather[f.way] + (name === "wind" ? 180 : 0);
+    rose.querySelector(".dial").style.transform = `rotate(${deg}deg)`;
+    rose.querySelector(".flow").style.transform = `rotate(${toward}deg)`;
+    for (const [i, letter] of [...rose.querySelectorAll("text")].entries())
+      letter.setAttribute(
+        "transform",
+        `rotate(${90 * i} 0 0) translate(0 -24) rotate(${-90 * i - deg})`,
+      );
+  }
+}
+function bindFlow() {
+  const panel = el("flow-panel");
+  const toggle = (open) => {
+    panel.hidden = !open;
+    for (const b of document.querySelectorAll("[data-flow]"))
+      b.setAttribute("aria-expanded", String(open));
+  };
+  for (const b of document.querySelectorAll("[data-flow]"))
+    b.onclick = () => toggle(panel.hidden);
+  el("close-flow").onclick = () => toggle(false);
+  const changed = () => {
+    if (busy || !sargassum) return;
+    paint();
+  };
+  for (const [name, f] of Object.entries(flows))
+    for (const [part, key] of [
+      ["speed", f.speed],
+      ["way", f.way],
+    ])
+      el(name + "-" + part).oninput = (e) => {
+        driftWeather[key] = +e.target.value;
+        changed();
+      };
+  el("usual-flow").onclick = () => {
+    Object.assign(driftWeather, usualWeather);
+    changed();
+  };
 }
 function bindDrift() {
-  const { current_mps, wind_mps } = driftWeather;
-  el("drift-weather").textContent =
-    current_mps + " m/s current from N · " + wind_mps + " m/s SE wind";
   const button = el("drift-rate");
   const label = () =>
     (button.textContent =
@@ -1467,9 +1556,11 @@ function bindDrift() {
 // Degrees from the main barrier. A shared link carries it.
 let extensionAngle = query.has("ext") ? Number(query.get("ext")) : NaN;
 let settled = null, // extension state the scene and drift were last worked out for
+  settledFlow = null, // and the current and wind
   rerouting = 0;
 const percent = (share) =>
   share > 0 && share < 0.005 ? "<1%" : Math.round(100 * share) + "%";
+const shareText = (share) => (share === null ? "–" : percent(share));
 const signed = (deg) =>
   (deg < 0 ? "−" : deg > 0 ? "+" : "") + Math.abs(deg) + "°";
 // Bring the clip, readings and drift in step with the switch and slider.
@@ -1479,10 +1570,17 @@ function syncExtension() {
   const on = !layers.hidden.has("extension");
   const wanted = Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle;
   const state = on ? wanted : "off";
-  if (state === settled) return false;
+  const flow = Object.values(driftWeather).join();
+  if (state === settled && flow === settledFlow) return false;
   const before = settled;
+  const turned = state !== settled;
+  if (flow !== settledFlow) {
+    if (settledFlow !== null) sargassum.weather();
+    el("share-main").textContent = shareText(sargassum.share(null));
+  }
   settled = state;
-  if (before !== null) {
+  settledFlow = flow;
+  if (before !== null && turned) {
     extension.apply(on, wanted);
     // The number of moorings changes only with the switch.
     if (on !== (before !== "off")) {
@@ -1506,8 +1604,10 @@ function syncExtension() {
   el("extension-angle").value = extension.angle();
   el("extension-degrees").textContent = signed(extension.angle());
   const obstacle = on ? extension.obstacle(scenery.surveyed) : null;
-  const share = percent(sargassum.share(obstacle));
-  el("bay-share").textContent = share + " enters bay";
+  const share = shareText(sargassum.share(obstacle));
+  const none = share === "–";
+  el("bay-share").textContent = none ? "None heads in" : share + " enters bay";
+  el("share-open").textContent = none ? "None heads in" : "100%";
   el("share-row").hidden = !on;
   el("share-name").textContent =
     "Main barrier and extension at " + signed(extension.angle());
@@ -1652,7 +1752,7 @@ async function acceptBarrierCase(id, data, turning) {
     extension?.dispose();
     extension = null;
     clearTimeout(rerouting);
-    settled = null;
+    settled = settledFlow = null;
     sea?.dispose();
     sea = null;
     run = next;
@@ -1695,7 +1795,9 @@ async function acceptBarrierCase(id, data, turning) {
           run.assumptions.period_s.toFixed(2).replace(/\.?0+$/, "") +
           " s"
         : "No waves";
+    // Loads have their own current. The roses show the one that moves sargassum.
     el("weather").textContent =
+      (run.route ? "Load case: " : "") +
       describe +
       "  ·  " +
       +run.current_mps.toFixed(3) +
@@ -1704,8 +1806,10 @@ async function acceptBarrierCase(id, data, turning) {
       "% blocked";
     assembly = createAssembly(scene, run, model);
     barrier = run.route ? createRoute(scene, run) : null;
+    // The main barrier alone has its own shape, which the drift reads first.
+    extension?.apply(false, mappedAngle);
     sargassum = run.route ? createSargassum(scene, run, scenery) : null;
-    if (extension) el("share-main").textContent = percent(sargassum.share(null));
+    extension?.apply(true, mappedAngle);
     // Whole-route legs rest on the surveyed bed, so the drawn bed keeps its shape.
     if (!(initializing && query.has("level"))) levelled = !run.route;
     el("level").checked = levelled;
@@ -1824,6 +1928,15 @@ function viewLink() {
     load: +stress,
     ...(driftRate > 1 && { drift: driftRate }),
     ...(extension && { ext: extension.angle() }),
+    ...(sargassum &&
+      Object.values(driftWeather).join() !==
+        Object.values(usualWeather).join() &&
+      Object.fromEntries(
+        Object.entries(flows).map(([name, f]) => [
+          name,
+          driftWeather[f.speed] + "," + driftWeather[f.way],
+        ]),
+      )),
     ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
       ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),
     }),
@@ -2132,6 +2245,7 @@ function bind() {
   bindStills();
   bindProbe();
   bindDrift();
+  bindFlow();
   bindExtension();
   const groups = new Map();
   for (const [id, { title, group }] of Object.entries(catalog)) {
