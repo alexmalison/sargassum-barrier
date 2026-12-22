@@ -228,14 +228,44 @@ async function drift(page) {
   assert(seen.east < -0.1 && Math.abs(seen.northward) < 0.1);
   assert(await page.isVisible("#drift"));
   const start = await page.evaluate(() => (play(true), driftS));
-  await page.waitForFunction((from) => driftS > from + 5, start);
+  // Real speed by default: the drift clock keeps pace with the wall clock.
+  const pace = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    await wait(500);
+    const [a, t] = [driftS, lastTick];
+    await wait(3000);
+    return (driftS - a) / ((lastTick - t) / 1000);
+  });
+  assert(Math.abs(pace - 1) < 0.01, "Sargassum pace " + pace);
+  const slide = await page.evaluate(() => {
+    const mat = sargassum.mats.find((m) => m.path.exit - m.path.hit > 200);
+    const [a, b] = [10, 110].map((t) =>
+      sargassum.locate({ ...mat, phase: 0 }, mat.path.hit + t),
+    );
+    return Math.hypot(b.x - a.x, b.y - a.y) / 100;
+  });
+  assert(slide > 0.1 && slide < 0.2, "Speed along the net " + slide);
+  console.log("Real-speed drift:", pace, "× clock,", slide, "m/s along the net");
+  await page.click("#drift-rate");
+  await page.click("#drift-rate");
+  assert.match(await page.innerText("#drift-rate"), /60× faster/);
+  assert.match(await page.evaluate(() => viewLink()), /drift=60/);
+  await page.waitForFunction((from) => driftS > from + 60, start);
   await page.evaluate(() => play(false));
   await page.click("#layers");
   await page.uncheck("[data-part=rafts]");
   assert(await page.evaluate(() => !sargassum.mesh.visible));
-  assert(await page.isHidden("#drift"));
-  await page.check("[data-part=rafts]");
+  assert.equal(await page.innerText("#drift-toggle"), "Sargassum: off");
+  assert(await page.isHidden("#drift-rate"));
   await page.click("#close-layers");
+  const off = await page.evaluate(() => viewLink());
+  await page.click("#drift-toggle");
+  assert(await page.evaluate(() => sargassum.mesh.visible));
+  assert(await page.isChecked("[data-part=rafts]"));
+  await page.click("#drift-toggle");
+  assert(await page.evaluate(() => !sargassum.mesh.visible));
+  assert.match(off, /hide=[^&]*rafts/);
+  await page.click("#drift-toggle");
   console.log("Sargassum follows the barrier and the north gap:", seen);
 }
 

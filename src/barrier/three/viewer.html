@@ -1561,7 +1561,21 @@
       }
       #drift {
         color: #e2b461;
-        margin-top: 1px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 8px;
+      }
+      #drift-toggle[aria-pressed="true"] {
+        background: #e2b461;
+      }
+      #drift button {
+        border-color: #e2b46180;
+        border-radius: 6px;
+        padding: 4px 8px;
+        min-height: 27px;
+        font-weight: 600;
+        touch-action: manipulation;
       }
       header {
         padding-block: 9px;
@@ -1645,6 +1659,10 @@
         #drift {
           font-size: 11px;
           margin: 3px 2px 0;
+        }
+        /* A second line would push the readings into the chart. */
+        #drift-weather {
+          display: none;
         }
         #navigation {
           left: 8px;
@@ -1858,7 +1876,17 @@
             </div>
           </div>
           <div id="weather"></div>
-          <div id="drift" hidden></div>
+          <div id="drift" hidden>
+            <button
+              id="drift-toggle"
+              title="Show or hide the drifting sargassum"
+            ></button>
+            <button
+              id="drift-rate"
+              title="Change how fast the sargassum drifts: real speed, 10× or 60×"
+            ></button>
+            <span id="drift-weather"></span>
+          </div>
         </div>
         <div class="headtools">
           <a class="control desktop" id="limits" href="limits.html"
@@ -2410,8 +2438,8 @@
         The drifting sargassum is illustrative. An assumed 0.2 m/s current from
         the north and an 8 m/s south-east wind, with 3% of the wind speed passed
         to the mats, carry it west at about 0.17 m/s. It slides south along the
-        barrier, and enters the bay through the gap at the north end. It is shown
-        faster than real life, by the factor under the case name. It adds no load
+        barrier, and enters the bay through the gap at the north end. It moves
+        at real speed unless you speed it up with the button under the case name. It adds no load
         to the barrier, and the load cases use their own current.
       </p>
       <p>
