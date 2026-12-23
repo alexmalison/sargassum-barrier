@@ -189,7 +189,7 @@ async function net(page) {
 
 // Sargassum drifts west, slides down the barrier and enters only by the north gap.
 async function drift(page) {
-  await page.click("#extension-toggle");
+  await page.click("[data-barrier=main]");
   await ready(page);
   const seen = await page.evaluate(() => {
     const boom = frame.route.boom;
@@ -411,7 +411,7 @@ async function flow(page) {
   assert(await page.isVisible("#flow-panel"));
   const usual = await page.innerText("#bay-share");
   const calm = await peakRopes(page);
-  assert.match(await page.innerText("#held"), /t met the net: .* t on it now/);
+  assert.match(await page.innerText("#held"), /m³ met the net: .* t\) on it now/);
   const slide = (values) =>
     page.evaluate((values) => {
       for (const [id, value] of Object.entries(values)) {
@@ -419,6 +419,8 @@ async function flow(page) {
         el(id).dispatchEvent(new Event("input"));
       }
     }, values);
+  // First with nothing escaping, so no mat may cross the net.
+  await page.evaluate(() => (seaState.escape = 0));
   // Without wind nothing carries the mats past the bay's mouth.
   await slide({ "wind-speed": 0 });
   assert.equal(await page.innerText("#bay-share"), "None heads in");
@@ -496,6 +498,7 @@ async function flow(page) {
     assert(Math.abs(again[id] - calm[id]) < 50, "Reset changed the loads at " + id);
   assert.equal(await page.innerText("#bay-share"), usual);
   await piles(page, calm);
+  await escapes(page);
   await influx(page);
   await page.click("#close-flow");
   assert(await page.isHidden("#flow-panel"));
@@ -504,8 +507,7 @@ async function flow(page) {
 // Case 1's own conditions must bring back the loads that MoorDyn saved for it.
 async function stormy(page) {
   await page.click("#storm-flow");
-  if ((await page.innerText("#extension-toggle")).endsWith("on"))
-    await page.click("#extension-toggle");
+  assert.equal(await page.evaluate(() => conditions().on), false);
   await ready(page);
   const live = await peakRopes(page);
   const rows = readFileSync("data/derived/route/case1-legs.csv", "utf8")
@@ -539,7 +541,7 @@ async function influx(page) {
         )
         .reduce((sum, mat) => sum + (Math.PI * mat.radius ** 2 * supply().weight) / 1.7, 0);
       return {
-        entered: (kg / sargassum.cycle()) * (86400 / 200),
+        entered: (kg / sargassum.cycle()) * (86400 / 300),
         mats: sargassum.mats.filter((mat) => mat.radius).length,
         met: extension.result().arrived_t,
         packed: sargassum.packed(),
@@ -580,6 +582,36 @@ async function influx(page) {
   assert.equal(await page.inputValue("#sea-influx"), "100");
 }
 
+// Above the limit mats go under the net, reach the bay and load the net no more.
+async function escapes(page) {
+  const rows = [];
+  for (const [current, escape] of [[0.3, 0.35], [0.5, 0], [0.5, 0.35]]) {
+    await page.evaluate(([current_mps, escape]) => {
+      Object.assign(driftWeather, { current_mps, current_to: 305, wind_mps: 10, wind_from: 125 });
+      Object.assign(seaState, { influx: 1000, escape });
+      paint();
+    }, [current, escape]);
+    await ready(page);
+    const pull = Object.values(await peakRopes(page)).reduce((a, b) => a + b, 0);
+    rows.push({ current, escape, pull, ...(await page.evaluate(() => {
+      const { arrived_t, held_t, off_t, under_t, past_t } = extension.result();
+      return { met: arrived_t, rest: held_t + off_t + under_t + past_t, under: under_t,
+        held: held_t, share: approach.share, landed: landed(approach.share) };
+    })) });
+  }
+  console.table(rows);
+  const [slow, never, fast] = rows;
+  for (const row of rows) {
+    assert(Math.abs(row.met - row.rest) < 1e-6 * (1 + row.met));
+    assert(Math.abs(row.landed - 1000 * row.share) < 1);
+  }
+  assert(slow.under === 0 && never.under === 0 && slow.share < 0.2 && never.share < 0.2);
+  assert(fast.under > 0.99 * fast.met && fast.share > 0.95 && fast.held === 0);
+  assert(fast.pull < never.pull);
+  await page.click("#usual-flow");
+  await ready(page);
+}
+
 // Sargassum that cannot slide off builds up, blocks the net and adds load.
 async function piles(page, calm) {
   const set = (values) =>
@@ -594,7 +626,7 @@ async function piles(page, calm) {
       const r = extension.result();
       return {
         met: r.arrived_t,
-        rest: r.held_t + r.off_t + r.past_t,
+        rest: r.held_t + r.off_t + r.under_t + r.past_t,
         held: r.held_t,
         packed: sargassum.packed(),
         blocked: Math.max(...r.blocked),
@@ -604,7 +636,7 @@ async function piles(page, calm) {
     Object.values(await peakRopes(page)).reduce((a, b) => a + b, 0);
   const results = [];
   for (const hours of [0, 3, 48]) {
-    await set({ influx: 9000, hours });
+    await set({ influx: 9000, hours, escape: 0 });
     await ready(page);
     results.push({ hours, pull: await pull(), ...(await state()) });
   }
@@ -622,7 +654,7 @@ async function piles(page, calm) {
 
 // The extension turns with its moorings, changes the loads and keeps sargassum out.
 async function extends200(page) {
-  assert.equal(await page.innerText("#extension-toggle"), "Extension: on");
+  assert(await page.isVisible("[data-barrier=both][aria-pressed=true]"));
   const seen = await page.evaluate(async () => {
     const out = [];
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -707,7 +739,7 @@ async function extends200(page) {
   await ready(page);
   await page.selectOption("#station", "67");
   assert.match(await page.innerText("#leg-tension"), /67 · Ext\. inshore 200 m/);
-  await page.click("#extension-toggle");
+  await page.click("[data-barrier=main]");
   await ready(page);
   const off = await page.evaluate(() => ({
     legs: frame.lines.length,
@@ -718,9 +750,46 @@ async function extends200(page) {
   assert(off.legs === 45 && off.listed === 45 && off.chosen === "32");
   assert.match(off.share, /^(2|3)\d% enters bay$/);
   assert(await page.isHidden("#extension-turn"));
-  await page.click("#extension-toggle");
+  await page.click("[data-barrier=both]");
   await ready(page);
   assert.equal(await page.evaluate(() => frame.lines.length), 57);
+  await gone(page);
+}
+
+// With the barrier out of the water everything lands on the beach, and it comes back whole.
+async function gone(page) {
+  const read = () =>
+    page.evaluate(() => ({
+      drawn: [assembly.root, barrier.root, scene.getObjectByName("Extension")].map(
+        (part) => part.visible,
+      ),
+      stranded: sargassum.stranded(),
+      packed: sargassum.packed(),
+      met: sargassum.mats.filter((mat) => mat.path.parts.some((p) => p.kind !== "free")).length,
+      share: el("bay-share").textContent,
+      landed: el("landed").textContent,
+    }));
+  const before = await read();
+  await page.click("[data-barrier=none]");
+  await ready(page);
+  const none = await read();
+  assert.deepEqual(none.drawn, [false, false, false]);
+  assert(none.met === 0 && none.packed === 0 && none.stranded > 10 * before.stranded);
+  assert.equal(none.share, "100% enters bay");
+  assert.match(none.landed, /^≈ 100 m³ .*in 24 h$/);
+  for (const id of ["#end-tensions", "#leg-tension", "#station"])
+    assert(await page.isHidden(id), id + " still shows with no barrier");
+  assert(await page.isVisible("#bare-note"));
+  assert(await page.isDisabled("[data-view=dive]"));
+  assert.match(await page.evaluate(() => viewLink()), /hide=[^&]*barrier/);
+  await page.click("[data-barrier=both]");
+  await ready(page);
+  // The count of drawn mats follows the net's last shape, so it may differ slightly.
+  const { packed, ...back } = await read();
+  assert(Math.abs(packed / before.packed - 1) < 0.02, packed + " mats came back");
+  assert.deepEqual({ ...back, packed: before.packed }, before);
+  assert(await page.isVisible("#end-tensions"));
+  console.log("No barrier:", none);
 }
 
 async function whole(page) {

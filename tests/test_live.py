@@ -74,17 +74,29 @@ def test_build_up_keeps_its_mass_and_depends_on_grip(saved):
         const run=(drift,grip,hours,cover=.01)=>{const b=buildUp(spec,layout,{drift,grip,hours,cover,
           clogged:0,closed:false,caught:new Array(75).fill(8)});
           return {...b,most:Math.max(...b.blocked)}};
-        return {along:run([-.3,.1],.5,24),onto:run([-.05,.3],.5,24),none:run([-.05,.3],.5,0),
+        const drift=[-.05,.4],caught=new Array(75).fill(8);
+        const escapes=escaping(layout,drift,.35);
+        const under=buildUp(spec,layout,{drift,grip:.5,hours:24,cover:.01,clogged:0,closed:false,caught,escapes});
+        return {under:{...under,most:Math.max(...under.blocked),all:escapes.every(Boolean),
+            slow:escaping(layout,[-.05,.3],.35).some(Boolean),
+            along:escaping(layout,[-.5,.0],.35).some(Boolean),
+            never:escaping(layout,drift,0).some(Boolean)},
+          along:run([-.3,.1],.5,24),onto:run([-.05,.3],.5,24),none:run([-.05,.3],.5,0),
           flood:run([0,1],.5,72,.2)}""",
         saved,
         spec,
     )
     for case in result.values():
-        total = case["held_t"] + case["off_t"] + case["past_t"]
+        total = case["held_t"] + case["off_t"] + case["under_t"] + case["past_t"]
         assert case["arrived_t"] == pytest.approx(total)
     # Flow along the net carries the mats off its end. Flow square to it leaves them there.
     assert result["along"]["off_t"] > 0.8 * result["along"]["arrived_t"]
     assert result["onto"]["off_t"] == 0
     assert result["onto"]["most"] > 2 * result["along"]["most"]
     assert result["none"]["most"] == 0
+    # A current faster than the limit, square to the net, takes everything under it.
+    under = result["under"]
+    assert under["all"] and under["held_t"] == 0 and under["most"] == 0
+    assert under["under_t"] == pytest.approx(under["arrived_t"]) and under["arrived_t"] > 0
+    assert not (under["slow"] or under["along"] or under["never"])
     assert result["flood"]["most"] == 1 and result["flood"]["past_t"] > 0

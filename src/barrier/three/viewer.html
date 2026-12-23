@@ -1580,7 +1580,7 @@
         align-items: center;
         gap: 2px 8px;
       }
-      :is(#drift-toggle, #extension-toggle)[aria-pressed="true"] {
+      :is(#drift-toggle, #barrier-mode button)[aria-pressed="true"] {
         background: #e2b461;
       }
       /* Between the current and the wind, over the model. */
@@ -1601,6 +1601,41 @@
         line-height: 1.3;
         white-space: nowrap;
         z-index: 3;
+      }
+      #barrier-mode {
+        display: flex;
+      }
+      #extension #barrier-mode button {
+        border-radius: 0;
+        margin-left: -1px;
+      }
+      #extension #barrier-mode button:first-child {
+        border-radius: 6px 0 0 6px;
+        margin-left: 0;
+      }
+      #extension #barrier-mode button:last-child {
+        border-radius: 0 6px 6px 0;
+      }
+      #reaching {
+        display: grid;
+        text-align: right;
+      }
+      #landed {
+        font-size: 0.86em;
+      }
+      /* No barrier in the water, so no loads to show. */
+      #app.bare
+        :is(#anchors, #leg-tension, #pins, #end-tensions, .end-tag, #load-key, #dipLabel),
+      #app.bare aside > :not(#layers-panel, #bare-note),
+      #app:not(.bare) #bare-note {
+        display: none !important;
+      }
+      #app.bare .trace {
+        visibility: hidden;
+      }
+      .tabs button:disabled {
+        opacity: 0.35;
+        cursor: default;
       }
       #extension[hidden],
       #extension-turn[hidden] {
@@ -2016,6 +2051,16 @@
           order: 1;
           flex: 1 0 100%;
         }
+        #extension #barrier-mode button {
+          padding-inline: 5px;
+          font-size: 10.5px;
+        }
+        #reaching {
+          font-size: 10px;
+        }
+        #landed span {
+          display: none;
+        }
         #app:has(.rose:not([hidden])) #end-tensions {
           right: 74px;
           gap: 3px;
@@ -2300,6 +2345,14 @@
           env(safe-area-inset-left);
       }
       @media (max-width: 361px) {
+        #landed,
+        #bay-share span {
+          display: none;
+        }
+        #extension #barrier-mode button {
+          padding-inline: 4px;
+          font-size: 10px;
+        }
         #navigation #reset span {
           display: none;
         }
@@ -2630,7 +2683,7 @@
               /><output>m³ per day</output></label
             >
             <p>
-              What would enter the bay if there were no barrier.
+              Loose volume that would enter the bay if there were no barrier.
               <span id="influx-note" aria-live="polite"></span>
             </p>
           </fieldset>
@@ -2727,6 +2780,22 @@
                 aria-label="Share of the net already clogged before any arrives"
               /><output id="sea-clogged-now"></output
             ></label>
+            <label
+              title="Current square to the net above which sargassum goes under it. 0.35 m/s is assumed from oil booms"
+              ><span>Escapes</span
+              ><input
+                id="sea-escape"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Current square to the net above which sargassum goes under it"
+              /><output id="sea-escape-now"></output
+            ></label>
+            <p>
+              <b>Escapes</b> is the current, straight at the net, above which
+              sargassum goes under it. 0.35 m/s is borrowed from oil booms until
+              it has been watched here.
+            </p>
           </fieldset>
           <p>
             Every mooring load follows these settings. Waves stay straight
@@ -2739,10 +2808,15 @@
           <div class="pin" id="foot-pin"><i></i><b>Shared eye</b></div>
         </div>
         <div id="extension" class="hud" hidden>
-          <button
-            id="extension-toggle"
-            title="Add or remove the 200 m extension at the north end"
-          ></button>
+          <div id="barrier-mode" role="group" aria-label="Barrier in the water">
+            <button data-barrier="none" title="Take the barrier away and see the sargassum land on the beach">
+              None
+            </button>
+            <button data-barrier="main" title="750 m main barrier only">Main</button>
+            <button data-barrier="both" title="Main barrier and the 200 m extension at the north end">
+              + Ext.
+            </button>
+          </div>
           <label
             id="extension-turn"
             title="Angle from the main barrier. 0° is in line, minus turns toward shore, plus turns out to sea"
@@ -2753,10 +2827,16 @@
               aria-label="Extension angle from the main barrier, in degrees"
             /><output id="extension-degrees"></output
           ></label>
-          <b
-            id="bay-share"
-            title="Share of the drifting sargassum that enters the bay. 100% is with no barriers"
-          ></b>
+          <div id="reaching">
+            <b
+              id="bay-share"
+              title="Share of the drifting sargassum that enters the bay. 100% is with no barriers"
+            ></b>
+            <span
+              id="landed"
+              title="Loose volume that reaches the bay's beach in the hours set under Conditions"
+            ></span>
+          </div>
         </div>
         <div class="hud tabs" aria-label="Camera views">
           <button data-view="rig" aria-pressed="true">Connections</button>
@@ -2905,6 +2985,10 @@
         </div>
       </main>
       <aside>
+        <p id="bare-note">
+          No barrier is in the water, so there are no loads. Choose
+          <b>Main</b> or <b>+ Ext.</b> over the model to put it back.
+        </p>
         <div class="leg">
           <div class="kicker">Selected mooring</div>
           <label class="select"
@@ -3012,6 +3096,10 @@
               rig</label
             >
             <div class="kicker">Barrier</div>
+            <label
+              ><input type="checkbox" data-part="barrier" />Barrier in the
+              water</label
+            >
             <label><input type="checkbox" data-part="net" />Net mesh</label>
             <label
               ><input type="checkbox" data-part="edge" />Edge lines &amp;
@@ -3247,9 +3335,9 @@
         would enter the bay if there were no barrier. It opens at 100. <b>Arriving</b> is the share of the sea under mats, and it stays as
         set whatever the influx. The influx decides how heavy those mats are, and so
         how fast they build up on the net and how much they load it. A cubic metre is
-        counted as 200 kg of packed wet weed, an assumed value. A weak or glancing
+        loose, drained weed weighing 300 kg. A weak or glancing
         drift can bring only so much, because mats are taken as no heavier than
-        100 kg per square metre. A drift away from the bay brings none into it.
+        150 kg per square metre. A drift away from the bay brings none into it.
       </p>
       <h3>How the loads follow the conditions</h3>
       <p>
@@ -3263,13 +3351,29 @@
       <p>
         Sargassum on the net closes its openings and is pushed by the current and
         wind itself. How much stays is an estimate from assumed values:
-        200 kg/m³ once
+        300 kg/m³ of loose weed
         packed against the net, a wedge ten times wider than it is deep, and a
         friction of 0.03 between water and mat. <b>Lasting</b> is how long the drift has held, and
         <b>Grip</b> how hard the net holds on to them: at 0.5, mats slide unless
         the flow meets the net within about 27° of square. <b>Clogged</b> is the
         part of the net closed before any arrives. A band wider than 20 m is
         assumed to lose the rest under or over the net.
+      </p>
+      <p>
+        <b>Escapes</b> sets how fast a current the net can hold sargassum against.
+        Where the current straight at the net is faster, sargassum goes under and
+        carries on to the bay. It opens at 0.35 m/s, the usual figure for floating
+        oil booms. No figure for sargassum was found, so this is assumed. In
+        reality some would start to escape below the limit and some would stay above it.
+      </p>
+      <h3>With no barrier</h3>
+      <p>
+        <b>None</b>, over the model, takes the whole barrier out of the water.
+        <b>Main</b> puts the 750 m barrier back and <b>+ Ext.</b> adds the 200 m
+        extension. In every setting the sargassum that reaches the bay is drawn along
+        its waterline, as much as would land in the hours set. Its amount is the loose
+        volume, before it dries and packs down. The band is drawn 0.3 m deep and up to
+        15 m wide, which is assumed. Nothing washes back out or is collected.
       </p>
       <p>
         Against the slower MoorDyn solver, rope peaks usually agree within 1 kN.
@@ -3289,8 +3393,8 @@
         <p>
           This follows evenly spaced sargassum on the current and wind you set and
           counts what crosses the bay mouth. It assumes straight drift and that
-          nothing passes through, under or over the net, so real shares will be
-          higher at times. Currents inside the bay are not included yet.
+          sargassum passes the net only where the current beats the <b>Escapes</b>
+          limit, so real shares will be higher at times. Currents inside the bay are not included yet.
           Sargassum turned away still lands somewhere: with the
           extension bent toward shore, much of it piles up on the headland. Use
           the figure to compare angles, not as a forecast.

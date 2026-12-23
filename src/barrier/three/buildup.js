@@ -6,10 +6,10 @@
 const heldMat = {
   // Free-floating mats hold about 3.34 kg of wet sargassum per square metre (Wang et al. 2018).
   cover_kg_m2: 3.34,
-  // An influx may need heavier mats than that, up to half a metre of packed weed.
-  heaviest_kg_m2: 100,
-  // Reported from 122 kg/m³ loosely packed to 200–420 kg/m³ piled on beaches.
-  packed_kg_m3: 200,
+  // An influx may need heavier mats than that, up to half a metre of loose weed.
+  heaviest_kg_m2: 150,
+  // The owner's figure for loose, drained weed. Used for the influx and on the net alike.
+  loose_kg_m3: 300,
   // The mat is a wedge, deepest at the net and this many times wider than deep.
   spread: 10,
   // A pile in a corner spreads along the net until its edge is no steeper than this.
@@ -21,9 +21,20 @@ const heldMat = {
 };
 const buildCell = 4; // solver nodes in one cell
 
+// Which cells of the net meet the current too squarely to hold anything. There the mats
+// go under the net. `limit` is the current square to the net in m/s, or 0 for no limit.
+function escaping({ posts }, current, limit) {
+  return Array.from({ length: (posts.length - 1) / buildCell }, (_, c) => {
+    const a = posts[c * buildCell], b = posts[(c + 1) * buildCell];
+    const tx = b[0] - a[0], ty = b[1] - a[1];
+    const square = Math.abs(current[1] * tx - current[0] * ty) / Math.hypot(tx, ty);
+    return limit > 0 && square > limit;
+  });
+}
+
 // Depth at the net and breadth of a mat holding `mass` kilograms per metre of net.
 function matShape(mass, draft) {
-  const area = mass / heldMat.packed_kg_m3,
+  const area = mass / heldMat.loose_kg_m3,
     k = heldMat.spread;
   const deep = Math.min(draft, Math.sqrt((2 * area) / k));
   return [deep, deep < draft ? k * deep : area / draft + (k * draft) / 2];
@@ -32,6 +43,7 @@ function matShape(mass, draft) {
 // `sea`: `drift` as [along, shoreward] m/s of a free mat, `cover` as the share of the sea under
 // mats, `weight` as their kg/m² where it differs from the usual one, `hours` of steady drift, `grip` as friction over pressing force between mats and net,
 // and `caught` as metres of approaching front that first meet each cell of the net.
+// `escapes` marks the cells whose mats go under the net.
 // `closed` marks an outer end against the shore, where nothing slides off.
 function buildUp(spec, layout, sea) {
   const { posts, main } = layout;
@@ -57,14 +69,15 @@ function buildUp(spec, layout, sea) {
       Math.max(0, Math.abs(along[c]) - sea.grip * Math.abs(press[c]));
     fastest = Math.max(fastest, Math.abs(slide[c]));
   }
-  // What arrives is held, slides off an end or gets past the net. All wet sargassum.
-  let arrived = 0, off = 0, past = 0;
+  // What arrives is held, slides off an end, goes under in a fast current or gets past a
+  // band that is too wide. All wet sargassum.
+  let arrived = 0, off = 0, under = 0, past = 0;
   const seconds = 3600 * sea.hours,
     inflow = sea.cover * (sea.weight ?? heldMat.cover_kg_m2) * speed; // kg/s per metre of front
   if (seconds > 0 && inflow > 0) {
     const steps = Math.ceil(Math.max(seconds / 600, (seconds * fastest) / (0.8 * length[0])));
     const dt = seconds / steps;
-    const full = heldMat.packed_kg_m3 * spec.draft_m *
+    const full = heldMat.loose_kg_m3 * spec.draft_m *
       (heldMat.widest_m - (heldMat.spread * spec.draft_m) / 2); // kg per metre of net
     const move = new Float64Array(cells);
     const same = (a, b) => press[a] * press[b] > 0;
@@ -86,10 +99,15 @@ function buildUp(spec, layout, sea) {
           off += out;
         }
       }
-      for (let c = 0; c < cells; c++) mass[c] += move[c];
+      for (let c = 0; c < cells; c++) {
+        mass[c] += move[c];
+        if (!sea.escapes?.[c]) continue;
+        under += mass[c];
+        mass[c] = 0;
+      }
       // Piles spread sideways along the net.
       for (let c = 0; c < cells - 1; c++) {
-        if (!same(c, c + 1)) continue;
+        if (!same(c, c + 1) || sea.escapes?.[c] || sea.escapes?.[c + 1]) continue;
         const a = mass[c] / length[c], b = mass[c + 1] / length[c + 1];
         const excess = Math.abs(breadth(a) - breadth(b)) - heldMat.edge * length[c];
         if (excess <= 0) continue;
@@ -133,7 +151,7 @@ function buildUp(spec, layout, sea) {
   }
   const stays = mass.reduce((a, b) => a + b, 0);
   return { blocked, mat, held, face, slide: [...slide], arrived_t: arrived / 1000, held_t: stays / 1000,
-    off_t: off / 1000, past_t: past / 1000 };
+    off_t: off / 1000, under_t: under / 1000, past_t: past / 1000 };
 }
 
 const lineNodes = 16;
@@ -174,7 +192,7 @@ function lineShape(spec, leg, eye, force, out, at) {
 // Everything the page draws and plots for one wave period, packed frame by frame.
 function liveRun({ saved, spec, wave, tension, angle, sea, current, wind }) {
   const layout = liveLayout(saved, tension, angle);
-  const build = buildUp(spec, layout, sea);
+  const build = buildUp(spec, layout, { ...sea, escapes: escaping(layout, current, sea.escape) });
   const result = solveLoads(spec, wave, layout, { current, wind, ...build });
   const { legs } = layout, n = layout.posts.length, m = legs.length, count = result.frames.length;
   const net = new Float32Array(count * n * 3),
@@ -194,5 +212,5 @@ function liveRun({ saved, spec, wave, tension, angle, sea, current, wind }) {
   return { legs, main: layout.main, count, net, lines, loads, top, drift_m: result.drift_m,
     peak: result.peak, held: build.held, face: build.face, blocked: build.blocked, breadth:
       build.held.map((mass) => matShape(mass, spec.draft_m)[1]), arrived_t: build.arrived_t,
-    held_t: build.held_t, off_t: build.off_t, past_t: build.past_t };
+    held_t: build.held_t, off_t: build.off_t, under_t: build.under_t, past_t: build.past_t };
 }

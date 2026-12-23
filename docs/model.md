@@ -185,25 +185,26 @@ The largest errors are on lines that go slack and snap tight. In the six new run
 
 ### Sargassum held by the net
 
-Mats drift at the current plus 3% of the wind. Where their straight paths first meet the net they join a band along it. The flow pushes each mat along the net and friction holds it back, so it slides at the drift speed along the net minus the grip times the drift speed square to it, or stops. Mats leave at a free end and are held in a corner or against the shore. What arrives always equals what is held, has slid off and has got past.
+Mats drift at the current plus 3% of the wind. Where their straight paths first meet the net they join a band along it. The flow pushes each mat along the net and friction holds it back, so it slides at the drift speed along the net minus the grip times the drift speed square to it, or stops. Mats leave at a free end and are held in a corner or against the shore. Where the current square to a 10 m stretch of net is above the escape limit, that stretch holds nothing: mats go under it and drift on to the bay. What arrives always equals what is held, has slid off, has gone under and has got past.
 
 | Assumed value | Setting | Basis |
 | --- | --- | --- |
 | Usual weight of floating mats, for scale and for drifts that miss the bay | 3.34 kg/m² | [Wang et al. (2018)](https://doi.org/10.1029/2018GL078858), wet, open sea |
 | Influx with no barrier | 100 m³ a day, adjustable | The owner's entry |
 | Share of the sea under mats | 1%, adjustable | Assumed |
-| Heaviest floating mat | 100 kg/m² | Assumed, half a metre of packed weed |
+| Heaviest floating mat | 150 kg/m² | Assumed, half a metre of loose weed |
 | Duration | 24 h, adjustable | The owner's entry |
 | Grip of the net | 0.5, adjustable | Assumed. No measurement found |
 | Clogged beforehand | 20%, adjustable | The owner's Case 1 entry |
-| Packed weight at the net | 200 kg/m³ | Between reported values of about 122 loose and 200–420 piled |
+| Weight of loose, drained weed | 300 kg/m³ | The owner's figure. Published values run from about 122 loose to 200–420 piled on beaches |
 | Shape of the band | Wedge ten times wider than deep, no deeper than the 1 m draft | Assumed |
 | Widest band | 20 m. The rest gets under or over the net | Assumed |
+| Current square to the net above which mats go under | 0.35 m/s, adjustable | Assumed. The usual figure for oil booms, also [used for sargassum barriers](https://www.mdpi.com/2077-1312/14/9/803). No measurement for sargassum was found |
 | Friction between water and mat | 0.03 | Assumed |
 
-The share of the sea under mats stays as set and the influx sets their weight per square metre: influx × 200 kg/m³ ÷ (share × drift speed × width of the approaching front that would reach the bay with no barrier). The same density therefore turns cubic metres into mass on arrival and on the net. If the influx was measured as loose weed at about 122 kg/m³, enter about 60% of it.
+The share of the sea under mats stays as set and the influx sets their weight per square metre: influx × 300 kg/m³ ÷ (share × drift speed × width of the approaching front that would reach the bay with no barrier). The loose density applies on arrival and on the net alike, so the size of the band for a given influx does not depend on it, only its weight. Weed that lands is given as the same loose volume: influx × share entering × hours. Drying and packing down on the beach are not calculated. They would need their own, denser value. How tightly weed packs in the water against a net has not been found in print. If it packed at 100 kg/m³ instead, the highest rope peak at 1,000 m³ a day would rise from 26.7 to 29.7 kN in a 0.4 m/s onshore current with 10 m/s of wind, and hardly at all at 100 m³ a day.
 
-The depth of the wedge at the net, as a share of the draft, replaces the blocked fraction b wherever it is larger than the clogging set beforehand. The mat's own push per metre is ½ × 1025 × 0.03 × drift speed² × band width. A sliding mat passes on only its friction along the net. The mass of the held mat, waves breaking up the band, sinking weed and the shelter it gives are left out. These loads compare settings. They are not design loads.
+The depth of the wedge at the net, as a share of the draft, replaces the blocked fraction b wherever it is larger than the clogging set beforehand. The mat's own push per metre is ½ × 1025 × 0.03 × drift speed² × band width. A sliding mat passes on only its friction along the net. The escape limit is a sharp switch and uses the current alone, not the wind or waves. Real escape would start gradually and depend on the depth of the mat. The surplus from a band that is too wide is not added to the share entering the bay. The mass of the held mat, waves breaking up the band, sinking weed and the shelter it gives are left out. These loads compare settings. They are not design loads.
 
 ## What remains unresolved
 

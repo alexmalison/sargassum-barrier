@@ -11,7 +11,7 @@ const shownAtStart = (query.get("show") || "").split(",");
 // Survey overlays start hidden. A shared link lists the ones to show.
 const optional = ["contours", "soundings", "coverage"];
 // Scenery the Cycles still does not draw.
-const scenic = new Set(["land", "route", "places", "extension", ...optional]);
+const scenic = new Set(["land", "route", "places", "barrier", "extension", ...optional]);
 const layers = {
   hidden: new Set(
     layerInputs
@@ -725,7 +725,7 @@ function focus() {
 }
 function setView(next, resetWater = true, measure = false) {
   measuring = Boolean(measure && eventPoint?.dip);
-  view = next;
+  view = extension && layers.hidden.has("barrier") ? "bay" : next;
   anchor = focus();
   if (resetWater && (!customWater || measure))
     water = view === "rig" ? 0 : view === "reach" ? 2 : 1;
@@ -1130,6 +1130,13 @@ function pose() {
   assembly.update(frame, chosen, layers);
   barrier?.update(frame, layers);
   extension?.update(frame, layers);
+  // With no barrier in the water, take away its parts, labels and loads.
+  const bare = Boolean(extension) && layers.hidden.has("barrier");
+  assembly.root.visible = !bare;
+  if (barrier) barrier.root.visible = !bare;
+  el("app").classList.toggle("bare", bare);
+  for (const b of byView) b.disabled = bare && b.dataset.view !== "bay";
+  if (bare && view !== "bay" && !busy) setView("bay");
 }
 function siteNote(leg) {
   const [x, y] = leg.anchor_site || leg.nodes[0];
@@ -1214,7 +1221,7 @@ function placeNames(range) {
       at.y > bottom ||
       at.x < left + 40 ||
       at.x > right - 40 ||
-      (rank === 0 && range < 260) ||
+      (rank === 0 && (range < 260 || !assembly.root.visible)) ||
       (rank === 3 && away > 800) ||
       taken.some(
         ([x, y]) => Math.abs(x - at.x) < 120 && Math.abs(y - at.y) < 22,
@@ -1480,6 +1487,10 @@ const seaSteps = {
     text: (v) => v + (v < 0.5 ? " slips" : v > 1 ? " snags" : ""),
   },
   clogged: { steps: [0, 10, 20, 30, 40, 60, 80, 100], text: (v) => v + "%" },
+  escape: {
+    steps: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.8, 1, 0],
+    text: (v) => (v ? v.toFixed(2) + " m/s" : "never"),
+  },
 };
 const mostInflux = 50000; // m³ a day
 if (parseFloat(query.get("influx")) >= 0)
@@ -1695,6 +1706,7 @@ const savedMoorings = JSON.parse(el("moorings").textContent);
 let shownKey = "", // conditions the panels were last written for
   solvedKey = "", // conditions of the loads on screen
   shownGrip = null,
+  escapes = [], // the parts of the net that mats go under
   solving = false,
   approach = null; // where the present drift meets the net
 const percent = (share) =>
@@ -1706,13 +1718,14 @@ const tonnes = (t) =>
   t >= 10 || !t ? Math.round(t).toLocaleString("en") : t.toFixed(1);
 // Everything the live loads depend on besides the wave and tension, which come with the case.
 function conditions() {
-  const on = !layers.hidden.has("extension");
+  const barrier = !layers.hidden.has("barrier"),
+    on = barrier && !layers.hidden.has("extension");
   const angle = extension.limit(
     Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
   );
   const flow = Object.values(driftWeather).join(),
     sea = Object.values(seaState).join();
-  return { on, angle, flow, key: [on && angle, flow, sea].join("|") };
+  return { barrier, on, angle, flow, key: [barrier && on && angle, flow, sea, barrier].join("|") };
 }
 const loadsReady = () => !extension || (!solving && conditions().key === solvedKey);
 // Bring the panels in step with the controls, then ask for new loads.
@@ -1725,12 +1738,17 @@ function syncExtension() {
     shownKey = now.key;
     if (flowChanged || seaState.grip !== shownGrip) sargassum.weather();
     shownGrip = seaState.grip;
-    const toggle = el("extension-toggle");
-    toggle.setAttribute("aria-pressed", String(now.on));
-    toggle.textContent = "Extension: " + (now.on ? "on" : "off");
+    const mode = now.on ? "both" : now.barrier ? "main" : "none";
+    for (const b of el("barrier-mode").children)
+      b.setAttribute("aria-pressed", String(b.dataset.barrier === mode));
     el("extension-turn").hidden = !now.on;
     el("extension-angle").value = now.angle;
     el("extension-degrees").textContent = signed(now.angle);
+    escapes = extension.escapes(
+      now.on ? now.angle : null,
+      localFlow(scenery.north).current,
+      seaState.escape,
+    );
     approach = shares(
       now,
       now.on ? extension.obstacle(now.angle, scenery.surveyed) : null,
@@ -1741,32 +1759,42 @@ function syncExtension() {
 // Fill in what enters the bay with the net in its present shape.
 function shares(now, obstacle) {
   el("share-main").textContent = shareText(sargassum.share(null).share);
-  const met = sargassum.share(obstacle);
+  const met = sargassum.share(obstacle, !now.barrier);
   const share = shareText(met.share);
   const none = share === "–";
-  el("bay-share").textContent = none ? "None heads in" : share + " enters bay";
+  el("bay-share").innerHTML = none
+    ? "None heads in"
+    : share.replace("<", "&lt;") + " enters<span> bay</span>";
   el("share-open").textContent = none ? "None heads in" : "100%";
   el("share-row").hidden = !now.on;
   el("share-name").textContent =
     "Main barrier and extension at " + signed(now.angle);
   el("share-both").textContent = share;
-  el("influx-note").textContent = influxNote(met.share);
+  el("influx-note").textContent = influxNote(met.share, now.barrier);
+  const m3 = landed(met.share);
+  el("landed").innerHTML =
+    (m3 > 0 && m3 < 1 ? "&lt;1" : "≈ " + volume(m3)) +
+    " m³ <span>lands </span>in " + seaState.hours + " h";
+  el("landed").hidden = none || !seaState.hours;
   return met;
 }
 // The share of the sea under mats stays as set. The influx decides how heavy they are.
 function supply() {
-  const { packed_kg_m3, cover_kg_m2, heaviest_kg_m2 } = matWeight();
+  const { loose_kg_m3, cover_kg_m2, heaviest_kg_m2 } = matWeight();
   const cover = seaState.influx ? seaState.cover / 100 : 0;
   // Cubic metres a day that each kg/m² of mat would bring into the bay.
-  const each = (cover * sargassum.speed() * sargassum.front() * 86400) / packed_kg_m3;
+  const each = (cover * sargassum.speed() * sargassum.front() * 86400) / loose_kg_m3;
   return {
     cover,
     weight: each ? Math.min(heaviest_kg_m2, seaState.influx / each) : cover_kg_m2,
     most: each * heaviest_kg_m2,
   };
 }
+// Loose cubic metres that reach the bay's beach in the hours set.
+const landed = (share) =>
+  (Math.min(seaState.influx, supply().most) * (share ?? 0) * seaState.hours) / 24;
 const volume = (m3) => (m3 >= 100 ? +m3.toPrecision(2) : Math.round(m3)).toLocaleString("en");
-function influxNote(share) {
+function influxNote(share, barrier) {
   const { most } = supply();
   if (!seaState.influx) return "None arrives.";
   if (!most)
@@ -1776,9 +1804,10 @@ function influxNote(share) {
     (real < seaState.influx
       ? "This current and wind can bring at most " + volume(most) + " m³ a day. "
       : "") +
-    "With the barrier " +
+    (barrier ? "With the barrier " : "With no barrier ") +
     (real * share < 1 ? "less than 1" : "about " + volume(real * share)) +
-    " m³ a day still enters."
+    " m³ a day " +
+    (barrier ? "still enters." : "enters.")
   );
 }
 // Work out the loads for the present conditions and put them on screen. Changes made
@@ -1787,6 +1816,18 @@ async function refresh() {
   const mine = extension,
     now = conditions(),
     { cover, weight } = supply();
+  if (!now.barrier) {
+    // Nothing to solve. The mats only need their paths to the beach.
+    solvedKey = now.key;
+    sargassum.route(null, cover, true);
+    sargassum.pack(null);
+    sargassum.strand(approach.landed, landed(approach.share));
+    liveNote();
+    if (busy) return;
+    pose();
+    paint();
+    return;
+  }
   solving = true;
   el("app").classList.add("solving");
   try {
@@ -1800,6 +1841,7 @@ async function refresh() {
         hours: seaState.hours,
         grip: seaState.grip,
         clogged: seaState.clogged / 100,
+        escape: seaState.escape,
         caught: approach.caught,
         closed: now.on && now.angle <= mine.least,
       },
@@ -1827,7 +1869,8 @@ async function refresh() {
     sargassum.route(obstacle, cover);
     sargassum.pack(mine.result(), obstacle);
     // Later changes may already be waiting, and their own shares are on screen.
-    if (conditions().key === now.key) shares(now, obstacle);
+    if (conditions().key === now.key) approach = shares(now, obstacle);
+    sargassum.strand(approach.landed, landed(approach.share));
     liveNote();
   } finally {
     if (mine === extension) {
@@ -1840,15 +1883,9 @@ async function refresh() {
   loadSeries();
   show(index);
 }
-function liveNote() {
-  const live = extension.result();
-  const [low, top] = [Math.min(...live.blocked), Math.max(...live.blocked)].map(
-    (share) => Math.round(100 * share),
-  );
+function weatherText(closed) {
   const w = run.wave;
-  const closed = "net " + (low === top ? low : low + "–" + top) + "% blocked";
-  el("blocked").textContent = closed;
-  el("weather").textContent = [
+  return [
     w.amplitude_m
       ? +(2 * w.amplitude_m).toFixed(3) + " m · " + run.assumptions.period_s + " s waves"
       : "No waves",
@@ -1857,23 +1894,48 @@ function liveNote() {
     seaState.influx.toLocaleString("en") + " m³/day influx",
     closed,
   ].join("  ·  ");
+}
+function liveNote() {
+  const live = extension.result();
+  if (layers.hidden.has("barrier")) {
+    el("blocked").textContent = "No barrier";
+    el("weather").textContent = weatherText("no barrier");
+    el("held").textContent = "No barrier, so nothing is held.";
+    return;
+  }
+  const [low, top] = [Math.min(...live.blocked), Math.max(...live.blocked)].map(
+    (share) => Math.round(100 * share),
+  );
+  const closed = "net " + (low === top ? low : low + "–" + top) + "% blocked";
+  el("blocked").textContent = closed;
+  el("weather").textContent = weatherText(closed);
+  // Loose cubic metres, as the influx is entered.
+  const loose = (t) => volume((1000 * t) / matWeight().loose_kg_m3) + " m³";
   el("held").textContent =
-    tonnes(live.arrived_t) +
-    " t met the net: " +
+    loose(live.arrived_t) +
+    " met the net: " +
+    loose(live.held_t) +
+    " (" +
     tonnes(live.held_t) +
-    " t on it now, " +
-    tonnes(live.off_t) +
-    " t slid off" +
-    (live.past_t >= 0.5 ? ", " + tonnes(live.past_t) + " t got past" : "") +
+    " t) on it now, " +
+    loose(live.off_t) +
+    " slid off" +
+    (live.under_t >= 0.05 ? ", " + loose(live.under_t) + " went under" : "") +
+    (live.past_t >= 0.5 ? ", " + loose(live.past_t) + " got past" : "") +
     ".";
 }
 function bindExtension() {
-  el("extension-toggle").onclick = () => {
-    if (busy) return;
-    if (!layers.hidden.delete("extension")) layers.hidden.add("extension");
-    syncLayers();
-    paint();
-  };
+  for (const b of el("barrier-mode").children)
+    b.onclick = () => {
+      if (busy) return;
+      const mode = b.dataset.barrier;
+      layers.hidden[mode === "none" ? "add" : "delete"]("barrier");
+      if (mode !== "none")
+        layers.hidden[mode === "main" ? "add" : "delete"]("extension");
+      syncLayers();
+      pose();
+      paint();
+    };
   el("extension-angle").oninput = (e) => {
     if (busy || !extension) return;
     extensionAngle = +e.target.value;
@@ -2010,7 +2072,13 @@ async function acceptBarrierCase(id, data) {
     frame = run.frames[0];
     if (run.route) {
       extension = createLive(scene, run, savedMoorings);
-      sargassum = createSargassum(scene, run, scenery, extension.breadth);
+      sargassum = createSargassum(scene, run, scenery, extension.breadth, (kind, metres) =>
+        Boolean(
+          kind === "ext"
+            ? escapes[75]
+            : escapes[clamp(Math.floor(metres / 10), 0, 74)],
+        ),
+      );
       el("extension-angle").min = extension.least;
       el("extension-angle").max = extension.most;
       // The file holds a saved storm. Replace it before anything is shown.
@@ -2174,7 +2242,7 @@ function viewLink() {
     level: +levelled,
     load: +stress,
     ...(driftRate > 1 && { drift: driftRate }),
-    ...(extension && { ext: extension.angle() }),
+    ...(extension && { ext: conditions().angle }),
     ...(sargassum &&
       Object.values(driftWeather).join() !==
         Object.values(usualWeather).join() &&
@@ -2424,7 +2492,7 @@ function syncLayers() {
   for (const input of layerInputs) {
     const id = input.dataset.part;
     input.disabled =
-      (id === "extension" && !extension) ||
+      (["barrier", "extension"].includes(id) && !extension) ||
       (id === "rafts" && !sargassum && (!canShowRafts() || water !== 1));
     input.checked = !input.disabled && !layers.hidden.has(id);
   }

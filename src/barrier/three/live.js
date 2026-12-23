@@ -12,6 +12,9 @@ const usualSea = {
   hours: 24, // how long the present drift has lasted
   grip: 0.5, // friction over pressing force between mats and net
   clogged: 20, // per cent of the draft closed before any sargassum arrives
+  // Current square to the net, in m/s, above which mats go under it. 0 holds them always.
+  // Assumed: the usual figure for oil booms. None was found for sargassum.
+  escape: 0.35,
 };
 const seaState = { ...usualSea };
 
@@ -20,6 +23,14 @@ const liveSource = () => document.getElementById("live-source").textContent;
 let matWeights;
 const matWeight = () =>
   (matWeights ??= new Function(liveSource() + ";return heldMat")());
+// The parts of the net that this current carries mats under, one for every 10 m.
+let findEscapes;
+function escapesAt(saved, tension, angle, current, limit) {
+  findEscapes ??= new Function(liveSource() +
+    ";return (saved, tension, angle, current, limit) => " +
+    "escaping(liveLayout(saved, tension, angle), current, limit)")();
+  return findEscapes(saved, tension, angle, current, limit);
+}
 let liveWorker;
 function startWorker() {
   const source = liveSource() + ";onmessage=({data})=>{try{const r=liveRun(data.job);" +
@@ -171,6 +182,7 @@ function createLive(scene, run, saved) {
     on: () => state.on,
     result: () => result,
     obstacle,
+    escapes: (angle, current, limit) => escapesAt(saved, tension, angle, current, limit),
     async solve({ on, angle, sea, current, wind }) {
       const next = await solveLive({ saved, spec, wave, tension, angle: on ? angle : null,
         sea, current, wind });
@@ -195,7 +207,7 @@ function createLive(scene, run, saved) {
       return result.breadth[clamp(Math.round(i), 0, result.breadth.length - 1)];
     },
     update(frame, { hidden, solo, gauge }) {
-      drawn.root.visible = Boolean(result) && state.on;
+      drawn.root.visible = Boolean(result) && state.on && !hidden.has("barrier");
       if (drawn.root.visible)
         drawn.update({ route: { boom: frame.route.arm, lines: [] } }, { hidden, solo, gauge });
     },

@@ -443,5 +443,5 @@ function createAssembly(scene, run, model) {
   }
   update(first);
   scene.add(root);
-  return { model, update, rafts, dispose };
+  return { root, model, update, rafts, dispose };
 }
