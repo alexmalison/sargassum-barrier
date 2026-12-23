@@ -1953,6 +1953,18 @@
         accent-color: var(--sea);
         touch-action: none;
       }
+      /* iPhones zoom in on fields with smaller text. */
+      #flow-panel #sea-influx {
+        height: 34px;
+        padding: 2px 8px;
+        border: 1px solid #68e4ce80;
+        border-radius: 7px;
+        background: #0b3446;
+        color: white;
+        font-weight: 600;
+        font-size: 16px;
+        touch-action: manipulation;
+      }
       #flow-panel #wind-speed,
       #flow-panel #wind-way {
         accent-color: #e2b461;
@@ -2162,6 +2174,104 @@
         }
         #end-tensions .end-net {
           display: none;
+        }
+      }
+      /* Larger roses and extension slider on a computer. Small windows get less. */
+      @media (min-width: 841px) and (min-height: 621px) {
+        #app {
+          --grow: 1.35;
+          --rose: calc(92px * var(--grow));
+        }
+        #app.clean {
+          --grow: 1.75;
+        }
+        .rose {
+          width: var(--rose);
+          padding: calc(7px * var(--grow)) calc(4px * var(--grow))
+            calc(6px * var(--grow));
+          font-size: calc(11px * var(--grow));
+        }
+        .rose svg {
+          width: calc(68px * var(--grow));
+          height: calc(68px * var(--grow));
+        }
+        .rose b {
+          font-size: calc(13px * var(--grow));
+        }
+        .rose small {
+          font-size: calc(11px * var(--grow));
+        }
+        .rose .nudge {
+          gap: calc(4px * var(--grow));
+          margin-top: calc(4px * var(--grow));
+        }
+        .rose .nudge button {
+          height: calc(32px * var(--grow));
+          font-size: calc(18px * var(--grow));
+        }
+        #extension {
+          left: calc(var(--rose) + 24px);
+          right: calc(var(--rose) + 24px);
+          max-width: calc(440px * var(--grow));
+          padding: calc(5px * var(--grow)) calc(10px * var(--grow))
+            calc(5px * var(--grow)) calc(6px * var(--grow));
+          gap: calc(4px * var(--grow)) calc(10px * var(--grow));
+          flex-wrap: wrap;
+          font-size: calc(11.5px * var(--grow));
+        }
+        #extension button {
+          min-height: calc(27px * var(--grow));
+          padding: calc(4px * var(--grow)) calc(8px * var(--grow));
+          font-size: inherit;
+        }
+        /* The slider takes its own row where one row is too narrow. */
+        #extension-turn {
+          order: 1;
+          flex: 1 1 calc(150px * var(--grow));
+          gap: calc(6px * var(--grow));
+        }
+        #extension-angle {
+          appearance: none;
+          height: calc(27px * var(--grow));
+          background: none;
+        }
+        #extension-angle::-webkit-slider-runnable-track {
+          height: calc(6px * var(--grow));
+          border-radius: 9px;
+          background: #e2b46180;
+        }
+        #extension-angle::-moz-range-track {
+          height: calc(6px * var(--grow));
+          border-radius: 9px;
+          background: #e2b46180;
+        }
+        #extension-angle::-webkit-slider-thumb {
+          appearance: none;
+          width: calc(16px * var(--grow));
+          height: calc(16px * var(--grow));
+          margin-top: calc(-5px * var(--grow));
+          border-radius: 50%;
+          background: #e2b461;
+        }
+        #extension-angle::-moz-range-thumb {
+          width: calc(16px * var(--grow));
+          height: calc(16px * var(--grow));
+          border: 0;
+          border-radius: 50%;
+          background: #e2b461;
+        }
+        #flow-panel {
+          right: calc(var(--rose) + 24px);
+        }
+      }
+      @media (max-width: 999px) {
+        #end-tensions .end-net {
+          display: none;
+        }
+      }
+      @media (min-width: 1000px) and (min-height: 700px) {
+        #app {
+          --grow: 1.75;
         }
       }
       /* Leave only the model, the current and wind, and the camera box. */
@@ -2505,6 +2615,25 @@
               <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
             </button>
           </div>
+          <fieldset>
+            <legend>Sargassum influx, daily average</legend>
+            <label
+              ><span>Influx</span
+              ><input
+                id="sea-influx"
+                type="number"
+                inputmode="numeric"
+                enterkeyhint="done"
+                min="0"
+                step="100"
+                aria-label="Average sargassum influx in cubic metres per day with no barrier"
+              /><output>m³ per day</output></label
+            >
+            <p>
+              What would enter the bay if there were no barrier.
+              <span id="influx-note" aria-live="polite"></span>
+            </p>
+          </fieldset>
           <fieldset>
             <legend>Current, outside the bay only</legend>
             <label
@@ -3112,6 +3241,16 @@
         to slide. They move at real speed unless you speed them up with the button
         under the case name.
       </p>
+      <h3>Sargassum influx</h3>
+      <p>
+        <b>Conditions</b> takes the average influx in cubic metres per day: what
+        would enter the bay if there were no barrier. It opens at 100. <b>Arriving</b> is the share of the sea under mats, and it stays as
+        set whatever the influx. The influx decides how heavy those mats are, and so
+        how fast they build up on the net and how much they load it. A cubic metre is
+        counted as 200 kg of packed wet weed, an assumed value. A weak or glancing
+        drift can bring only so much, because mats are taken as no heavier than
+        100 kg per square metre. A drift away from the bay brings none into it.
+      </p>
       <h3>How the loads follow the conditions</h3>
       <p>
         Your browser works out the net, buoys and moorings again whenever you
@@ -3124,10 +3263,9 @@
       <p>
         Sargassum on the net closes its openings and is pushed by the current and
         wind itself. How much stays is an estimate from assumed values:
-        3.34 kg per square metre of floating mat (published), 200 kg/m³ once
+        200 kg/m³ once
         packed against the net, a wedge ten times wider than it is deep, and a
-        friction of 0.03 between water and mat. <b>Arriving</b> is the share of
-        the sea covered by mats, <b>Lasting</b> how long the drift has held, and
+        friction of 0.03 between water and mat. <b>Lasting</b> is how long the drift has held, and
         <b>Grip</b> how hard the net holds on to them: at 0.5, mats slide unless
         the flow meets the net within about 27° of square. <b>Clogged</b> is the
         part of the net closed before any arrives. A band wider than 20 m is
@@ -3543,6 +3681,8 @@ function solveLoads(spec, wave, layout, load, options = {}) {
 const heldMat = {
   // Free-floating mats hold about 3.34 kg of wet sargassum per square metre (Wang et al. 2018).
   cover_kg_m2: 3.34,
+  // An influx may need heavier mats than that, up to half a metre of packed weed.
+  heaviest_kg_m2: 100,
   // Reported from 122 kg/m³ loosely packed to 200–420 kg/m³ piled on beaches.
   packed_kg_m3: 200,
   // The mat is a wedge, deepest at the net and this many times wider than deep.
@@ -3565,7 +3705,7 @@ function matShape(mass, draft) {
 }
 
 // `sea`: `drift` as [along, shoreward] m/s of a free mat, `cover` as the share of the sea under
-// mats, `hours` of steady drift, `grip` as friction over pressing force between mats and net,
+// mats, `weight` as their kg/m² where it differs from the usual one, `hours` of steady drift, `grip` as friction over pressing force between mats and net,
 // and `caught` as metres of approaching front that first meet each cell of the net.
 // `closed` marks an outer end against the shore, where nothing slides off.
 function buildUp(spec, layout, sea) {
@@ -3595,7 +3735,7 @@ function buildUp(spec, layout, sea) {
   // What arrives is held, slides off an end or gets past the net. All wet sargassum.
   let arrived = 0, off = 0, past = 0;
   const seconds = 3600 * sea.hours,
-    inflow = sea.cover * heldMat.cover_kg_m2 * speed; // kg/s per metre of front
+    inflow = sea.cover * (sea.weight ?? heldMat.cover_kg_m2) * speed; // kg/s per metre of front
   if (seconds > 0 && inflow > 0) {
     const steps = Math.ceil(Math.max(seconds / 600, (seconds * fastest) / (0.8 * length[0])));
     const dt = seconds / steps;
@@ -5249,13 +5389,18 @@ const mappedAngle = -25; // the line on the April 2026 map
 
 const usualSea = {
   cover: 1, // per cent of the sea surface under mats
-  hours: 12, // how long the present drift has lasted
+  influx: 100, // m³ a day that would enter the bay with no barrier
+  hours: 24, // how long the present drift has lasted
   grip: 0.5, // friction over pressing force between mats and net
   clogged: 20, // per cent of the draft closed before any sargassum arrives
 };
 const seaState = { ...usualSea };
 
 const liveSource = () => document.getElementById("live-source").textContent;
+// The assumed weights of the mats, which buildup.js holds.
+let matWeights;
+const matWeight = () =>
+  (matWeights ??= new Function(liveSource() + ";return heldMat")());
 let liveWorker;
 function startWorker() {
   const source = liveSource() + ";onmessage=({data})=>{try{const r=liveRun(data.job);" +
@@ -5454,6 +5599,7 @@ const usualWeather = {
   windage: 0.03, // share of the wind speed passed to the mats, waves included
 };
 const driftWeather = { ...usualWeather };
+const solid = 1 / 1.7; // share of a drawn mat's disc that is weed
 const slowestDrift = 0.01; // m/s, below which the mats count as still
 
 // Turn metres per second [north, east] into reach axes [along, shoreward].
@@ -5740,13 +5886,15 @@ function createSargassum(scene, run, scenery, breadth) {
         lane,
         turn,
         off: [length * bell(), 2.6 * bell()],
-        radius: 0.5 + 2.1 * random() ** 1.8,
+        base: 0.5 + 2.1 * random() ** 1.8,
+        radius: 0,
         shallow: 0.25 + 0.7 * random(),
         slack: random() ** 1.4,
       });
   }
 
   let v, inner, speed, cycle, heading, across, lanes, begin, open;
+  let front = 0; // metres of approaching front that would reach the bay with no barrier
   let ext = null,
     stale = false; // new weather, but no new paths yet
   // Read `driftWeather` again and send every mat in from upstream.
@@ -5756,7 +5904,7 @@ function createSargassum(scene, run, scenery, breadth) {
     inner = driftVelocity(scenery.north, false);
     speed = Math.hypot(...v);
     if (speed < slowestDrift) {
-      open = 0;
+      open = front = 0;
       return;
     }
     // Leave time for a slower trip inside the bay.
@@ -5790,6 +5938,19 @@ function createSargassum(scene, run, scenery, breadth) {
       mat.phase = mat.turn * cycle + ahead / speed;
     }
     open = arrivals(null, null).count;
+    front = (open * (lanes[1] - lanes[0])) / 1500;
+  }
+  // Draw as much weed as covers this share of the sea: fewer mats, or larger ones once
+  // all are in use.
+  function stock(cover) {
+    let short = speed < slowestDrift ? 0 : cover * (lanes[1] - lanes[0]) * cycle * speed;
+    const area = (r) => solid * Math.PI * r ** 2;
+    const all = mats.reduce((sum, mat) => sum + area(mat.base), 0);
+    const grow = Math.sqrt(Math.max(1, short / all));
+    for (const mat of mats) {
+      mat.radius = short > 0 ? mat.base * grow : 0;
+      short -= area(mat.radius);
+    }
   }
   const upstream = (side) =>
     [0, 1].map((k) => side * across[k] + begin * heading[k]);
@@ -5805,13 +5966,14 @@ function createSargassum(scene, run, scenery, breadth) {
       (x, y) => scenery.surveyed(x, y) > -mat.shallow,
       { grip: seaState.grip, breadth: broad },
     );
-  function route(next) {
+  function route(next, cover = 0) {
     stale = false;
+    stock(cover);
     line = survey();
     ext = next;
     for (const mat of mats) {
       mat.path =
-        speed < slowestDrift ? { end: 0, parts: [] } : follow(mat, line, ext);
+        mat.radius ? follow(mat, line, ext) : { end: 0, parts: [] };
       mat.path.end = Math.min(mat.path.end, cycle);
     }
   }
@@ -5856,8 +6018,8 @@ function createSargassum(scene, run, scenery, breadth) {
     const step = 2.5,
       total = live.held.map((mass, i) => (mass > 0.5 ? live.breadth[i] * step : 0));
     const area = total.reduce((a, b) => a + b, 0);
-    const radius = Math.min(2.4, Math.max(0.4, Math.sqrt((1.7 * area) / (Math.PI * mostPacked))));
-    const count = Math.min(mostPacked, Math.round((1.7 * area) / (Math.PI * radius ** 2)));
+    const radius = Math.min(2.4, Math.max(0.4, Math.sqrt((area / solid) / (Math.PI * mostPacked))));
+    const count = Math.min(mostPacked, Math.round((area / solid) / (Math.PI * radius ** 2)));
     const { x0, x1 } = line;
     packed = [];
     let i = 0, sum = total[0];
@@ -6019,6 +6181,7 @@ function createSargassum(scene, run, scenery, breadth) {
     pack,
     packed: () => packed.length,
     share,
+    front: () => front,
     update(frame, time, { show, wet, centre }) {
       mesh.visible = show;
       if (!show) return;
@@ -6537,7 +6700,7 @@ function ocean() {
 ;
     </script>
     <script>
-      /* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+      /* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -7432,8 +7595,21 @@ function paint() {
           Math.round(leg.bridle_upper[0][0]) +
           " m";
       const padX = 110;
-      const x = clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX));
-      const y = clamp(at.y, 92, Math.max(92, canvas.clientHeight - 28));
+      let x = clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX));
+      let y = clamp(at.y, 92, Math.max(92, canvas.clientHeight - 28));
+      // On a computer there is room to keep it clear of the controls at the top.
+      if (extension && innerWidth > 840 && innerHeight > 620) {
+        const [halfW, tall] = [122, 104];
+        const foot = (e) => e.offsetTop + e.offsetHeight + tall;
+        const loads = el("end-tensions"),
+          wind = el("wind-rose");
+        const most = wind.offsetLeft - halfW;
+        let least = loads.offsetLeft + loads.offsetWidth + halfW;
+        y = Math.max(y, foot(el("extension")));
+        if (least > most && y < foot(loads)) y = foot(loads);
+        if (y >= foot(loads)) least = loads.offsetLeft + halfW;
+        if (y < foot(wind)) x = clamp(x, least, Math.max(least, most));
+      }
       callout.style.left = x + "px";
       callout.style.top = y + "px";
       const axialN = lineNetAxial(frame, leg);
@@ -7999,7 +8175,7 @@ const flows = {
 };
 // Sargassum settings, each picked from a short list.
 const seaSteps = {
-  cover: { steps: [0, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20], text: (v) => v + "% of sea" },
+  cover: { steps: [0.1, 0.2, 0.5, 1, 2, 5, 10, 20], text: (v) => v + "% of sea" },
   hours: { steps: [0, 1, 3, 6, 12, 24, 48, 72], text: (v) => v + " h" },
   grip: {
     steps: [0, 0.25, 0.5, 0.75, 1, 1.5, 2],
@@ -8007,7 +8183,13 @@ const seaSteps = {
   },
   clogged: { steps: [0, 10, 20, 30, 40, 60, 80, 100], text: (v) => v + "%" },
 };
-(query.get("sea") || "").split(",").forEach((text, i) => {
+const mostInflux = 50000; // m³ a day
+if (parseFloat(query.get("influx")) >= 0)
+  seaState.influx = Math.min(mostInflux, parseFloat(query.get("influx")));
+const givenSea = (query.get("sea") || "").split(",");
+// Older links stopped the sargassum by covering none of the sea.
+if (givenSea[0] === "0") seaState.influx = 0;
+givenSea.forEach((text, i) => {
   const [key, { steps }] = Object.entries(seaSteps)[i] || ["", {}];
   if (steps?.includes(parseFloat(text))) seaState[key] = parseFloat(text);
 });
@@ -8024,7 +8206,7 @@ function stormFlow() {
     wind_mps: 15,
     wind_from: way(to + 180),
   });
-  Object.assign(seaState, { ...usualSea, cover: 0 });
+  Object.assign(seaState, { ...usualSea, influx: 0 });
 }
 const winds = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const wayName = (deg) => winds[Math.round(deg / 45) % 8];
@@ -8047,6 +8229,9 @@ function flowNote() {
     el("sea-" + name).value = steps.indexOf(seaState[name]);
     el("sea-" + name + "-now").textContent = text(seaState[name]);
   }
+  // Leave a number alone while it is being typed.
+  if (document.activeElement !== el("sea-influx"))
+    el("sea-influx").value = seaState.influx;
   for (const [name, f] of Object.entries(flows)) {
     const speed = driftWeather[f.speed],
       way = driftWeather[f.way];
@@ -8158,6 +8343,24 @@ function bindFlow() {
       changed();
     };
   }
+  const influx = el("sea-influx");
+  influx.max = mostInflux;
+  let typing;
+  const typed = () => {
+    clearTimeout(typing);
+    if (!(influx.valueAsNumber >= 0)) return;
+    seaState.influx = Math.min(mostInflux, influx.valueAsNumber);
+    changed();
+  };
+  influx.oninput = () => {
+    clearTimeout(typing);
+    typing = setTimeout(typed, 500);
+  };
+  influx.onchange = typed;
+  influx.onblur = () => (influx.value = seaState.influx);
+  influx.onkeydown = (e) => {
+    if (e.key === "Enter") influx.blur();
+  };
   for (const [name, f] of Object.entries(flows)) bindRose(name, f, changed);
   el("usual-flow").onclick = () => {
     Object.assign(driftWeather, usualWeather);
@@ -8249,13 +8452,43 @@ function shares(now, obstacle) {
   el("share-name").textContent =
     "Main barrier and extension at " + signed(now.angle);
   el("share-both").textContent = share;
+  el("influx-note").textContent = influxNote(met.share);
   return met;
+}
+// The share of the sea under mats stays as set. The influx decides how heavy they are.
+function supply() {
+  const { packed_kg_m3, cover_kg_m2, heaviest_kg_m2 } = matWeight();
+  const cover = seaState.influx ? seaState.cover / 100 : 0;
+  // Cubic metres a day that each kg/m² of mat would bring into the bay.
+  const each = (cover * sargassum.speed() * sargassum.front() * 86400) / packed_kg_m3;
+  return {
+    cover,
+    weight: each ? Math.min(heaviest_kg_m2, seaState.influx / each) : cover_kg_m2,
+    most: each * heaviest_kg_m2,
+  };
+}
+const volume = (m3) => (m3 >= 100 ? +m3.toPrecision(2) : Math.round(m3)).toLocaleString("en");
+function influxNote(share) {
+  const { most } = supply();
+  if (!seaState.influx) return "None arrives.";
+  if (!most)
+    return "This current and wind would carry none into the bay. Mats of the usual weight pass by.";
+  const real = Math.min(seaState.influx, most);
+  return (
+    (real < seaState.influx
+      ? "This current and wind can bring at most " + volume(most) + " m³ a day. "
+      : "") +
+    "With the barrier " +
+    (real * share < 1 ? "less than 1" : "about " + volume(real * share)) +
+    " m³ a day still enters."
+  );
 }
 // Work out the loads for the present conditions and put them on screen. Changes made
 // meanwhile are picked up when this one is done.
 async function refresh() {
   const mine = extension,
-    now = conditions();
+    now = conditions(),
+    { cover, weight } = supply();
   solving = true;
   el("app").classList.add("solving");
   try {
@@ -8264,7 +8497,8 @@ async function refresh() {
       angle: now.angle,
       sea: {
         drift: sargassum.velocity(),
-        cover: seaState.cover / 100,
+        cover,
+        weight,
         hours: seaState.hours,
         grip: seaState.grip,
         clogged: seaState.clogged / 100,
@@ -8292,7 +8526,7 @@ async function refresh() {
       stations();
     }
     const obstacle = now.on ? mine.obstacle(now.angle, scenery.surveyed) : null;
-    sargassum.route(obstacle);
+    sargassum.route(obstacle, cover);
     sargassum.pack(mine.result(), obstacle);
     // Later changes may already be waiting, and their own shares are on screen.
     if (conditions().key === now.key) shares(now, obstacle);
@@ -8322,6 +8556,7 @@ function liveNote() {
       : "No waves",
     driftWeather.current_mps.toFixed(2) + " m/s current",
     driftWeather.wind_mps + " m/s wind",
+    seaState.influx.toLocaleString("en") + " m³/day influx",
     closed,
   ].join("  ·  ");
   el("held").textContent =
@@ -8651,9 +8886,10 @@ function viewLink() {
           driftWeather[f.speed] + "," + driftWeather[f.way],
         ]),
       )),
+    ...(sargassum && seaState.influx !== usualSea.influx && { influx: seaState.influx }),
     ...(sargassum &&
-      Object.values(seaState).join() !== Object.values(usualSea).join() && {
-        sea: Object.values(seaState).join(),
+      Object.keys(seaSteps).some((k) => seaState[k] !== usualSea[k]) && {
+        sea: Object.keys(seaSteps).map((k) => seaState[k]).join(),
       }),
     ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
       ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),

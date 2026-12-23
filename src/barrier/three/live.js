@@ -8,13 +8,18 @@ const mappedAngle = -25; // the line on the April 2026 map
 
 const usualSea = {
   cover: 1, // per cent of the sea surface under mats
-  hours: 12, // how long the present drift has lasted
+  influx: 100, // m³ a day that would enter the bay with no barrier
+  hours: 24, // how long the present drift has lasted
   grip: 0.5, // friction over pressing force between mats and net
   clogged: 20, // per cent of the draft closed before any sargassum arrives
 };
 const seaState = { ...usualSea };
 
 const liveSource = () => document.getElementById("live-source").textContent;
+// The assumed weights of the mats, which buildup.js holds.
+let matWeights;
+const matWeight = () =>
+  (matWeights ??= new Function(liveSource() + ";return heldMat")());
 let liveWorker;
 function startWorker() {
   const source = liveSource() + ";onmessage=({data})=>{try{const r=liveRun(data.job);" +

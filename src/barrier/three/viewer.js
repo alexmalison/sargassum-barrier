@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+/* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -893,8 +893,21 @@ function paint() {
           Math.round(leg.bridle_upper[0][0]) +
           " m";
       const padX = 110;
-      const x = clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX));
-      const y = clamp(at.y, 92, Math.max(92, canvas.clientHeight - 28));
+      let x = clamp(at.x, padX, Math.max(padX, canvas.clientWidth - padX));
+      let y = clamp(at.y, 92, Math.max(92, canvas.clientHeight - 28));
+      // On a computer there is room to keep it clear of the controls at the top.
+      if (extension && innerWidth > 840 && innerHeight > 620) {
+        const [halfW, tall] = [122, 104];
+        const foot = (e) => e.offsetTop + e.offsetHeight + tall;
+        const loads = el("end-tensions"),
+          wind = el("wind-rose");
+        const most = wind.offsetLeft - halfW;
+        let least = loads.offsetLeft + loads.offsetWidth + halfW;
+        y = Math.max(y, foot(el("extension")));
+        if (least > most && y < foot(loads)) y = foot(loads);
+        if (y >= foot(loads)) least = loads.offsetLeft + halfW;
+        if (y < foot(wind)) x = clamp(x, least, Math.max(least, most));
+      }
       callout.style.left = x + "px";
       callout.style.top = y + "px";
       const axialN = lineNetAxial(frame, leg);
@@ -1460,7 +1473,7 @@ const flows = {
 };
 // Sargassum settings, each picked from a short list.
 const seaSteps = {
-  cover: { steps: [0, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20], text: (v) => v + "% of sea" },
+  cover: { steps: [0.1, 0.2, 0.5, 1, 2, 5, 10, 20], text: (v) => v + "% of sea" },
   hours: { steps: [0, 1, 3, 6, 12, 24, 48, 72], text: (v) => v + " h" },
   grip: {
     steps: [0, 0.25, 0.5, 0.75, 1, 1.5, 2],
@@ -1468,7 +1481,13 @@ const seaSteps = {
   },
   clogged: { steps: [0, 10, 20, 30, 40, 60, 80, 100], text: (v) => v + "%" },
 };
-(query.get("sea") || "").split(",").forEach((text, i) => {
+const mostInflux = 50000; // m³ a day
+if (parseFloat(query.get("influx")) >= 0)
+  seaState.influx = Math.min(mostInflux, parseFloat(query.get("influx")));
+const givenSea = (query.get("sea") || "").split(",");
+// Older links stopped the sargassum by covering none of the sea.
+if (givenSea[0] === "0") seaState.influx = 0;
+givenSea.forEach((text, i) => {
   const [key, { steps }] = Object.entries(seaSteps)[i] || ["", {}];
   if (steps?.includes(parseFloat(text))) seaState[key] = parseFloat(text);
 });
@@ -1485,7 +1504,7 @@ function stormFlow() {
     wind_mps: 15,
     wind_from: way(to + 180),
   });
-  Object.assign(seaState, { ...usualSea, cover: 0 });
+  Object.assign(seaState, { ...usualSea, influx: 0 });
 }
 const winds = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const wayName = (deg) => winds[Math.round(deg / 45) % 8];
@@ -1508,6 +1527,9 @@ function flowNote() {
     el("sea-" + name).value = steps.indexOf(seaState[name]);
     el("sea-" + name + "-now").textContent = text(seaState[name]);
   }
+  // Leave a number alone while it is being typed.
+  if (document.activeElement !== el("sea-influx"))
+    el("sea-influx").value = seaState.influx;
   for (const [name, f] of Object.entries(flows)) {
     const speed = driftWeather[f.speed],
       way = driftWeather[f.way];
@@ -1619,6 +1641,24 @@ function bindFlow() {
       changed();
     };
   }
+  const influx = el("sea-influx");
+  influx.max = mostInflux;
+  let typing;
+  const typed = () => {
+    clearTimeout(typing);
+    if (!(influx.valueAsNumber >= 0)) return;
+    seaState.influx = Math.min(mostInflux, influx.valueAsNumber);
+    changed();
+  };
+  influx.oninput = () => {
+    clearTimeout(typing);
+    typing = setTimeout(typed, 500);
+  };
+  influx.onchange = typed;
+  influx.onblur = () => (influx.value = seaState.influx);
+  influx.onkeydown = (e) => {
+    if (e.key === "Enter") influx.blur();
+  };
   for (const [name, f] of Object.entries(flows)) bindRose(name, f, changed);
   el("usual-flow").onclick = () => {
     Object.assign(driftWeather, usualWeather);
@@ -1710,13 +1750,43 @@ function shares(now, obstacle) {
   el("share-name").textContent =
     "Main barrier and extension at " + signed(now.angle);
   el("share-both").textContent = share;
+  el("influx-note").textContent = influxNote(met.share);
   return met;
+}
+// The share of the sea under mats stays as set. The influx decides how heavy they are.
+function supply() {
+  const { packed_kg_m3, cover_kg_m2, heaviest_kg_m2 } = matWeight();
+  const cover = seaState.influx ? seaState.cover / 100 : 0;
+  // Cubic metres a day that each kg/m² of mat would bring into the bay.
+  const each = (cover * sargassum.speed() * sargassum.front() * 86400) / packed_kg_m3;
+  return {
+    cover,
+    weight: each ? Math.min(heaviest_kg_m2, seaState.influx / each) : cover_kg_m2,
+    most: each * heaviest_kg_m2,
+  };
+}
+const volume = (m3) => (m3 >= 100 ? +m3.toPrecision(2) : Math.round(m3)).toLocaleString("en");
+function influxNote(share) {
+  const { most } = supply();
+  if (!seaState.influx) return "None arrives.";
+  if (!most)
+    return "This current and wind would carry none into the bay. Mats of the usual weight pass by.";
+  const real = Math.min(seaState.influx, most);
+  return (
+    (real < seaState.influx
+      ? "This current and wind can bring at most " + volume(most) + " m³ a day. "
+      : "") +
+    "With the barrier " +
+    (real * share < 1 ? "less than 1" : "about " + volume(real * share)) +
+    " m³ a day still enters."
+  );
 }
 // Work out the loads for the present conditions and put them on screen. Changes made
 // meanwhile are picked up when this one is done.
 async function refresh() {
   const mine = extension,
-    now = conditions();
+    now = conditions(),
+    { cover, weight } = supply();
   solving = true;
   el("app").classList.add("solving");
   try {
@@ -1725,7 +1795,8 @@ async function refresh() {
       angle: now.angle,
       sea: {
         drift: sargassum.velocity(),
-        cover: seaState.cover / 100,
+        cover,
+        weight,
         hours: seaState.hours,
         grip: seaState.grip,
         clogged: seaState.clogged / 100,
@@ -1753,7 +1824,7 @@ async function refresh() {
       stations();
     }
     const obstacle = now.on ? mine.obstacle(now.angle, scenery.surveyed) : null;
-    sargassum.route(obstacle);
+    sargassum.route(obstacle, cover);
     sargassum.pack(mine.result(), obstacle);
     // Later changes may already be waiting, and their own shares are on screen.
     if (conditions().key === now.key) shares(now, obstacle);
@@ -1783,6 +1854,7 @@ function liveNote() {
       : "No waves",
     driftWeather.current_mps.toFixed(2) + " m/s current",
     driftWeather.wind_mps + " m/s wind",
+    seaState.influx.toLocaleString("en") + " m³/day influx",
     closed,
   ].join("  ·  ");
   el("held").textContent =
@@ -2112,9 +2184,10 @@ function viewLink() {
           driftWeather[f.speed] + "," + driftWeather[f.way],
         ]),
       )),
+    ...(sargassum && seaState.influx !== usualSea.influx && { influx: seaState.influx }),
     ...(sargassum &&
-      Object.values(seaState).join() !== Object.values(usualSea).join() && {
-        sea: Object.values(seaState).join(),
+      Object.keys(seaSteps).some((k) => seaState[k] !== usualSea[k]) && {
+        sea: Object.keys(seaSteps).map((k) => seaState[k]).join(),
       }),
     ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
       ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),

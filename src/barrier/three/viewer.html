@@ -1953,6 +1953,18 @@
         accent-color: var(--sea);
         touch-action: none;
       }
+      /* iPhones zoom in on fields with smaller text. */
+      #flow-panel #sea-influx {
+        height: 34px;
+        padding: 2px 8px;
+        border: 1px solid #68e4ce80;
+        border-radius: 7px;
+        background: #0b3446;
+        color: white;
+        font-weight: 600;
+        font-size: 16px;
+        touch-action: manipulation;
+      }
       #flow-panel #wind-speed,
       #flow-panel #wind-way {
         accent-color: #e2b461;
@@ -2162,6 +2174,104 @@
         }
         #end-tensions .end-net {
           display: none;
+        }
+      }
+      /* Larger roses and extension slider on a computer. Small windows get less. */
+      @media (min-width: 841px) and (min-height: 621px) {
+        #app {
+          --grow: 1.35;
+          --rose: calc(92px * var(--grow));
+        }
+        #app.clean {
+          --grow: 1.75;
+        }
+        .rose {
+          width: var(--rose);
+          padding: calc(7px * var(--grow)) calc(4px * var(--grow))
+            calc(6px * var(--grow));
+          font-size: calc(11px * var(--grow));
+        }
+        .rose svg {
+          width: calc(68px * var(--grow));
+          height: calc(68px * var(--grow));
+        }
+        .rose b {
+          font-size: calc(13px * var(--grow));
+        }
+        .rose small {
+          font-size: calc(11px * var(--grow));
+        }
+        .rose .nudge {
+          gap: calc(4px * var(--grow));
+          margin-top: calc(4px * var(--grow));
+        }
+        .rose .nudge button {
+          height: calc(32px * var(--grow));
+          font-size: calc(18px * var(--grow));
+        }
+        #extension {
+          left: calc(var(--rose) + 24px);
+          right: calc(var(--rose) + 24px);
+          max-width: calc(440px * var(--grow));
+          padding: calc(5px * var(--grow)) calc(10px * var(--grow))
+            calc(5px * var(--grow)) calc(6px * var(--grow));
+          gap: calc(4px * var(--grow)) calc(10px * var(--grow));
+          flex-wrap: wrap;
+          font-size: calc(11.5px * var(--grow));
+        }
+        #extension button {
+          min-height: calc(27px * var(--grow));
+          padding: calc(4px * var(--grow)) calc(8px * var(--grow));
+          font-size: inherit;
+        }
+        /* The slider takes its own row where one row is too narrow. */
+        #extension-turn {
+          order: 1;
+          flex: 1 1 calc(150px * var(--grow));
+          gap: calc(6px * var(--grow));
+        }
+        #extension-angle {
+          appearance: none;
+          height: calc(27px * var(--grow));
+          background: none;
+        }
+        #extension-angle::-webkit-slider-runnable-track {
+          height: calc(6px * var(--grow));
+          border-radius: 9px;
+          background: #e2b46180;
+        }
+        #extension-angle::-moz-range-track {
+          height: calc(6px * var(--grow));
+          border-radius: 9px;
+          background: #e2b46180;
+        }
+        #extension-angle::-webkit-slider-thumb {
+          appearance: none;
+          width: calc(16px * var(--grow));
+          height: calc(16px * var(--grow));
+          margin-top: calc(-5px * var(--grow));
+          border-radius: 50%;
+          background: #e2b461;
+        }
+        #extension-angle::-moz-range-thumb {
+          width: calc(16px * var(--grow));
+          height: calc(16px * var(--grow));
+          border: 0;
+          border-radius: 50%;
+          background: #e2b461;
+        }
+        #flow-panel {
+          right: calc(var(--rose) + 24px);
+        }
+      }
+      @media (max-width: 999px) {
+        #end-tensions .end-net {
+          display: none;
+        }
+      }
+      @media (min-width: 1000px) and (min-height: 700px) {
+        #app {
+          --grow: 1.75;
         }
       }
       /* Leave only the model, the current and wind, and the camera box. */
@@ -2505,6 +2615,25 @@
               <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
             </button>
           </div>
+          <fieldset>
+            <legend>Sargassum influx, daily average</legend>
+            <label
+              ><span>Influx</span
+              ><input
+                id="sea-influx"
+                type="number"
+                inputmode="numeric"
+                enterkeyhint="done"
+                min="0"
+                step="100"
+                aria-label="Average sargassum influx in cubic metres per day with no barrier"
+              /><output>m³ per day</output></label
+            >
+            <p>
+              What would enter the bay if there were no barrier.
+              <span id="influx-note" aria-live="polite"></span>
+            </p>
+          </fieldset>
           <fieldset>
             <legend>Current, outside the bay only</legend>
             <label
@@ -3112,6 +3241,16 @@
         to slide. They move at real speed unless you speed them up with the button
         under the case name.
       </p>
+      <h3>Sargassum influx</h3>
+      <p>
+        <b>Conditions</b> takes the average influx in cubic metres per day: what
+        would enter the bay if there were no barrier. It opens at 100. <b>Arriving</b> is the share of the sea under mats, and it stays as
+        set whatever the influx. The influx decides how heavy those mats are, and so
+        how fast they build up on the net and how much they load it. A cubic metre is
+        counted as 200 kg of packed wet weed, an assumed value. A weak or glancing
+        drift can bring only so much, because mats are taken as no heavier than
+        100 kg per square metre. A drift away from the bay brings none into it.
+      </p>
       <h3>How the loads follow the conditions</h3>
       <p>
         Your browser works out the net, buoys and moorings again whenever you
@@ -3124,10 +3263,9 @@
       <p>
         Sargassum on the net closes its openings and is pushed by the current and
         wind itself. How much stays is an estimate from assumed values:
-        3.34 kg per square metre of floating mat (published), 200 kg/m³ once
+        200 kg/m³ once
         packed against the net, a wedge ten times wider than it is deep, and a
-        friction of 0.03 between water and mat. <b>Arriving</b> is the share of
-        the sea covered by mats, <b>Lasting</b> how long the drift has held, and
+        friction of 0.03 between water and mat. <b>Lasting</b> is how long the drift has held, and
         <b>Grip</b> how hard the net holds on to them: at 0.5, mats slide unless
         the flow meets the net within about 27° of square. <b>Clogged</b> is the
         part of the net closed before any arrives. A band wider than 20 m is

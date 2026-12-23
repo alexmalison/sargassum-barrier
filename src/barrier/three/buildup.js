@@ -6,6 +6,8 @@
 const heldMat = {
   // Free-floating mats hold about 3.34 kg of wet sargassum per square metre (Wang et al. 2018).
   cover_kg_m2: 3.34,
+  // An influx may need heavier mats than that, up to half a metre of packed weed.
+  heaviest_kg_m2: 100,
   // Reported from 122 kg/m³ loosely packed to 200–420 kg/m³ piled on beaches.
   packed_kg_m3: 200,
   // The mat is a wedge, deepest at the net and this many times wider than deep.
@@ -28,7 +30,7 @@ function matShape(mass, draft) {
 }
 
 // `sea`: `drift` as [along, shoreward] m/s of a free mat, `cover` as the share of the sea under
-// mats, `hours` of steady drift, `grip` as friction over pressing force between mats and net,
+// mats, `weight` as their kg/m² where it differs from the usual one, `hours` of steady drift, `grip` as friction over pressing force between mats and net,
 // and `caught` as metres of approaching front that first meet each cell of the net.
 // `closed` marks an outer end against the shore, where nothing slides off.
 function buildUp(spec, layout, sea) {
@@ -58,7 +60,7 @@ function buildUp(spec, layout, sea) {
   // What arrives is held, slides off an end or gets past the net. All wet sargassum.
   let arrived = 0, off = 0, past = 0;
   const seconds = 3600 * sea.hours,
-    inflow = sea.cover * heldMat.cover_kg_m2 * speed; // kg/s per metre of front
+    inflow = sea.cover * (sea.weight ?? heldMat.cover_kg_m2) * speed; // kg/s per metre of front
   if (seconds > 0 && inflow > 0) {
     const steps = Math.ceil(Math.max(seconds / 600, (seconds * fastest) / (0.8 * length[0])));
     const dt = seconds / steps;

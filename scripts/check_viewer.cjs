@@ -331,7 +331,7 @@ async function roses(page) {
   console.log("The roses set the current and wind from the main screen.");
 }
 
-// The panels over the model stay clear of each other on phones of common sizes.
+// The panels over the model stay clear of each other on common screens.
 async function clearPanels(page) {
   await open(
     page,
@@ -346,6 +346,11 @@ async function clearPanels(page) {
     [320, 590],
     [844, 390],
     [568, 320],
+    [900, 720],
+    [1024, 780],
+    [1220, 770],
+    [1280, 640],
+    [1440, 800],
   ]) {
     await page.setViewportSize({ width, height });
     const overlaps = () =>
@@ -376,10 +381,24 @@ async function clearPanels(page) {
       await page.waitForTimeout(250);
       clashes = await overlaps();
     }
+    // On a computer the chosen mooring's label stays clear of the controls too.
+    if (width > 840 && height > 620)
+      await page.waitForFunction(() => {
+        const tag = el("leg-tension").getBoundingClientRect();
+        return ["current-rose", "extension", "wind-rose", "end-tensions"].every((id) => {
+          const box = el(id).getBoundingClientRect();
+          return (
+            tag.left >= box.right ||
+            tag.right <= box.left ||
+            tag.top >= box.bottom ||
+            tag.bottom <= box.top
+          );
+        });
+      });
     assert.deepEqual(clashes, [], width + " × " + height);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  console.log("The panels stay clear of each other on phones.");
+  console.log("The panels stay clear of each other.");
 }
 
 // The reader sets the current and wind. Mats follow them past either face of the net.
@@ -477,6 +496,7 @@ async function flow(page) {
     assert(Math.abs(again[id] - calm[id]) < 50, "Reset changed the loads at " + id);
   assert.equal(await page.innerText("#bay-share"), usual);
   await piles(page, calm);
+  await influx(page);
   await page.click("#close-flow");
   assert(await page.isHidden("#flow-panel"));
 }
@@ -503,6 +523,63 @@ async function stormy(page) {
   console.log("Live storm loads: worst rope", errors[0].join(" "), "N from MoorDyn");
 }
 
+// The reader enters the daily influx. With no barrier the drawn mats, at the weight the
+// solver uses, would bring that much into the bay.
+async function influx(page) {
+  const read = () =>
+    page.evaluate(() => {
+      const kg = sargassum.mats
+        .filter((mat) => mat.radius)
+        .filter(
+          (mat) =>
+            driftPath(mat.start, mat.radius, mat.slack, sargassum.velocity(),
+              driftVelocity(scenery.north, false), null, null,
+              (x, y) => scenery.surveyed(x, y) > -mat.shallow,
+              { grip: 0, breadth: () => 1 }).entered,
+        )
+        .reduce((sum, mat) => sum + (Math.PI * mat.radius ** 2 * supply().weight) / 1.7, 0);
+      return {
+        entered: (kg / sargassum.cycle()) * (86400 / 200),
+        mats: sargassum.mats.filter((mat) => mat.radius).length,
+        met: extension.result().arrived_t,
+        packed: sargassum.packed(),
+        note: el("influx-note").textContent,
+      };
+    });
+  const enter = async (volume) => {
+    await page.fill("#sea-influx", String(volume));
+    await page.press("#sea-influx", "Enter");
+    await ready(page);
+    return { volume, ...(await read()) };
+  };
+  const rows = [];
+  for (const volume of [0, 200, 1000, 2000, 10000]) rows.push(await enter(volume));
+  console.table(rows);
+  const [none, few, usual, twice, many] = rows;
+  assert(none.mats === 0 && none.met === 0 && none.packed === 0);
+  // The mats come in clusters, so they match the rate only roughly.
+  for (const row of [few, usual, twice, many])
+    assert(Math.abs(row.entered / row.volume - 1) < 0.15, JSON.stringify(row));
+  // The sea looks the same at every influx, and the net does not.
+  assert(few.mats === many.mats && few.packed < many.packed);
+  assert(Math.abs(many.met / usual.met - 10) < 0.5);
+  assert.match(await page.evaluate(() => viewLink()), /influx=10000/);
+  // Another drift keeps the influx. One away from the bay brings none.
+  const drift = async (values) => {
+    await page.evaluate((v) => (Object.assign(driftWeather, v), paint()), values);
+    await ready(page);
+    return read();
+  };
+  await enter(1000);
+  const faster = await drift({ current_mps: 0.5, current_to: 270 });
+  assert(Math.abs(faster.entered / 1000 - 1) < 0.25, JSON.stringify(faster));
+  const away = await drift({ current_mps: 0.5, current_to: 100, wind_mps: 0 });
+  assert.match(away.note, /none into the bay/);
+  await page.click("#usual-flow");
+  await ready(page);
+  assert.equal(await page.inputValue("#sea-influx"), "100");
+}
+
 // Sargassum that cannot slide off builds up, blocks the net and adds load.
 async function piles(page, calm) {
   const set = (values) =>
@@ -526,8 +603,8 @@ async function piles(page, calm) {
   const pull = async () =>
     Object.values(await peakRopes(page)).reduce((a, b) => a + b, 0);
   const results = [];
-  for (const hours of [0, 3, 24]) {
-    await set({ cover: 1, hours });
+  for (const hours of [0, 3, 48]) {
+    await set({ influx: 9000, hours });
     await ready(page);
     results.push({ hours, pull: await pull(), ...(await state()) });
   }
@@ -537,7 +614,7 @@ async function piles(page, calm) {
   assert(some.held > 10 && most.held > some.held && most.packed > 1000);
   assert(some.pull > none.pull && most.pull > some.pull);
   for (const r of results) assert(Math.abs(r.met - r.rest) < 1e-6 * (1 + r.met));
-  assert.match(await page.evaluate(() => viewLink()), /sea=1%2C24%2C0\.5%2C20/);
+  assert.match(await page.evaluate(() => viewLink()), /influx=9000&sea=1%2C48%2C0\.5%2C20/);
   await page.click("#usual-flow");
   await ready(page);
   assert(Object.keys(calm).length === Object.keys(await peakRopes(page)).length);

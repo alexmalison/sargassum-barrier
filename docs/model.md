@@ -189,15 +189,19 @@ Mats drift at the current plus 3% of the wind. Where their straight paths first 
 
 | Assumed value | Setting | Basis |
 | --- | --- | --- |
-| Weight of floating mats | 3.34 kg/m² | [Wang et al. (2018)](https://doi.org/10.1029/2018GL078858), wet, open sea |
+| Usual weight of floating mats, for scale and for drifts that miss the bay | 3.34 kg/m² | [Wang et al. (2018)](https://doi.org/10.1029/2018GL078858), wet, open sea |
+| Influx with no barrier | 100 m³ a day, adjustable | The owner's entry |
 | Share of the sea under mats | 1%, adjustable | Assumed |
-| Duration | 12 h, adjustable | Assumed |
+| Heaviest floating mat | 100 kg/m² | Assumed, half a metre of packed weed |
+| Duration | 24 h, adjustable | The owner's entry |
 | Grip of the net | 0.5, adjustable | Assumed. No measurement found |
 | Clogged beforehand | 20%, adjustable | The owner's Case 1 entry |
 | Packed weight at the net | 200 kg/m³ | Between reported values of about 122 loose and 200–420 piled |
 | Shape of the band | Wedge ten times wider than deep, no deeper than the 1 m draft | Assumed |
 | Widest band | 20 m. The rest gets under or over the net | Assumed |
 | Friction between water and mat | 0.03 | Assumed |
+
+The share of the sea under mats stays as set and the influx sets their weight per square metre: influx × 200 kg/m³ ÷ (share × drift speed × width of the approaching front that would reach the bay with no barrier). The same density therefore turns cubic metres into mass on arrival and on the net. If the influx was measured as loose weed at about 122 kg/m³, enter about 60% of it.
 
 The depth of the wedge at the net, as a share of the draft, replaces the blocked fraction b wherever it is larger than the clogging set beforehand. The mat's own push per metre is ½ × 1025 × 0.03 × drift speed² × band width. A sliding mat passes on only its friction along the net. The mass of the held mat, waves breaking up the band, sinking weed and the shelter it gives are left out. These loads compare settings. They are not design loads.
 

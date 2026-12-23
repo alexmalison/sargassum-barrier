@@ -13,6 +13,7 @@ const usualWeather = {
   windage: 0.03, // share of the wind speed passed to the mats, waves included
 };
 const driftWeather = { ...usualWeather };
+const solid = 1 / 1.7; // share of a drawn mat's disc that is weed
 const slowestDrift = 0.01; // m/s, below which the mats count as still
 
 // Turn metres per second [north, east] into reach axes [along, shoreward].
@@ -299,13 +300,15 @@ function createSargassum(scene, run, scenery, breadth) {
         lane,
         turn,
         off: [length * bell(), 2.6 * bell()],
-        radius: 0.5 + 2.1 * random() ** 1.8,
+        base: 0.5 + 2.1 * random() ** 1.8,
+        radius: 0,
         shallow: 0.25 + 0.7 * random(),
         slack: random() ** 1.4,
       });
   }
 
   let v, inner, speed, cycle, heading, across, lanes, begin, open;
+  let front = 0; // metres of approaching front that would reach the bay with no barrier
   let ext = null,
     stale = false; // new weather, but no new paths yet
   // Read `driftWeather` again and send every mat in from upstream.
@@ -315,7 +318,7 @@ function createSargassum(scene, run, scenery, breadth) {
     inner = driftVelocity(scenery.north, false);
     speed = Math.hypot(...v);
     if (speed < slowestDrift) {
-      open = 0;
+      open = front = 0;
       return;
     }
     // Leave time for a slower trip inside the bay.
@@ -349,6 +352,19 @@ function createSargassum(scene, run, scenery, breadth) {
       mat.phase = mat.turn * cycle + ahead / speed;
     }
     open = arrivals(null, null).count;
+    front = (open * (lanes[1] - lanes[0])) / 1500;
+  }
+  // Draw as much weed as covers this share of the sea: fewer mats, or larger ones once
+  // all are in use.
+  function stock(cover) {
+    let short = speed < slowestDrift ? 0 : cover * (lanes[1] - lanes[0]) * cycle * speed;
+    const area = (r) => solid * Math.PI * r ** 2;
+    const all = mats.reduce((sum, mat) => sum + area(mat.base), 0);
+    const grow = Math.sqrt(Math.max(1, short / all));
+    for (const mat of mats) {
+      mat.radius = short > 0 ? mat.base * grow : 0;
+      short -= area(mat.radius);
+    }
   }
   const upstream = (side) =>
     [0, 1].map((k) => side * across[k] + begin * heading[k]);
@@ -364,13 +380,14 @@ function createSargassum(scene, run, scenery, breadth) {
       (x, y) => scenery.surveyed(x, y) > -mat.shallow,
       { grip: seaState.grip, breadth: broad },
     );
-  function route(next) {
+  function route(next, cover = 0) {
     stale = false;
+    stock(cover);
     line = survey();
     ext = next;
     for (const mat of mats) {
       mat.path =
-        speed < slowestDrift ? { end: 0, parts: [] } : follow(mat, line, ext);
+        mat.radius ? follow(mat, line, ext) : { end: 0, parts: [] };
       mat.path.end = Math.min(mat.path.end, cycle);
     }
   }
@@ -415,8 +432,8 @@ function createSargassum(scene, run, scenery, breadth) {
     const step = 2.5,
       total = live.held.map((mass, i) => (mass > 0.5 ? live.breadth[i] * step : 0));
     const area = total.reduce((a, b) => a + b, 0);
-    const radius = Math.min(2.4, Math.max(0.4, Math.sqrt((1.7 * area) / (Math.PI * mostPacked))));
-    const count = Math.min(mostPacked, Math.round((1.7 * area) / (Math.PI * radius ** 2)));
+    const radius = Math.min(2.4, Math.max(0.4, Math.sqrt((area / solid) / (Math.PI * mostPacked))));
+    const count = Math.min(mostPacked, Math.round((area / solid) / (Math.PI * radius ** 2)));
     const { x0, x1 } = line;
     packed = [];
     let i = 0, sum = total[0];
@@ -578,6 +595,7 @@ function createSargassum(scene, run, scenery, breadth) {
     pack,
     packed: () => packed.length,
     share,
+    front: () => front,
     update(frame, time, { show, wet, centre }) {
       mesh.visible = show;
       if (!show) return;
