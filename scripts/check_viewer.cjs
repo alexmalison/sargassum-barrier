@@ -187,7 +187,7 @@ async function net(page) {
   console.log("The net stands out from the water by", gains.map(Math.round));
 }
 
-// Sargassum drifts south-west, slides down the barrier and enters only by the north gap.
+// Sargassum drifts west, slides down the barrier and enters only by the north gap.
 async function drift(page) {
   await page.click("[data-barrier=main]");
   await ready(page);
@@ -244,8 +244,8 @@ async function drift(page) {
   assert.equal(seen.crossed, 0, "Sargassum passed through the net");
   assert.equal(seen.wrong, 0, "Sargassum moved north");
   assert(seen.held > 500 && seen.entered > 100, JSON.stringify(seen));
-  // 0.2 m/s to 215° and 3% of a 4 m/s east wind.
-  assert(Math.abs(seen.east + 0.235) < 0.01 && Math.abs(seen.northward + 0.164) < 0.01);
+  // 0.2 m/s to the south and 3% of an 8 m/s south-east wind.
+  assert(Math.abs(seen.east + 0.17) < 0.01 && Math.abs(seen.northward + 0.03) < 0.01);
   assert(await page.isVisible("#drift"));
   const start = await page.evaluate(() => (play(true), driftS));
   // Real speed by default: the drift clock keeps pace with the wall clock.
@@ -315,7 +315,7 @@ async function roses(page) {
   await page.click('#current-rose [data-nudge="1"]');
   await ready(page);
   const after = await now();
-  assert(Math.abs(after.current_mps - 0.4) < 1e-9 && after.wind_mps === before.wind_mps + 1);
+  assert(Math.abs(after.current_mps - before.current_mps - 0.2) < 1e-9 && after.wind_mps === before.wind_mps + 1);
   assert(after.current_to !== before.current_to && after.current_to % 5 === 0);
   assert.notEqual(after.solvedKey, before.solvedKey);
   const shown = await page.evaluate(() => {
@@ -403,8 +403,8 @@ async function clearPanels(page) {
 
 // The reader sets the current and wind. Mats follow them past either face of the net.
 async function flow(page) {
-  assert.match(await page.innerText("#current-rose"), /0\.20 m\/s\s+to SW/);
-  assert.match(await page.innerText("#wind-rose"), /4 m\/s\s+from E/);
+  assert.match(await page.innerText("#current-rose"), /0\.00 m\/s\s+to S\b/);
+  assert.match(await page.innerText("#wind-rose"), /8 m\/s\s+from SE/);
   assert.doesNotMatch(await page.evaluate(() => viewLink()), /[?&](wind|current)=/);
   await roses(page);
   await page.click("#wind-rose .face");
@@ -422,7 +422,7 @@ async function flow(page) {
   // First with nothing escaping, so no mat may cross the net.
   await page.evaluate(() => (seaState.escape = 0));
   // A current out to sea with no wind to push them in brings no mats.
-  await slide({ "wind-speed": 0, "current-way": 100 });
+  await slide({ "wind-speed": 0, "current-speed": 0.2, "current-way": 100 });
   await ready(page);
   assert.equal(await page.innerText("#bay-share"), "None heads in");
   const seen = [];
@@ -590,6 +590,12 @@ async function influx(page) {
     await ready(page);
     return { volume, ...(await read()) };
   };
+  // With a current along the net some weed slides off, so the band has room to grow.
+  await page.evaluate(() => {
+    Object.assign(driftWeather, { current_mps: 0.2, current_to: 180 });
+    paint();
+  });
+  await ready(page);
   const rows = [];
   for (const volume of [0, 200, 1000, 2000, 10000]) rows.push(await enter(volume));
   console.table(rows);
@@ -903,7 +909,7 @@ async function whole(page) {
 }
 
 async function opening(page) {
-  // It opens as in the photograph of 15 April 2026.
+  // It opens with the wave of the photograph of 15 April 2026 and the usual wind.
   await open(page, url.split("?")[0]);
   const start = await page.evaluate(() => ({
     preset, height: 2 * run.wave.amplitude_m, ...driftWeather, period: seaState.period,
@@ -911,7 +917,7 @@ async function opening(page) {
   }));
   console.log("Opens with", start);
   assert.equal([start.height, start.period, start.wind_mps, start.wind_from,
-    start.current_mps, start.current_to].join(), "1,6.5,4,90,0.2,215");
+    start.current_mps, start.current_to].join(), "1,6.5,8,135,0,180");
   assert(!start.extension);
   const power = () => page.evaluate(() => ({
     shown: el("wave-power").textContent, note: el("power-now").textContent,
@@ -932,7 +938,8 @@ async function opening(page) {
 
 const wholeBay = url.replace("case=case1", "case=route-case1").replace("surface", "bay");
 async function drifting(page) {
-  await open(page, wholeBay);
+  // With a current along the net the mats slide down it.
+  await open(page, wholeBay + "&current=0.2,180");
   await drift(page);
 }
 async function flowing(page) {

@@ -7,13 +7,14 @@
 // Mats that meet the barrier or its extension slide along it, on whichever side they
 // meet it, or go under it where the current is too fast to hold them. Mats that miss both
 // or go under and reach the bay strand on its beach.
-// As in the owner's drone photograph of 15 April 2026. The wind is from a weather archive and
-// the current is fitted to the edge of the stained water.
+// The usual south-east wind and no current outside, so the wind alone carries the mats in
+// along their own streaks, as the owner sees them move. Only the opening wave is that of the
+// photograph of 15 April 2026.
 const usualWeather = {
-  current_mps: 0.2,
-  current_to: 215, // degrees from north that it flows towards
-  wind_mps: 4,
-  wind_from: 90, // degrees from north that it blows from
+  current_mps: 0,
+  current_to: 180, // degrees from north that it flows towards
+  wind_mps: 8,
+  wind_from: 135, // degrees from north that it blows from
   windage: 0.03, // share of the wind speed passed to the mats, waves included
 };
 const driftWeather = { ...usualWeather };
