@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+/* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, createBay, localFlow, stretches, stretchOf, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -11,7 +11,7 @@ const shownAtStart = (query.get("show") || "").split(",");
 // Survey overlays start hidden. A shared link lists the ones to show.
 const optional = ["contours", "soundings", "coverage"];
 // Scenery the Cycles still does not draw.
-const scenic = new Set(["land", "route", "places", "barrier", "extension", ...optional]);
+const scenic = new Set(["land", "route", "places", "barrier", "extension", "currents", ...optional]);
 const layers = {
   hidden: new Set(
     layerInputs
@@ -229,6 +229,7 @@ let index = 0,
   playStart = 0,
   startFrame = 0,
   sargassum = null,
+  bay = null, // its waves and currents
   extension = null,
   driftS = 0;
 const waterNames = ["Cutaway", "Water on", "Water off"];
@@ -836,6 +837,12 @@ function paint() {
     show: !layers.hidden.has("rafts"),
     wet: water !== 2,
     centre: sea.centre(),
+  });
+  bay.update({
+    t: frame.t_s,
+    currents: Boolean(sargassum) && wide() && water !== 2 && !layers.hidden.has("currents"),
+    water: water !== 2,
+    scale: renderer.domElement.height / Math.tan((camera.fov * Math.PI) / 360) / 2,
   });
   driftNote();
   scene.fog.density =
@@ -1727,16 +1734,56 @@ function conditions() {
     sea = Object.values(seaState).join();
   return { barrier, on, angle, flow, key: [barrier && on && angle, flow, sea, barrier].join("|") };
 }
-const loadsReady = () => !extension || (!solving && conditions().key === solvedKey);
+const loadsReady = () =>
+  !extension ||
+  (!solving && !watering && bay.key() === waterKey() && conditions().key === solvedKey);
+// The bay's waves and currents depend only on the current, the wind and the wave.
+let watering = null;
+const waterKey = () =>
+  [...Object.values(driftWeather), run.wave.amplitude_m, run.assumptions.period_s].join();
+function settleWater() {
+  return (watering ??= (async () => {
+    try {
+      while (extension && bay.key() !== waterKey()) {
+        const key = waterKey(),
+          { wave } = run;
+        el("app").classList.add("solving");
+        const { current, wind } = localFlow(scenery.north);
+        const flow = await bay.solve({
+          current,
+          wind,
+          wave: {
+            height: 2 * wave.amplitude_m,
+            period: run.assumptions.period_s,
+            number: wave.k_rad_m,
+            toward: [0, 1],
+          },
+        });
+        if (extension && key === waterKey()) bay.install(flow, key, wave);
+      }
+    } finally {
+      watering = null;
+      if (!solving) el("app").classList.remove("solving");
+    }
+  })());
+}
 // Bring the panels in step with the controls, then ask for new loads.
 function syncExtension() {
   el("extension").hidden = el("arrivals").hidden = !extension;
   if (!extension) return;
+  // The mats need the water's own answer first.
+  if (bay.key() !== waterKey()) {
+    if (!busy && !watering)
+      settleWater().then(() => {
+        if (!busy) paint();
+      });
+    return;
+  }
   const now = conditions();
   if (now.key !== shownKey) {
     const flowChanged = now.flow !== shownKey.split("|")[1];
     shownKey = now.key;
-    if (flowChanged || seaState.grip !== shownGrip) sargassum.weather();
+    if (flowChanged || seaState.grip !== shownGrip) sargassum.weather(bay.flow());
     shownGrip = seaState.grip;
     const mode = now.on ? "both" : now.barrier ? "main" : "none";
     for (const b of el("barrier-mode").children)
@@ -1771,7 +1818,20 @@ function shares(now, obstacle) {
     "Main barrier and extension at " + signed(now.angle);
   el("share-both").textContent = share;
   el("influx-note").textContent = influxNote(met.share, now.barrier);
-  const m3 = landed(met.share);
+  const m3 = landed(met.ashore);
+  bay.point(sargassum.current);
+  const parts = [0, 0, 0];
+  for (const p of met.landed) parts[stretchOf(p)]++;
+  const onRocks = landed(met.rocks);
+  el("landed-rocks").textContent =
+    onRocks >= 0.5
+      ? "About " + volume(onRocks) + " m³ in " + seaState.hours +
+        " h ends on the rocky headlands, where the surf breaks it up."
+      : "";
+  el("landed-where").textContent = met.landed.length
+    ? "On the bay's beach: " +
+      parts.map((n, i) => stretches[i] + " " + percent(n / met.landed.length)).join(", ") + "."
+    : "";
   el("landed").innerHTML =
     (m3 > 0 && m3 < 1 ? "&lt;1" : "≈ " + volume(m3)) +
     " m³ <span>lands </span>in " + seaState.hours + " h";
@@ -1821,7 +1881,7 @@ async function refresh() {
     solvedKey = now.key;
     sargassum.route(null, cover, true);
     sargassum.pack(null);
-    sargassum.strand(approach.landed, landed(approach.share));
+    sargassum.strand(approach.landed, landed(approach.ashore));
     liveNote();
     if (busy) return;
     pose();
@@ -1870,7 +1930,7 @@ async function refresh() {
     sargassum.pack(mine.result(), obstacle);
     // Later changes may already be waiting, and their own shares are on screen.
     if (conditions().key === now.key) approach = shares(now, obstacle);
-    sargassum.strand(approach.landed, landed(approach.share));
+    sargassum.strand(approach.landed, landed(approach.ashore));
     liveNote();
   } finally {
     if (mine === extension) {
@@ -2052,6 +2112,7 @@ async function acceptBarrierCase(id, data) {
       (site ??= loadSite()),
     ]);
     scenery ??= createSite(scene, ground, rippleMap());
+    bay ??= createBay(scene, scenery);
     if (id !== preset) return;
     if (!next.assumptions?.bridle || !next.frames?.[0]?.lines[0]?.bridle_upper)
       throw new Error("This run has no bridle geometry.");
@@ -2082,13 +2143,16 @@ async function acceptBarrierCase(id, data) {
       el("extension-angle").min = extension.least;
       el("extension-angle").max = extension.most;
       // The file holds a saved storm. Replace it before anything is shown.
+      el("loading").querySelector("span").textContent = "Working out the currents…";
+      await settleWater();
+      if (id !== preset) return;
       syncExtension();
       el("loading").querySelector("span").textContent = "Working out the loads…";
       assembly = createAssembly(scene, run, model);
       await refresh();
       if (id !== preset) return;
       frame = run.frames[0];
-    }
+    } else bay.install(null, "", run.wave);
     const ids = frame.lines.map((l) => l.id);
     const suggested =
       (initializing && query.get("leg")) || run.peak_240hz_line || chosen;

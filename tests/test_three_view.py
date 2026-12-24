@@ -23,6 +23,8 @@ def local_files(tmp_path, monkeypatch):
     (tmp_path / "route.js").write_text("function createRoute(){}")
     (tmp_path / "loads.js").write_text("function solveLoads(){}")
     (tmp_path / "buildup.js").write_text("function buildUp(){}")
+    (tmp_path / "currents.js").write_text("function bayCurrents(){}")
+    (tmp_path / "bay.js").write_text("function createBay(){}")
     (tmp_path / "live.js").write_text("function createLive(){}")
     save(tmp_path / "data/derived/live-moorings.json", dict(step_m=2.5))
     (tmp_path / "sargassum.js").write_text("function createSargassum(){}")
@@ -33,7 +35,7 @@ def local_files(tmp_path, monkeypatch):
         dict(references=dict(anchor=dict(level_N=50), axial=dict(level_N=120))),
     )
     (tmp_path / "viewer.html").write_text(
-        "<script>const menu = __THREE_CATALOG__;\nconst limits = __THREE_LIMITS__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_ROUTE__\n__THREE_MOORINGS__\n__THREE_SOLVER__\n__THREE_LIVE__\n__THREE_SARGASSUM__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
+        "<script>const menu = __THREE_CATALOG__;\nconst limits = __THREE_LIMITS__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_ROUTE__\n__THREE_MOORINGS__\n__THREE_SOLVER__\n__THREE_CURRENTS__\n__THREE_LIVE__\n__THREE_BAY__\n__THREE_SARGASSUM__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
     )
 
 

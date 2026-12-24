@@ -220,7 +220,9 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         "__THREE_ROUTE__",
         "__THREE_MOORINGS__",
         "__THREE_SOLVER__",
+        "__THREE_CURRENTS__",
         "__THREE_LIVE__",
+        "__THREE_BAY__",
         "__THREE_SARGASSUM__",
         "__THREE_SEA__",
         "__THREE_VIEWER__",
@@ -233,6 +235,8 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         "__THREE_SITE__": (VIEW / "site.js").read_text(encoding="utf-8"),
         "__THREE_ROUTE__": (VIEW / "route.js").read_text(encoding="utf-8"),
         "__THREE_LIVE__": (VIEW / "live.js").read_text(encoding="utf-8"),
+        "__THREE_BAY__": (VIEW / "bay.js").read_text(encoding="utf-8"),
+        "__THREE_CURRENTS__": (VIEW / "currents.js").read_text(encoding="utf-8"),
         # The page hands this source to a worker, so it is packaged as text.
         "__THREE_SOLVER__": "".join(
             (VIEW / name).read_text(encoding="utf-8") for name in ("loads.js", "buildup.js")

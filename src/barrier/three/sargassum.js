@@ -1,8 +1,9 @@
-/* global THREE, seaState */
+/* global THREE, seaState, surf */
 
 // Illustrative surface drift past the whole barrier. Where it first meets the net feeds the
 // build-up in buildup.js, and that sets the width of the band drawn along the net.
-// The wind pushes the mats everywhere. The current runs only outside the bay's mouth.
+// The wind pushes the mats everywhere. The current set by the reader is the one at the
+// barrier. From there to the beach they follow the flow that currents.js works out.
 // Mats that meet the barrier or its extension slide along it, on whichever side they
 // meet it, or go under it where the current is too fast to hold them. Mats that miss both
 // or go under and reach the bay strand on its beach.
@@ -31,16 +32,57 @@ const bearing = (deg) => [
   Math.cos((deg * Math.PI) / 180),
   Math.sin((deg * Math.PI) / 180),
 ];
-// Outside the bay the mats ride the current as well as the wind.
-function driftVelocity(north, outside = true) {
+// Drift at the barrier and out to sea: the current and the wind's share together.
+function driftVelocity(north) {
   const w = driftWeather;
   const to = bearing(w.current_to),
     from = bearing(w.wind_from);
-  const current = outside ? w.current_mps : 0;
   return reachAxes(
-    [0, 1].map((i) => current * to[i] - w.windage * w.wind_mps * from[i]),
+    [0, 1].map((i) => w.current_mps * to[i] - w.windage * w.wind_mps * from[i]),
     north,
   );
+}
+
+// The solved flow, ready to read at any place. Dry cells take the mean of wet neighbours,
+// so the water beside the beach keeps its own speed.
+const fadeOver = 80; // metres behind the barrier over which the solved flow takes over
+const eddies = 0.1, // m²/s, how fast small eddies spread mats apart in the bay. Assumed.
+  eddyLasts = 120; // s
+function bayWater(flow) {
+  const { nx, ny, step, x0, y0 } = flow,
+    field = [new Float32Array(nx * ny), new Float32Array(nx * ny)];
+  const known = Uint8Array.from(flow.wet);
+  for (let n = 0; n < nx * ny; n++) {
+    field[0][n] = flow.u[n] + flow.pushX[n];
+    field[1][n] = flow.v[n] + flow.pushY[n];
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    const old = known.slice();
+    for (let n = nx; n < nx * (ny - 1); n++) {
+      if (old[n]) continue;
+      const near = [n - 1, n + 1, n - nx, n + nx].filter((m) => old[m]);
+      if (!near.length) continue;
+      for (const f of field) f[n] = near.reduce((sum, m) => sum + f[m], 0) / near.length;
+      known[n] = 1;
+    }
+  }
+  const read = (f, x, y) => {
+    const a = Math.max(0, Math.min(nx - 1.001, (x - x0) / step - 0.5)),
+      b = Math.max(0, Math.min(ny - 1.001, (y - y0) / step - 0.5));
+    const i = Math.floor(a), j = Math.floor(b), n = j * nx + i, p = a - i, q = b - j;
+    return (f[n] * (1 - p) + f[n + 1] * p) * (1 - q) + (f[n + nx] * (1 - p) + f[n + nx + 1] * p) * q;
+  };
+  return { at: (x, y) => [read(field[0], x, y), read(field[1], x, y)], flow };
+}
+// Metres shoreward of the main barrier's line, carried on past both of its ends.
+const behind = (x, y) => y - 5 - Math.max(0, Math.min(33, 0.132 * (x - 133)));
+// The surface current where the reader's own gives way to the solved one.
+function currentAt(water, set, x, y) {
+  const u = Math.min(1, Math.max(0, behind(x, y) / fadeOver));
+  if (!u || !water) return set;
+  const w = u * u * (3 - 2 * u),
+    [a, b] = water.at(x, y);
+  return [set[0] + (a - set[0]) * w, set[1] + (b - set[1]) * w];
 }
 
 // The same current and wind as they push on the net, both in reach axes.
@@ -52,29 +94,32 @@ const localFlow = (north) => {
   };
 };
 
-// The bay starts at this line between its two headlands, as [along, shoreward].
+// The bay starts at this line between the inner corners of its two rocky headlands, as
+// [along, shoreward]. What strands on the headlands themselves is outside it.
 const bayMouth = [
-  [-450, 125],
+  [-320, 165],
   [430, 245],
 ];
 function inBay(x, y) {
   const [[x0, y0], [x1, y1]] = bayMouth;
   return x > x0 && x < x1 && y > y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
 }
-// Whether a drift crosses the mouth into the bay rather than out of it.
-const inward = (v) =>
-  v[1] * (bayMouth[1][0] - bayMouth[0][0]) >
-  v[0] * (bayMouth[1][1] - bayMouth[0][1]);
+// Thirds of the bay's beach, by the way they lie from the middle of the bay.
+const stretches = ["south", "middle", "north"];
+function stretchOf([x, y]) {
+  const turn = (Math.atan2(y - 250, x - 60) * 180) / Math.PI;
+  return turn > 120 || turn < -90 ? 0 : turn > 60 ? 1 : 2;
+}
 // Drift from any direction starts upstream of all of these.
 const outline = [...bayMouth, [-400, 0], [370, 0], [570, -80], [480, 230]];
 
 // Where one mat goes, as stretches of free drift and of sliding along a net.
 // `line` is the main barrier and `ext` its extension. Either may be missing.
-// `v` is the drift outside the bay and `inner` the one inside it.
+// `v` is the drift at the barrier and `drift` gives it at any place and time in seconds.
 // `hold` has the grip of the net on the mats, the breadth in metres of the held band and
 // where mats go under.
 // `side` is -1 on the seaward face of a net and 1 on the bay's.
-function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
+function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
   const speed = Math.hypot(...v);
   const south = line ? line.x(0) : 0,
     north = line ? line.x(line.count - 1) : 0;
@@ -84,7 +129,6 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
   // pushed along.
   const slowed = (along, across) =>
     along && along * Math.max(0, 1 - (hold.grip * Math.abs(across)) / Math.abs(along));
-  const creep = ext ? slowed(slide, into) : 0;
   let crawl = 0; // the same along the main barrier, as metres of `x` per second
   if (line) {
     const chord = [north - south, line.y(north) - line.y(south)];
@@ -130,18 +174,18 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
   let [x, y] = start,
     t = 0,
     steps = 0,
-    now, // the drift where the mat is
-    shed = 0, // the face of the extension that it has already slid off
-    step;
-  function release(place, drift = v) {
-    [x, y] = place;
-    steps = 0;
-    now = drift;
-    step = 4 / Math.hypot(...now);
+    slides = 0,
+    since = Infinity, // when it came into the bay
+    shed = 0; // the face of the extension that it has just slid off
+  const free = (place, now) =>
     path.parts.push({ kind: "free", since: t, from: place, v: now });
+  function release(place) {
+    [x, y] = place;
+    free(place, drift(x, y, t));
   }
   function alongMain(x0, side) {
     if (underMain(x0)) return release(beside(x0, side));
+    slides++;
     const part = { kind: "main", since: t, x0, side, speed: crawl, until: Infinity };
     path.parts.push(part);
     if (path.hit === Infinity) path.hit = t;
@@ -162,28 +206,46 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
     }
     release(beside(x1, side));
   }
+  // The flow changes along the extension, which reaches in towards the shore, so follow it
+  // in short stretches.
   function alongExt(s0, side) {
-    const part = { kind: "ext", since: t, s0, side, speed: creep, until: Infinity };
-    path.parts.push(part);
-    path.slide ??= part;
-    if (Math.abs(creep) < 1e-3 * speed) return void (path.land = t);
-    if (slide > 0 && ext.closed) {
+    slides++;
+    let s = s0, way = 0;
+    while (true) {
+      const d = drift(...besideExt(s, side), t);
+      const push = d[0] * ext.normal[0] + d[1] * ext.normal[1],
+        creep = slowed(d[0] * ext.dir[0] + d[1] * ext.dir[1], push);
+      const part = { kind: "ext", since: t, s0: s, side, speed: creep, until: Infinity };
+      path.parts.push(part);
+      path.slide ??= part;
+      if (way && push * side >= 0) return release(besideExt(s, side));
+      if (Math.abs(creep) < 1e-3 * speed || creep * way < 0) {
+        part.speed = 0;
+        return void (path.land = t);
+      }
+      way = Math.sign(creep);
       // Against the shore they pile up in the corner.
-      part.rest = Math.max(s0, ext.length - 12 - 45 * slack);
-      path.land = t + (part.rest - s0) / creep;
-      return;
+      const last = way < 0 ? 0 : ext.closed ? Math.max(s0, ext.length - 12 - 45 * slack) : ext.length;
+      const next = way < 0 ? Math.max(last, s - 10) : Math.min(last, s + 10);
+      t = part.until = t + (next - s) / creep;
+      s = next;
+      if (s !== last) continue;
+      if (way > 0 && ext.closed) {
+        part.until = Infinity;
+        part.rest = s;
+        path.land = t;
+        return;
+      }
+      if (way < 0 && line && pressed(north, side) && !underMain(north)) {
+        if (v[0] < 0) return alongMain(north, side);
+        part.until = Infinity;
+        part.rest = 0;
+        path.land = t;
+        return;
+      }
+      shed = side;
+      return release(besideExt(s, side));
     }
-    const stop = slide < 0 ? 0 : ext.length;
-    t = part.until = t + (stop - s0) / creep;
-    if (stop === 0 && line && pressed(north, side) && !underMain(north)) {
-      if (v[0] < 0) return alongMain(north, side);
-      part.until = Infinity;
-      part.rest = 0;
-      path.land = t;
-      return;
-    }
-    shed = side;
-    release(besideExt(stop, side));
   }
   // Mats come from open water.
   if (shoal(x, y) || inBay(x, y)) {
@@ -191,13 +253,28 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
     return path;
   }
   release(start);
-  while (steps++ < 550 && path.land === Infinity && path.parts.length < 9) {
+  while (steps++ < 4000 && path.land === Infinity && slides < 9) {
     const old = [x, y];
+    // Four metres at a time, along the flow half way.
+    let now = drift(x, y, t);
+    let step = Math.min(60, 4 / Math.hypot(...now));
+    now = drift(x + (now[0] * step) / 2, y + (now[1] * step) / 2, t);
+    step = Math.min(60, 4 / Math.hypot(...now));
     x += now[0] * step;
     y += now[1] * step;
     t += step;
-    const within = now === inner;
-    if (ext && !within) {
+    // Keep one straight stretch for as long as it stays true to the path.
+    const part = path.parts.at(-1),
+      gone = t - part.since;
+    if (Math.hypot(part.from[0] + part.v[0] * gone - x, part.from[1] + part.v[1] * gone - y) > 0.1) {
+      t -= step;
+      if (t - part.since < 1e-6) part.v = now;
+      else free(old, now);
+      t += step;
+    }
+    if (ext) {
+      const slide = now[0] * ext.dir[0] + now[1] * ext.dir[1],
+        into = now[0] * ext.normal[0] + now[1] * ext.normal[1];
       const local = ([a, b]) => {
         const dx = a - ext.end[0],
           dy = b - ext.end[1];
@@ -210,6 +287,7 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
         is = local([x, y]);
       const side = was.d < 0 ? -1 : 1;
       const over = extGap(is.s) - side * is.d;
+      if (over < -15) shed = 0;
       if (over >= 0 && into * side < 0 && side !== shed) {
         const back =
           step * Math.min(1, Math.max(0, over / Math.abs(is.d - was.d)));
@@ -230,7 +308,7 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
         }
       }
     }
-    if (line && !within && x > south && x < north) {
+    if (line && x > south && x < north) {
       const before = old[1] - line.y(old[0]),
         after = y - line.y(x);
       const side = before < 0 ? -1 : 1;
@@ -240,7 +318,7 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
         const closed = side * (before - after);
         const back =
           closed > 0 ? step * Math.min(1, Math.max(0, over / closed)) : 0;
-        const at = Math.min(north, Math.max(south, x - v[0] * back));
+        const at = Math.min(north, Math.max(south, x - now[0] * back));
         path.met ??= { kind: "main", at };
         if (!underMain(at)) {
           t -= back;
@@ -250,20 +328,27 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
       }
     }
     const bay = inBay(x, y);
-    // With no wind to carry them in, mats stop where the current does.
-    const stuck = bay && !within && !(inward(inner) && Math.hypot(...inner) > 1e-3);
-    if (shoal(x, y) || stuck) {
-      path.entered ||= bay && !stuck;
+    if (bay && !path.entered) {
+      path.entered = true;
+      since = t;
+    }
+    if (shoal(x, y)) {
       path.land = t;
       path.beach = [x, y];
-    } else if (bay !== within) {
-      path.entered ||= bay;
-      release([x, y], bay ? inner : v);
+      path.ashore = bay;
+      path.onRocks = !bay && Math.abs(x) < 700;
+    } else if (t - since > longestStay || Math.hypot(...now) < 1e-3) {
+      // Still afloat, going round in the bay or lying in still water.
+      path.afloat = true;
+      break;
     }
+    // Past the coast or back out to sea.
+    if (steps > 550 && (x < -750 || x > 700 || y < -150)) break;
   }
-  path.end = Math.min(t, path.land) + 440 / speed;
+  path.end = path.afloat ? t : Math.min(t, path.land) + 440 / speed;
   return path;
 }
+const longestStay = 6 * 3600; // seconds that a mat is followed inside the bay
 
 function createSargassum(scene, run, scenery, breadth, under) {
   const T = THREE;
@@ -318,31 +403,65 @@ function createSargassum(scene, run, scenery, breadth, under) {
         off: [length * bell(), 2.6 * bell()],
         base: 0.5 + 2.1 * random() ** 1.8,
         radius: 0,
-        shallow: 0.25 + 0.7 * random(),
+        shallow: 0.2 + 0.3 * random(),
         slack: random() ** 1.4,
       });
   }
 
-  let v, inner, speed, cycle, heading, across, lanes, begin, open;
-  let openLanded = []; // where that many mats would strand with no barrier
+  let v = [0, 0], set = v, speed = 0, cycle = 1, open = 0;
+  let water, heading, across, lanes, begin;
+  let openRocks = 0,
+    openLanded = []; // where that many mats would strand with no barrier
   let front = 0; // metres of approaching front that would reach the bay with no barrier
   let ext = null,
     bare = false, // no barrier in the water
-    stale = false; // new weather, but no new paths yet
-  // Read `driftWeather` again and send every mat in from upstream.
-  function weather() {
+    stale = true; // new weather, but no new paths yet
+  // The drift at a place, with the stirring of small eddies once in the bay's own flow.
+  // Every mat has its own, the same each time it is followed.
+  function drifter(key) {
+    const wind = v.map((c, i) => c - set[i]);
+    const stir = Math.sqrt((2 * eddies) / eddyLasts);
+    const chance = (n) => {
+      const r = Math.sin(n * 12.9898 + key * 78.233) * 43758.5453;
+      return 3.46 * (r - Math.floor(r) - 0.5);
+    };
+    let when = -1, extra = [0, 0];
+    return (x, y, t) => {
+      const c = currentAt(water, set, x, y);
+      if (behind(x, y) < fadeOver) return [c[0] + wind[0], c[1] + wind[1]];
+      const n = Math.floor(t / eddyLasts);
+      if (n !== when) {
+        when = n;
+        extra = [stir * chance(2 * n), stir * chance(2 * n + 1)];
+      }
+      return [c[0] + wind[0] + extra[0], c[1] + wind[1] + extra[1]];
+    };
+  }
+  // Read `driftWeather` again and send every mat in from upstream, through this flow.
+  function weather(flow) {
+    if (flow !== undefined) water = flow && bayWater(flow);
     stale = true;
     v = driftVelocity(scenery.north);
-    inner = driftVelocity(scenery.north, false);
+    set = localFlow(scenery.north).current;
     speed = Math.hypot(...v);
     if (speed < slowestDrift) {
       open = front = 0;
       openLanded = [];
       return;
     }
-    // Leave time for a slower trip inside the bay.
-    cycle = 1950 / Math.min(speed, Math.max(0.3 * speed, Math.hypot(...inner)));
     heading = v.map((c) => c / speed);
+    across = [heading[1], -heading[0]];
+    const reach = (axis) =>
+      outline.map((p) => p[0] * axis[0] + p[1] * axis[1]);
+    lanes = [Math.min(...reach(across)) - 60, Math.max(...reach(across)) + 60];
+    begin = Math.min(-650, Math.min(...reach(heading)) - 150);
+    let trips;
+    ({ count: open, landed: openLanded, trips, rocks: openRocks } = arrivals(null, null));
+    front = (open * (lanes[1] - lanes[0])) / 1500;
+    // Leave time for all but the slowest trips inside the bay.
+    trips.sort((a, b) => a - b);
+    const usual = 1950 / speed;
+    cycle = Math.min(4 * usual, Math.max(usual, trips[Math.floor(0.95 * trips.length)] ?? 0));
     // And for friction with the net, unless the mats hardly move along it.
     const chord = [line.x1 - line.x0, line.y(line.x1) - line.y(line.x0)];
     const size = Math.hypot(...chord);
@@ -350,11 +469,6 @@ function createSargassum(scene, run, scenery, breadth, under) {
       onto = Math.abs(v[1] * chord[0] - v[0] * chord[1]) / size;
     const creep = Math.max(1e-6, ahead - seaState.grip * onto);
     cycle += Math.min(1.5 * cycle, 950 / creep - 950 / Math.max(creep, speed));
-    across = [heading[1], -heading[0]];
-    const reach = (axis) =>
-      outline.map((p) => p[0] * axis[0] + p[1] * axis[1]);
-    lanes = [Math.min(...reach(across)) - 60, Math.max(...reach(across)) + 60];
-    begin = Math.min(-650, Math.min(...reach(heading)) - 150);
     // Windrows run along the wind.
     const from = reachAxes(bearing(driftWeather.wind_from), scenery.north);
     const wind = driftWeather.wind_mps > 0 ? from : heading;
@@ -370,8 +484,6 @@ function createSargassum(scene, run, scenery, breadth, under) {
       mat.start = upstream(side);
       mat.phase = mat.turn * cycle + ahead / speed;
     }
-    ({ count: open, landed: openLanded } = arrivals(null, null));
-    front = (open * (lanes[1] - lanes[0])) / 1500;
   }
   // Draw as much weed as covers this share of the sea: fewer mats, or larger ones once
   // all are in use.
@@ -387,13 +499,13 @@ function createSargassum(scene, run, scenery, breadth, under) {
   }
   const upstream = (side) =>
     [0, 1].map((k) => side * across[k] + begin * heading[k]);
-  const follow = (mat, line, ext, broad = breadth) =>
+  const follow = (mat, key, line, ext, broad = breadth) =>
     driftPath(
       mat.start,
       mat.radius,
       mat.slack,
       v,
-      inner,
+      drifter(key),
       line,
       ext,
       (x, y) => scenery.surveyed(x, y) > -mat.shallow,
@@ -405,20 +517,24 @@ function createSargassum(scene, run, scenery, breadth, under) {
     stock(cover);
     line = survey();
     ext = next;
-    for (const mat of mats) {
+    mats.forEach((mat, i) => {
       mat.path =
-        mat.radius ? follow(mat, bare ? null : line, ext) : { end: 0, parts: [] };
+        mat.radius ? follow(mat, i, bare ? null : line, ext) : { end: 0, parts: [] };
       mat.path.end = Math.min(mat.path.end, cycle);
-    }
+    });
   }
   // Evenly spaced mats across the whole approach. Every one that crosses the bay
   // mouth counts, however long its trip. `caught` adds up the metres of approaching front
-  // that first meet each 10 m of the net, and `landed` lists where they strand in the bay.
+  // that first meet each 10 m of the net, `landed` lists where they strand in the bay and
+  // `trips` how long the ones that entered it took. `rocks` counts those that end on the
+  // headlands on either side, where the surf breaks them up.
   function arrivals(line, ext) {
     const caught = new Array(line ? (ext ? 95 : 75) : 0).fill(0);
-    if (speed < slowestDrift) return { count: 0, caught, landed: [] };
-    let count = 0;
-    const landed = [];
+    if (speed < slowestDrift) return { count: 0, caught, landed: [], trips: [], rocks: 0 };
+    let count = 0,
+      rocks = 0;
+    const landed = [],
+      trips = [];
     const lane = (lanes[1] - lanes[0]) / 1500;
     for (let i = 0; i < 1500; i++) {
       const mat = {
@@ -426,11 +542,12 @@ function createSargassum(scene, run, scenery, breadth, under) {
         // The same spread of sizes as the drawn mats, in a fixed order.
         radius: 0.5 + 2.1 * ((i * 0.618) % 1) ** 1.8,
         slack: ((i * 0.4142) % 1) ** 1.4,
-        shallow: 0.25 + 0.7 * ((i * 0.7321) % 1),
+        shallow: 0.2 + 0.3 * ((i * 0.7321) % 1),
       };
-      const path = follow(mat, line, ext, () => 1);
-      if (path.entered) count++;
-      if (path.entered && path.beach) landed.push(path.beach);
+      const path = follow(mat, i, line, ext, () => 1);
+      if (path.entered) count++, trips.push(path.end);
+      if (path.ashore) landed.push(path.beach);
+      if (path.onRocks) rocks++;
       const { met } = path;
       if (!met) continue;
       const cell =
@@ -439,14 +556,19 @@ function createSargassum(scene, run, scenery, breadth, under) {
           : Math.min(74, Math.floor((75 * (met.at - line.x0)) / (line.x1 - line.x0)));
       caught[cell] += lane;
     }
-    return { count, caught, landed };
+    return { count, caught, landed, trips, rocks };
   }
   // Share of the sargassum that would enter with no barrier at all, or null if
   // this drift would bring none, and where the rest meets the net.
+  // `ashore` is the share that lands on the bay's beach. The rest drifts out again or is
+  // still afloat after some hours.
   function share(ext, none = false) {
-    if (none) return { share: open ? 1 : null, caught: [], landed: openLanded };
-    const { count, caught, landed } = arrivals(survey(), ext);
-    return { share: open ? Math.min(1, count / open) : null, caught, landed };
+    const { count, caught, landed, rocks } = none
+      ? { count: open, caught: [], landed: openLanded, rocks: openRocks }
+      : arrivals(survey(), ext);
+    const part = (n) => (open ? Math.min(1, n / open) : null);
+    return { share: part(count), ashore: part(landed.length), caught, landed,
+      rocks: open ? rocks / open : 0 };
   }
   // Mats packed against the net, spread over the area the build-up gives.
   const mostPacked = 2600;
@@ -482,15 +604,17 @@ function createSargassum(scene, run, scenery, breadth, under) {
   function strand(landed, m3) {
     stranded = [];
     if (!landed.length || !(m3 > 0)) return;
-    const pace = Math.hypot(...inner),
-      ahead = inner.map((c) => c / pace);
-    // Mats ground a little way out. The waves carry the weed on to the waterline.
+    // Mats ground a little way out. The waves carry the weed on to the nearest waterline.
+    const ways = Array.from({ length: 16 }, (_, k) => [
+      Math.cos((k * Math.PI) / 8),
+      Math.sin((k * Math.PI) / 8),
+    ]);
     const shore = landed.map(([x, y]) => {
-      for (let i = 0; i < 80 && scenery.surveyed(x, y) < -0.05; i++) {
-        x += ahead[0];
-        y += ahead[1];
-      }
-      return [x, y];
+      for (let far = 0; far < 80; far += 2)
+        for (const [a, b] of ways)
+          if (scenery.surveyed(x + a * far, y + b * far) >= -0.05)
+            return [x + a * far, y + b * far, a, b];
+      return [x, y, 0, 1];
     });
     const spot = ([x, y]) => Math.round(x / 10) + "," + Math.round(y / 10);
     const crowd = new Map();
@@ -506,14 +630,14 @@ function createSargassum(scene, run, scenery, breadth, under) {
       const back = width(p) * random(),
         aside = 6 * (random() - 0.5);
       stranded.push({
-        x: p[0] - back * ahead[0] - aside * ahead[1],
-        y: p[1] - back * ahead[1] + aside * ahead[0],
+        x: p[0] - back * p[2] - aside * p[3],
+        y: p[1] - back * p[3] + aside * p[2],
         radius,
       });
     }
   }
-  weather();
-  route(null);
+  // Nothing drifts until the first flow is in.
+  for (const mat of mats) mat.path = { end: 0, parts: [] };
 
   const geometry = new T.InstancedBufferGeometry();
   const quad = new T.PlaneGeometry(2, 2, 4, 4);
@@ -526,9 +650,11 @@ function createSargassum(scene, run, scenery, breadth, under) {
   geometry.setAttribute("placed", placed);
   for (let i = 0; i < mats.length + mostPacked + mostStranded; i++) placed.setW(i, random());
   const wave = run.wave;
+  const surfed = new T.InstancedBufferAttribute(new Float32Array(placed.count * 2), 2)
+    .setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("surfed", surfed);
+  const here = [0, 0, 0, 0];
   const uniforms = {
-    bedMap: { value: scenery.depthMap },
-    bedBox: { value: scenery.depthBox },
     swell: {
       value: new T.Vector3(wave.amplitude_m, wave.k_rad_m, wave.omega_rad_s),
     },
@@ -544,8 +670,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
     // Same surface as sea.js: the saved wave near the rig, then depth-limited swell.
     vertexShader: `
       attribute vec4 placed;
-      uniform sampler2D bedMap;
-      uniform vec4 bedBox;
+      attribute vec2 surfed;
       uniform vec3 swell;
       uniform vec2 centre;
       uniform float clockS;
@@ -560,11 +685,10 @@ function createSargassum(scene, run, scenery, breadth, under) {
         weave = local*size + 97.*vec2(key, fract(key*57.31));
         float a = 6.2832*fract(key*13.7);
         vec2 p = placed.xy + size*mat2(cos(a),sin(a),-sin(a),cos(a))*(local*vec2(1.25,.8));
-        float least = texture2D(bedMap,(p-bedBox.xy)*bedBox.zw).g*25.5;
-        float limit = min(1.,.39*least/max(swell.x,.001));
+        float limit = surfed.x;
         limit *= 1.-smoothstep(700.,950.,max(abs(p.x-50.),abs(p.y)));
         vec2 rim = 1.-smoothstep(vec2(150.),vec2(205.),abs(p-centre));
-        float h = swell.x*mix(limit,1.,rim.x*rim.y)*cos(swell.y*p.y-swell.z*clockS);
+        float h = swell.x*mix(limit,1.,rim.x*rim.y)*cos(swell.y*p.y+surfed.y-swell.z*clockS);
         above = step(h,cameraPosition.y);
         vec3 world = vec3(p.x,h+.06*above-.03,-p.y);
         vec3 eye = cameraPosition-world;
@@ -611,7 +735,13 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const t = (((time + mat.phase) % cycle) + cycle) % cycle;
     if (t > path.end) return null;
     const { x0, x1 } = line;
-    const part = path.parts.findLast((p) => t >= p.since);
+    let low = 0;
+    for (let high = path.parts.length; high - low > 1; ) {
+      const middle = (low + high) >> 1;
+      if (path.parts[middle].since <= t) low = middle;
+      else high = middle;
+    }
+    const part = path.parts[low];
     const beached = t >= path.land;
     let x, y;
     if (part.kind === "ext") {
@@ -649,6 +779,8 @@ function createSargassum(scene, run, scenery, breadth, under) {
     speed: () => speed,
     cycle: () => cycle,
     velocity: () => v,
+    current: (x, y) => currentAt(water, set, x, y),
+    follow,
     weather,
     locate,
     route,
@@ -681,6 +813,11 @@ function createSargassum(scene, run, scenery, breadth, under) {
         placed.setXYZ(mats.length + packed.length + k, mat.x, mat.y, mat.radius),
       );
       geometry.instanceCount = mats.length + packed.length + stranded.length;
+      for (let i = 0; i < geometry.instanceCount; i++) {
+        surf.read(here, placed.getX(i), placed.getY(i));
+        surfed.setXY(i, here[0], here[1]);
+      }
+      surfed.needsUpdate = true;
       placed.needsUpdate = true;
     },
     dispose() {

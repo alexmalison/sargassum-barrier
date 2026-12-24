@@ -1,4 +1,4 @@
-/* global THREE, scene, camera, run, anchor, view, field, scenery */
+/* global THREE, scene, camera, run, anchor, view, field, scenery, surf */
 
 // A seamless spectrum of capillary slopes (RG) and two wider patterns (BA).
 // Sampling this texture only changes the lighting, never the wave elevations.
@@ -193,20 +193,21 @@ function ocean() {
     vertexShader: `
       varying vec3 world;
       varying vec3 waveNormal;
+      // The waves here: height over the open sea's, lag of the crests in radians, share
+      // that is breaking, and whitewater at the shore.
+      attribute vec4 surf;
+      varying vec4 surfHere;
       #ifdef FAR
-      uniform sampler2D bedMap;
-      uniform vec4 bedBox;
       uniform vec3 swell;
       uniform float clockS;
       #endif
       void main() {
         world = position;
+        surfHere = surf;
         #ifdef FAR
-        // Height stays below the breaking limit of the shallowest water crossed.
-        float least = texture2D(bedMap, (vec2(world.x,-world.z)-bedBox.xy)*bedBox.zw).g*25.5;
-        float limit = min(1., .39*least/max(swell.x,.001));
+        float limit = surf.x;
         limit *= 1.-smoothstep(700.,950.,max(abs(world.x-50.),abs(world.z)));
-        float phase = -swell.y*world.z - swell.z*clockS;
+        float phase = -swell.y*world.z + surf.y - swell.z*clockS;
         world.y = swell.x*limit*cos(phase);
         waveNormal = normalize(vec3(0.,1.,-swell.x*limit*swell.y*sin(phase)));
         #else
@@ -224,9 +225,16 @@ function ocean() {
       uniform bool cutaway;
       varying vec3 world;
       varying vec3 waveNormal;
+      varying vec4 surfHere;
       const mat2 turn = mat2(.8, .6, -.6, .8);
       float square(float v) {return v*v;}
       float sat(float v) {return clamp(v, 0., 1.);}
+      float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+      }
 
       void main() {
         #ifdef FAR
@@ -286,15 +294,28 @@ function ocean() {
           float reflection = min(.9,fresnel + cloud*.09);
           color = sqrt(mix(color*color,reflected*reflected,reflection));
           color += vec3(1.,.98,.89)*glint;
-          // Illustrative whitewater at the shoreline and where the swell first meets shoal water.
-          float lace = smoothstep(.38,.62, b.z+.5+.5*c.w);
-          float wash = 1.-smoothstep(0.,.5,column+.1*sin(.9*t+6.*a.z));
-          // Whitewater where the limit is falling fastest, strongest on the crests.
-          vec2 seaward = (vec2(world.x,-world.z-10.)-bedBox.xy)*bedBox.zw;
-          float shoaling = (texture2D(bedMap,seaward).g*25.5-bedDepth.y)/10.;
-          float breaking = (1.-smoothstep(.7,1.1,.39*bedDepth.y/max(swell.x,.001)))*smoothstep(.012,.07,shoaling);
-          float crest = breaking*smoothstep(.2,.95,cos(-swell.y*world.z-swell.z*t+.5+2.*a.z))*step(.05,swell.x);
-          color = mix(color,vec3(.93,.97,.96),max(wash*(.3+.7*lace),.85*crest*(.15+.85*lace)));
+          // Whitewater where the solved waves break. A share of each crest, in stretches of
+          // some 30 m, carries a white front and leaves streaks of foam behind it.
+          float lace = mix(smoothstep(.38,.62, b.z+.5+.5*c.w),.62,smoothstep(150.,600.,dist));
+          float th = -swell.y*world.z + surfHere.y - swell.z*t;
+          float crest = floor(th/6.2832+.5);
+          // Crests are never quite straight. The shift fades out between two of them.
+          float bow = noise(vec2(world.x/38.,crest*3.7))+.5*noise(vec2(world.x/13.,crest*5.1))-.75;
+          th += (1.5*bow+.9*a.z)*cos(.5*(th-6.2832*crest));
+          float ahead = th-6.2832*crest;
+          float at = world.x/30.+17.3*crest;
+          float luck = .72*noise(vec2(at,crest*1.37+.5))+.28*noise(vec2(at*4.3,crest*2.9));
+          luck = smoothstep(.12,.88,luck);
+          // Foam outlives the crest that made it, so more of the sea is white than breaks.
+          float foamy = 1.-pow(1.-sat(surfHere.z-.02),6.);
+          float breaks = smoothstep(-.1,.3,foamy-luck)*step(.01,foamy);
+          float front = smoothstep(.4+1.2*breaks,.8*breaks,ahead)*smoothstep(-1.4,-.3,ahead);
+          float trail = .75*smoothstep(-3.1,-.6,ahead)*step(ahead,0.);
+          float white = max(breaks*max(front*(.6+.4*lace),trail*lace),.55*foamy*foamy*lace);
+          // The wash on the beach, and surges against the rocks.
+          float edgeWash = (1.-smoothstep(0.,.35,column+.1*sin(.9*t+6.*a.z)))*(.3+.7*lace);
+          float surge = smoothstep(0.,.55,surfHere.w+.5*a.w)*(.7+.3*cos(th-.6))*(.55+.45*lace)*step(.01,surfHere.w);
+          color = mix(color,vec3(.93,.97,.96),sat(max(max(.95*white,edgeWash),surge)));
           float mist = smoothstep(300.,4500.,dist)*(1.-smoothstep(.22,.85,v.y));
           color = mix(color,vec3(.66,.83,.88),.9*mist);
         } else {
@@ -352,9 +373,12 @@ function ocean() {
     return values;
   }
   const middle = wide ? 50 : anchor.x;
-  // Crests of a regular wave run along the reach, so four columns carry it.
+  // Crests of a regular wave run along the reach, so few columns carry it.
   const xs = regular
-    ? [-reach, -rim, rim, reach].map((x) => middle + x)
+    ? (run.route
+        ? Array.from({ length: 29 }, (_, i) => ((i - 14) * reach) / 14)
+        : [-reach, -rim, rim, reach]
+      ).map((x) => middle + x)
     : axis(middle, wide ? 58 : 7, wide ? 52 : 27);
   const ys = axis(
     wide ? 0 : -anchor.z,
@@ -390,16 +414,39 @@ function ocean() {
   };
   const calmX = settle(xs),
     calmY = settle(ys);
-  const limit = (x, y) =>
-    swell[0] ? Math.min(1, (0.39 * scenery.least(x, y)) / swell[0]) : 0;
+  // The waves at every point of both meshes, read again whenever they change.
+  const nearSurf = new T.BufferAttribute(new Float32Array(width * height * 4), 4);
+  geom.setAttribute("surf", nearSurf);
+  const farGeometry = farSea(),
+    farPlace = farGeometry.getAttribute("position");
+  if (!farGeometry.getAttribute("surf"))
+    farGeometry.setAttribute("surf", new T.BufferAttribute(new Float32Array(farPlace.count * 4), 4));
+  let surfSeen = -1;
+  function readSurf() {
+    if (surfSeen === surf.version) return;
+    surfSeen = surf.version;
+    const out = [0, 0, 0, 0],
+      farSurf = farGeometry.getAttribute("surf");
+    for (let i = 0; i < farPlace.count; i++) {
+      surf.read(out, farPlace.getX(i), -farPlace.getZ(i));
+      farSurf.array.set(out, 4 * i);
+    }
+    for (let i = 0; i < heights.length; i++) {
+      surf.read(out, xs[i % width], ys[Math.floor(i / width)]);
+      nearSurf.array.set(out, 4 * i);
+    }
+    farSurf.needsUpdate = nearSurf.needsUpdate = true;
+    last = null;
+  }
   const outside = new T.ShaderMaterial({ ...shader, defines: { FAR: 1 } });
-  const beyond = new T.Mesh(farSea(), outside);
+  const beyond = new T.Mesh(farGeometry, outside);
   beyond.name = "Swell";
   beyond.frustumCulled = false;
   beyond.renderOrder = 2;
   scene.add(beyond);
   let last = null;
   function sample() {
+    readSurf();
     const t = uniforms.clockS.value;
     if (last === t) return;
     // Centre a regular-wave row on the tracked post to avoid interpolation at the measurement point.
@@ -418,8 +465,8 @@ function ocean() {
           saved * heights[i] +
           (1 - saved) *
             swell[0] *
-            limit(xs[i % width], y) *
-            Math.cos(swell[1] * y - swell[2] * t);
+            nearSurf.array[4 * i] *
+            Math.cos(swell[1] * y + nearSurf.array[4 * i + 1] - swell[2] * t);
       position.setY(i, heights[i]);
       if (regular && !wide) position.setZ(i, -ys[Math.floor(i / width)]);
     }

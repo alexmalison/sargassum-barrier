@@ -212,15 +212,15 @@ async function drift(page) {
         const at = locate({ ...mat, phase: 0 }, t, live);
         if (!at) break;
         // Down the barrier is towards smaller stations.
-        // Inside the bay only the wind moves the mats.
-        const outside = last && !inBay(last.x, last.y) && !inBay(at.x, at.y);
+        // Behind the barrier the bay's own currents take over.
+        const outside = last && at.y < 0 && last.y < 0;
         if (outside && at.x > last.x + 1e-6) out.wrong++;
         if (at.held) by = "held";
         if (at.x > south[0] && at.x < north[0]) {
           const now = at.y < live(at.x) ? "sea" : "bay";
           if (side === "sea" && now === "bay") out.crossed++;
           side = now;
-        }
+        } else side = null; // round an end, from where the current may carry it in
         last = at;
       }
       if (by) out.held++;
@@ -243,8 +243,7 @@ async function drift(page) {
   });
   assert.equal(seen.crossed, 0, "Sargassum passed through the net");
   assert.equal(seen.wrong, 0, "Sargassum moved north");
-  assert(seen.held > 500 && seen.entered > 300, JSON.stringify(seen));
-  assert.equal(seen.spilled, seen.held);
+  assert(seen.held > 500 && seen.entered > 100, JSON.stringify(seen));
   assert(seen.east < -0.1 && Math.abs(seen.northward) < 0.1);
   assert(await page.isVisible("#drift"));
   const start = await page.evaluate(() => (play(true), driftS));
@@ -421,8 +420,9 @@ async function flow(page) {
     }, values);
   // First with nothing escaping, so no mat may cross the net.
   await page.evaluate(() => (seaState.escape = 0));
-  // Without wind nothing carries the mats past the bay's mouth.
-  await slide({ "wind-speed": 0 });
+  // A current out to sea with no wind to push them in brings no mats.
+  await slide({ "wind-speed": 0, "current-way": 100 });
+  await ready(page);
   assert.equal(await page.innerText("#bay-share"), "None heads in");
   const seen = [];
   for (const [current, to, wind, from] of [
@@ -450,8 +450,11 @@ async function flow(page) {
         };
         const out = { crossed: 0, jumped: 0, held: 0, seen: 0 };
         const step = 6 / sargassum.speed();
-        const inner = Math.hypot(...driftVelocity(scenery.north, false));
-        const far = 6 * Math.max(1, inner / sargassum.speed()) + 6;
+        // Nothing in the bay moves faster than its quickest water and the wind together.
+        const { u, v, pushX, pushY } = bay.flow();
+        const quick = u.reduce((m, _, n) =>
+          Math.max(m, Math.hypot(u[n] + pushX[n], v[n] + pushY[n])), 0);
+        const far = 6 + step * (quick + 0.1 + 0.03 * driftWeather.wind_mps);
         for (const mat of sargassum.mats.filter((_, i) => i % 4 === 0)) {
           let last = null;
           for (let t = 0; t < sargassum.cycle(); t += step) {
@@ -481,12 +484,7 @@ async function flow(page) {
     assert(s.crossed === 0 && s.jumped === 0 && some, JSON.stringify(s));
   }
   assert(seen.some((s) => s.held > 0));
-  // The current stops at the mouth and the wind does not.
-  const [outer, inner] = await page.evaluate(() =>
-    [true, false].map((o) => driftVelocity(scenery.north, o)),
-  );
-  assert(Math.hypot(outer[0] - inner[0], outer[1] - inner[1]) > 0.29);
-  assert(Math.abs(Math.hypot(...inner) - 0.18) < 1e-6);
+  await currents(page);
   const link = await page.evaluate(() => viewLink());
   assert.match(link, /current=0\.3%2C200/);
   assert.match(link, /wind=6%2C60/);
@@ -502,6 +500,46 @@ async function flow(page) {
   await influx(page);
   await page.click("#close-flow");
   assert(await page.isHidden("#flow-panel"));
+}
+
+// The current set is the one at the barrier. Behind it water comes in over the shallow ends
+// and leaves through the deeper middle, and more waves break on the reefs than there.
+async function currents(page) {
+  await page.evaluate(() => {
+    Object.assign(driftWeather, { current_mps: 0.2, current_to: 217, wind_mps: 4, wind_from: 85 });
+    paint();
+  });
+  await ready(page);
+  const seen = await page.evaluate(() => {
+    const at = (x0, x1, y, pick) => {
+      let sum = 0, n = 0;
+      for (let x = x0; x <= x1; x += 10) (sum += pick(x, y)), n++;
+      return sum / n;
+    };
+    const out = [0, 0, 0, 0];
+    const white = (x, y) => (surf.read(out, x, y), out[2]);
+    return {
+      barrier: sargassum.current(50, 0),
+      set: localFlow(scenery.north).current,
+      south: at(-280, -200, 200, (x, y) => sargassum.current(x, y)[1]),
+      middle: at(0, 80, 260, (x, y) => sargassum.current(x, y)[1]),
+      north: at(380, 420, 250, (x, y) => sargassum.current(x, y)[1]),
+      reefs: [at(-300, -160, 210, white), at(260, 420, 225, white)],
+      deep: at(-40, 100, 260, white),
+      arrows: scene.getObjectByName("Bay currents").visible,
+      leak: bay.flow().leak,
+    };
+  });
+  console.log("Bay currents:", seen);
+  assert.deepEqual(seen.barrier, seen.set);
+  assert(seen.south > 0.03 && seen.north > 0.03 && seen.middle < -0.03);
+  assert(Math.min(...seen.reefs) > 2 * seen.deep);
+  assert(seen.leak < 0.01);
+  await page.evaluate(() => {
+    Object.assign(driftWeather, { current_mps: 0.3, current_to: 200, wind_mps: 6, wind_from: 60 });
+    paint();
+  });
+  await ready(page);
 }
 
 // Case 1's own conditions must bring back the loads that MoorDyn saved for it.
@@ -533,11 +571,7 @@ async function influx(page) {
       const kg = sargassum.mats
         .filter((mat) => mat.radius)
         .filter(
-          (mat) =>
-            driftPath(mat.start, mat.radius, mat.slack, sargassum.velocity(),
-              driftVelocity(scenery.north, false), null, null,
-              (x, y) => scenery.surveyed(x, y) > -mat.shallow,
-              { grip: 0, breadth: () => 1 }).entered,
+          (mat) => sargassum.follow(mat, sargassum.mats.indexOf(mat), null, null).entered,
         )
         .reduce((sum, mat) => sum + (Math.PI * mat.radius ** 2 * supply().weight) / 1.7, 0);
       return {
@@ -596,14 +630,14 @@ async function escapes(page) {
     rows.push({ current, escape, pull, ...(await page.evaluate(() => {
       const { arrived_t, held_t, off_t, under_t, past_t } = extension.result();
       return { met: arrived_t, rest: held_t + off_t + under_t + past_t, under: under_t,
-        held: held_t, share: approach.share, landed: landed(approach.share) };
+        held: held_t, share: approach.share, ashore: approach.ashore, landed: landed(approach.ashore) };
     })) });
   }
   console.table(rows);
   const [slow, never, fast] = rows;
   for (const row of rows) {
     assert(Math.abs(row.met - row.rest) < 1e-6 * (1 + row.met));
-    assert(Math.abs(row.landed - 1000 * row.share) < 1);
+    assert(Math.abs(row.landed - 1000 * row.ashore) < 1);
   }
   assert(slow.under === 0 && never.under === 0 && slow.share < 0.2 && never.share < 0.2);
   assert(fast.under > 0.99 * fast.met && fast.share > 0.95 && fast.held === 0);
@@ -728,7 +762,23 @@ async function extends200(page) {
     // Near the beach a buried anchor is taken to lie at least 1 m down.
     assert(s.bed < 1, "Extension anchors left the bed by " + s.bed);
   }
-  assert(seen[0].share < 0.01 && seen.at(-1).share > seen[4].share);
+  assert(seen.every((s) => s.share < 0.05));
+  // An east wind finds the gap that opens as the extension swings out to sea.
+  const gap = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const usual = { ...driftWeather }, shares = [];
+    Object.assign(driftWeather, { current_to: 217, wind_mps: 4, wind_from: 85 });
+    paint();
+    while (!loadsReady()) await wait(20);
+    for (const deg of [-25, 0, extension.most])
+      shares.push(sargassum.share(extension.obstacle(deg, scenery.surveyed)).share);
+    Object.assign(driftWeather, usual);
+    paint();
+    while (!loadsReady()) await wait(20);
+    return shares;
+  });
+  console.log("Shares in an east wind at −25°, 0° and +20°:", gap);
+  assert(gap[0] < 0.05 && gap[1] > gap[0] + 0.05 && gap[2] > gap[1] + 0.05);
   assert(new Set(seen.map((s) => Math.round(s.end))).size > 4);
   assert.match(await page.evaluate(() => viewLink()), /ext=20/);
   // At the mapped angle the outer end stays in view at any window size.
@@ -748,7 +798,7 @@ async function extends200(page) {
     listed: el("station").options.length,
   }));
   assert(off.legs === 45 && off.listed === 45 && off.chosen === "32");
-  assert.match(off.share, /^(2|3)\d% enters bay$/);
+  assert.match(off.share, /^1\d% enters bay$/);
   assert(await page.isHidden("#extension-turn"));
   await page.click("[data-barrier=both]");
   await ready(page);
@@ -776,7 +826,7 @@ async function gone(page) {
   assert.deepEqual(none.drawn, [false, false, false]);
   assert(none.met === 0 && none.packed === 0 && none.stranded > 10 * before.stranded);
   assert.equal(none.share, "100% enters bay");
-  assert.match(none.landed, /^≈ 100 m³ .*in 24 h$/);
+  assert.match(none.landed, /^≈ (9\d|100) m³ .*in 24 h$/);
   for (const id of ["#end-tensions", "#leg-tension", "#station"])
     assert(await page.isHidden(id), id + " still shows with no barrier");
   assert(await page.isVisible("#bare-note"));

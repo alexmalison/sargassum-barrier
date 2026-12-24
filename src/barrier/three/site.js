@@ -1,7 +1,8 @@
 /* global THREE, barrierSite */
 
 // Surveyed relief and mapped surroundings in reach metres [along, shoreward, up].
-// Scenery only. The loads come from a uniform depth and never read this terrain.
+// The loads come from a uniform depth and never read this terrain. The bay's waves and
+// currents do, through `chart`.
 async function loadSite() {
   const site = barrierSite;
   async function unpack(text, Type) {
@@ -701,6 +702,7 @@ function createSite(scene, site, ripples) {
     depthMap,
     depthBox,
     surveyed,
+    chart: { x0, y0, step, nx, ny, height, kind, classes },
     shown,
     describe,
     probe,

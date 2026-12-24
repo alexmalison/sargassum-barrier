@@ -144,6 +144,8 @@ verify-three:
     node --check src/barrier/three/loads.js
     node --check src/barrier/three/buildup.js
     node --check src/barrier/three/live.js
+    node --check src/barrier/three/currents.js
+    node --check src/barrier/three/bay.js
     node --check src/barrier/three/sargassum.js
     node scripts/check_three.cjs
 

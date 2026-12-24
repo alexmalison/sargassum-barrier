@@ -2685,10 +2685,12 @@
             <p>
               Loose volume that would enter the bay if there were no barrier.
               <span id="influx-note" aria-live="polite"></span>
+              <span id="landed-where"></span>
+              <span id="landed-rocks"></span>
             </p>
           </fieldset>
           <fieldset>
-            <legend>Current, outside the bay only</legend>
+            <legend>Current at the barrier</legend>
             <label
               ><span>Speed</span
               ><input
@@ -2799,7 +2801,9 @@
           </fieldset>
           <p>
             Every mooring load follows these settings. Waves stay straight
-            towards the shore.
+            towards the shore. The arrows show the currents worked out for the
+            bay, up to 0.4 m/s in full orange. They have been checked against one
+            drone photograph and not yet against measurements.
             <button id="storm-flow">Use the Case 1 storm</button>
           </p>
         </section>
@@ -3066,6 +3070,7 @@
             <div class="kicker">Environment</div>
             <label><input type="checkbox" id="surface-water" />Water</label>
             <label><input type="checkbox" data-part="rafts" />Sargassum</label>
+            <label><input type="checkbox" data-part="currents" />Current arrows</label>
             <label><input type="checkbox" data-part="bed" />Seabed</label>
             <label
               ><input type="checkbox" data-part="land" />Land &amp;
@@ -3392,11 +3397,13 @@
         </table>
         <p>
           This follows evenly spaced sargassum on the current and wind you set and
-          counts what crosses the bay mouth. It assumes straight drift and that
-          sargassum passes the net only where the current beats the <b>Escapes</b>
-          limit, so real shares will be higher at times. Currents inside the bay are not included yet.
+          counts what crosses the bay mouth, the line between the inner corners of
+          the two rocky headlands. It assumes that sargassum passes the net only
+          where the current beats the <b>Escapes</b> limit, so real shares will be
+          higher at times.
           Sargassum turned away still lands somewhere: with the
-          extension bent toward shore, much of it piles up on the headland. Use
+          extension bent toward shore, much of it ends on the rocky headland, where
+          the surf breaks it up. <b>Conditions</b> gives that amount. Use
           the figure to compare angles, not as a forecast.
         </p>
       </div>
@@ -3507,6 +3514,9 @@
     <script id="live-source" type="text/plain">
       __THREE_SOLVER__
     </script>
+    <script id="bay-source" type="text/plain">
+      __THREE_CURRENTS__
+    </script>
     <script id="comparison-loads" type="application/json">
       __THREE_LIMITS__
     </script>
@@ -3518,6 +3528,7 @@
       __THREE_SITE__;
       __THREE_ROUTE__;
       __THREE_LIVE__;
+      __THREE_BAY__;
       __THREE_SARGASSUM__;
       __THREE_SEA__;
     </script>

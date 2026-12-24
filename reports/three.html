@@ -2685,10 +2685,12 @@
             <p>
               Loose volume that would enter the bay if there were no barrier.
               <span id="influx-note" aria-live="polite"></span>
+              <span id="landed-where"></span>
+              <span id="landed-rocks"></span>
             </p>
           </fieldset>
           <fieldset>
-            <legend>Current, outside the bay only</legend>
+            <legend>Current at the barrier</legend>
             <label
               ><span>Speed</span
               ><input
@@ -2799,7 +2801,9 @@
           </fieldset>
           <p>
             Every mooring load follows these settings. Waves stay straight
-            towards the shore.
+            towards the shore. The arrows show the currents worked out for the
+            bay, up to 0.4 m/s in full orange. They have been checked against one
+            drone photograph and not yet against measurements.
             <button id="storm-flow">Use the Case 1 storm</button>
           </p>
         </section>
@@ -3066,6 +3070,7 @@
             <div class="kicker">Environment</div>
             <label><input type="checkbox" id="surface-water" />Water</label>
             <label><input type="checkbox" data-part="rafts" />Sargassum</label>
+            <label><input type="checkbox" data-part="currents" />Current arrows</label>
             <label><input type="checkbox" data-part="bed" />Seabed</label>
             <label
               ><input type="checkbox" data-part="land" />Land &amp;
@@ -3392,11 +3397,13 @@
         </table>
         <p>
           This follows evenly spaced sargassum on the current and wind you set and
-          counts what crosses the bay mouth. It assumes straight drift and that
-          sargassum passes the net only where the current beats the <b>Escapes</b>
-          limit, so real shares will be higher at times. Currents inside the bay are not included yet.
+          counts what crosses the bay mouth, the line between the inner corners of
+          the two rocky headlands. It assumes that sargassum passes the net only
+          where the current beats the <b>Escapes</b> limit, so real shares will be
+          higher at times.
           Sargassum turned away still lands somewhere: with the
-          extension bent toward shore, much of it piles up on the headland. Use
+          extension bent toward shore, much of it ends on the rocky headland, where
+          the surf breaks it up. <b>Conditions</b> gives that amount. Use
           the figure to compare angles, not as a forecast.
         </p>
       </div>
@@ -3995,6 +4002,455 @@ function liveRun({ saved, spec, wave, tension, angle, sea, current, wind }) {
 }
 
     </script>
+    <script id="bay-source" type="text/plain">
+      // Depth-averaged currents between the barrier and the beach, from the waves that break over
+// the shallows, the wind and the current along the coast. Steady flow on the charted depths.
+// Axes are the reach's [along, shoreward], in metres. docs/model.md lists what is assumed.
+const bayRules = {
+  gravity: 9.81,
+  // Bed drag coefficients by mapped cover: 0 unmapped, 1 sand, 2 seagrass, 3-4 algae,
+  // 5 coral, 6 stumps and boulders, 7 octocorals, 9 rock.
+  drag: [0.01, 0.005, 0.01, 0.015, 0.015, 0.05, 0.04, 0.03, 0.03, 0.03],
+  // The same for the orbital motion of waves, which reefs wear down faster.
+  waveDrag: [0.02, 0.01, 0.02, 0.03, 0.03, 0.1, 0.08, 0.06, 0.06, 0.06],
+  spread: [-30, -15, 0, 15, 30], // directions of a short-crested sea, in degrees
+  spreadWidth: 20,
+  mixing: 0.3, // m²/s, plus a part from breaking
+  breakMixing: 0.5,
+  rollerSlope: 0.1,
+  shallowest: 0.3, // m of water kept in the last wet cells
+};
+
+// Average the charted heights into the solver's cells. Both ends repeat their last column.
+function bayGrid(chart, step = 10) {
+  const x0 = -800, x1 = 700, y0 = -150, y1 = 610, skirt = Math.round(150 / step);
+  const inner = Math.round((x1 - x0) / step),
+    nx = inner + 2 * skirt, ny = Math.round((y1 - y0) / step);
+  const depth = new Float64Array(nx * ny), cd = new Float64Array(nx * ny),
+    fw = new Float64Array(nx * ny);
+  const at = (values, x, y) => {
+    const i = Math.round((x - chart.x0) / chart.step), j = Math.round((y - chart.y0) / chart.step);
+    return values[j * chart.nx + i];
+  };
+  const parts = 4;
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < inner; i++) {
+      let sum = 0, wet = 0, drag = 0, waves = 0;
+      for (let a = 0; a < parts; a++)
+        for (let b = 0; b < parts; b++) {
+          const x = x0 + (i + (a + 0.5) / parts) * step, y = y0 + (j + (b + 0.5) / parts) * step;
+          const height = at(chart.height, x, y);
+          if (at(chart.kind, x, y) === 2 || height > -0.1) continue;
+          const cover = at(chart.classes, x, y);
+          wet++;
+          sum -= height;
+          drag += bayRules.drag[cover] ?? bayRules.drag[0];
+          waves += bayRules.waveDrag[cover] ?? bayRules.waveDrag[0];
+        }
+      const n = j * nx + i + skirt;
+      if (2 * wet < parts * parts) continue;
+      depth[n] = Math.max(bayRules.shallowest, sum / wet);
+      cd[n] = drag / wet;
+      fw[n] = waves / wet;
+    }
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < skirt; i++)
+      for (const [to, from] of [[i, skirt], [nx - 1 - i, nx - 1 - skirt]])
+        for (const v of [depth, cd, fw]) v[j * nx + to] = v[j * nx + from];
+  // The skirts carry a straight coast: no water behind the first land.
+  for (const i of [...Array(skirt + 1).keys()].flatMap((i) => [i, nx - 1 - i]))
+    for (let j = 1; j < ny; j++)
+      if (!depth[(j - 1) * nx + i]) depth[j * nx + i] = 0;
+  // Keep only the water joined to the sea.
+  const joined = new Uint8Array(nx * ny), open = [];
+  for (let i = 0; i < nx; i++) if (depth[i]) (joined[i] = 1), open.push(i);
+  while (open.length) {
+    const n = open.pop(), i = n % nx;
+    for (const m of [i ? n - 1 : -1, i < nx - 1 ? n + 1 : -1, n - nx, n + nx])
+      if (m >= 0 && m < nx * ny && depth[m] && !joined[m]) (joined[m] = 1), open.push(m);
+  }
+  for (let n = 0; n < nx * ny; n++) if (!joined[n]) depth[n] = 0;
+  return { nx, ny, step, x0: x0 - skirt * step, y0, skirt, depth, cd, fw };
+}
+
+const erf = (x) => {
+  const t = 1 / (1 + 0.3275911 * x);
+  return 1 - t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 +
+    t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x);
+};
+
+// Waves marched from the open edge to the beach: they turn with the depth, break where it is
+// shallow (Janssen & Battjes 2007) and rub on the bed. `height` is the significant height.
+function bayWaves(grid, { height, period, toward, number: plain }) {
+  const { nx, ny, step, depth, fw } = grid, { gravity: g } = bayRules, rho = 1025;
+  const size = nx * ny, zeros = () => new Float64Array(size);
+  const out = { hrms: zeros(), orbit: zeros(), breaking: zeros(), fx: zeros(), fy: zeros(),
+    pushX: zeros(), pushY: zeros(), broken: zeros(), phase: zeros() };
+  if (!(height > 0)) return out;
+  const omega = (2 * Math.PI) / period;
+  const number = (h) => {
+    let k = omega ** 2 / g / Math.sqrt(Math.tanh((omega ** 2 * h) / g));
+    for (let i = 0; i < 6; i++) {
+      const t = Math.tanh(k * h);
+      k -= (g * k * t - omega ** 2) / (g * t + g * k * h * (1 - t * t));
+    }
+    return k;
+  };
+  const k = depth.map((h) => (h ? number(h) : 0));
+  const group = (n) => {
+    const kh = k[n] * depth[n];
+    return (omega / k[n]) * (0.5 + kh / Math.sinh(2 * kh));
+  };
+  // The usual fit for the breaking height over depth (Battjes & Stive 1985).
+  const first = height / Math.SQRT2, deep = (omega ** 2) / g;
+  const gamma = 0.5 + 0.4 * Math.tanh((33 * first * deep) / (2 * Math.PI));
+  const weights = bayRules.spread.map((d) => Math.exp(-0.5 * (d / bayRules.spreadWidth) ** 2));
+  const whole = weights.reduce((a, b) => a + b, 0);
+  const straight = Math.atan2(toward[0], toward[1]);
+  const parts = weights.map((w, c) => {
+    const angle = straight + (bayRules.spread[c] * Math.PI) / 180;
+    const kx = new Float64Array(nx), flux = new Float64Array(nx);
+    for (let i = 0; i < nx; i++) {
+      kx[i] = k[i] * Math.sin(angle);
+      flux[i] = (w / whole) * (rho * g * first ** 2 / 8) * group(i) * Math.cos(angle);
+    }
+    return { kx, flux };
+  });
+  const steepest = Math.sin((65 * Math.PI) / 180), inner = 4, dy = step / inner;
+  const energy = parts.map(() => new Float64Array(nx));
+  // Broken crests hold their push for a way before the water below feels it (the roller).
+  const roll = [new Float64Array(nx), new Float64Array(nx)], white = new Float64Array(nx);
+  for (let j = 0; j < ny; j++) {
+    for (let sub = 0; sub < (j ? inner : 1); sub++) {
+      const row = j * nx;
+      for (const part of j ? parts : []) {
+        const { kx, flux } = part, ky = new Float64Array(nx), slope = new Float64Array(nx);
+        for (let i = 0; i < nx; i++) {
+          const n = row + i;
+          if (!depth[n]) { kx[i] = 0; flux[i] = 0; continue; }
+          kx[i] = Math.max(-steepest * k[n], Math.min(steepest * k[n], kx[i]));
+          ky[i] = Math.sqrt(k[n] ** 2 - kx[i] ** 2);
+          slope[i] = kx[i] / ky[i];
+        }
+        const nextK = kx.slice(), nextF = flux.slice();
+        for (let i = 0; i < nx; i++) {
+          if (!depth[row + i]) continue;
+          const a = i && depth[row + i - 1] ? i - 1 : i,
+            b = i < nx - 1 && depth[row + i + 1] ? i + 1 : i;
+          // Turning, with a little smoothing where rays would cross.
+          nextK[i] += (dy * (ky[b] - ky[a])) / (Math.max(1, b - a) * step) +
+            0.06 * (kx[a] - 2 * kx[i] + kx[b]);
+          // Energy moves aside with the rays, from the upwind cell.
+          const across = (l, r) => {
+            const s = (slope[l] + slope[r]) / 2;
+            return s > 0 ? s * flux[l] : s * flux[r];
+          };
+          const left = i ? across(i - 1, i) : slope[i] * flux[i],
+            right = i < nx - 1 ? across(i, i + 1) : slope[i] * flux[i];
+          nextF[i] -= (dy / step) * (right - left);
+          nextF[i] += 0.02 * ((i ? flux[i - 1] : flux[i]) - 2 * flux[i] +
+            (i < nx - 1 ? flux[i + 1] : flux[i]));
+        }
+        kx.set(nextK);
+        for (let i = 0; i < nx; i++) flux[i] = Math.max(0, nextF[i]);
+      }
+      for (let i = 0; i < nx; i++) {
+        const n = row + i, h = depth[n];
+        if (!h) {
+          roll[0][i] = roll[1][i] = white[i] = 0;
+          continue;
+        }
+        const cg = group(n);
+        let total = 0;
+        parts.forEach(({ kx, flux }, c) => {
+          const s = Math.max(-steepest, Math.min(steepest, kx[i] / k[n]));
+          total += energy[c][i] = flux[i] / (cg * Math.sqrt(1 - s * s));
+        });
+        if (total <= 1e-9) continue;
+        // No sea stays higher than the water is deep.
+        const most = (rho * g * h * h) / 8;
+        const H = Math.sqrt((8 * Math.min(total, most)) / (rho * g));
+        const limit = Math.max(0.88 / k[n] * Math.tanh((gamma / 0.88) * k[n] * h), 1e-6);
+        const R = limit / H;
+        const share = 1 + (4 / (3 * Math.sqrt(Math.PI))) * (R ** 3 + 1.5 * R) *
+          Math.exp(-R * R) - erf(R);
+        const broken = ((3 * Math.sqrt(Math.PI)) / 16 / period) * rho * g * (H ** 3 / h) * share;
+        const orbit = (omega * H) / (2 * Math.sinh(k[n] * h));
+        const rub = (rho * fw[n] * orbit ** 3) / (2 * Math.sqrt(Math.PI));
+        // Implicit in the height, so a wave cannot lose more than it has.
+        const kept = 1 / (1 + (dy * (broken + rub)) / (Math.min(total, most) * cg));
+        const cap = Math.min(1, most / total);
+        for (const { flux } of parts) flux[i] *= kept * cap;
+        const lost = (total * cg * (1 - kept * cap)) / dy;
+        const breaks = lost * (broken / (broken + rub || 1));
+        if (sub === (j ? inner - 1 : 0)) {
+          out.hrms[n] = H;
+          out.orbit[n] = orbit / Math.SQRT2;
+        }
+        const part = 1 / (j ? inner : 1);
+        out.breaking[n] += part * breaks;
+        parts.forEach(({ kx }, c) => {
+          const s = Math.max(-steepest, Math.min(steepest, kx[i] / k[n]));
+          const f = (dy * breaks * (energy[c][i] / total) * k[n]) / omega / rho;
+          roll[0][i] += f * s;
+          roll[1][i] += f * Math.sqrt(1 - s * s);
+        });
+        const passed = (dy * bayRules.rollerSlope) / h, given = passed / (1 + passed);
+        [out.fx, out.fy].forEach((f, axis) => {
+          f[n] += (part * roll[axis][i] * given) / dy;
+          roll[axis][i] *= 1 - given;
+        });
+        white[i] += (Math.min(1, share) - white[i]) * given;
+        out.broken[n] = white[i];
+      }
+    }
+    // For drawing: how far the crests lag a sea of even depth, in radians, from 150 m
+    // shoreward of the barrier on.
+    if (j && plain && grid.y0 + j * step > 150) {
+      const { kx } = parts[(parts.length - 1) / 2];
+      for (let i = 0; i < nx; i++) {
+        const n = j * nx + i, a = Math.max(0, i - 1), b = Math.min(nx - 1, i + 1);
+        const ahead = depth[n] ? Math.sqrt(k[n] ** 2 - Math.min(k[n], Math.abs(kx[i])) ** 2) : plain;
+        out.phase[n] = 0.25 * (out.phase[n - i - nx + a] + 2 * out.phase[n - nx] +
+          out.phase[n - i - nx + b]) + (ahead - plain) * step;
+      }
+    }
+    // Broken crests also carry what floats with them, faster than the water below.
+    for (let i = 0; i < nx; i++) {
+      const n = j * nx + i, F = Math.hypot(out.fx[n], out.fy[n]);
+      if (!F || !out.hrms[n]) continue;
+      const flow = (F * omega) / k[n] / (g * bayRules.rollerSlope);
+      const push = Math.min(0.3 * (omega / k[n]), flow / Math.min(out.hrms[n], depth[n]));
+      out.pushX[n] = (push * out.fx[n]) / F;
+      out.pushY[n] = (push * out.fy[n]) / F;
+    }
+  }
+  return out;
+}
+
+// Wind stress over density, in m²/s² (Garratt 1977).
+function windPull([wx, wy]) {
+  const speed = Math.hypot(wx, wy);
+  const c = (1.22 / 1025) * (0.75 + 0.067 * speed) * 1e-3 * speed;
+  return [c * wx, c * wy];
+}
+
+// March the flow to its steady state. The surface is a rigid lid whose pressure stands for
+// the setup, and `sound` only sets how fast that pressure spreads.
+function bayFlow(grid, { current, wind, wave }, options = {}) {
+  const { nx, ny, step: dx, depth, cd } = grid, size = nx * ny;
+  const waves = bayWaves(grid, wave), pull = windPull(wind);
+  // What the reader sets is the current at the barrier. Only its part along the coast can
+  // pass through; the coast turns the rest.
+  const along = current[0], drag0 = 0.015, reference = 7;
+  const swirl = (n) => 1.16 * waves.orbit[n];
+  // The slope of the sea that keeps that current going at the barrier's depth.
+  let typical = 0, seen = 0;
+  for (let n = 0; n < size; n++)
+    if (Math.abs(depth[n] - reference) < 1) (typical += swirl(n)), seen++;
+  typical = seen ? typical / seen : 0;
+  const slope = (drag0 * Math.hypot(along, typical) * along - pull[0]) / reference;
+  // m/s² along the coast, seaward of that depth just what keeps the same current.
+  const drive = new Float64Array(size);
+  for (let n = 0; n < size; n++) {
+    if (!depth[n]) continue;
+    drive[n] = depth[n] <= reference ? slope
+      : (cd[n] * Math.hypot(along, swirl(n)) * along - pull[0]) / depth[n];
+  }
+  // Cell n has its u face on the left and its v face on the seaward side.
+  const u = new Float64Array(size + ny), v = new Float64Array(size + nx), p = new Float64Array(size);
+  const U = (i, j) => j * (nx + 1) + i;
+  const push = (n, axis) => (axis ? pull[1] + waves.fy[n] : pull[0] + waves.fx[n]) / depth[n];
+  // Far up and down the coast the flow is even, so each cell balances on its own.
+  const even = (n) => {
+    const f = drive[n] * depth[n] + depth[n] * push(n, 0), c = cd[n], w = swirl(n);
+    const q = Math.abs(f) / c;
+    return Math.sign(f) * Math.sqrt(Math.max(0, Math.sqrt(w ** 4 + 4 * q * q) - w * w) / 2);
+  };
+  const wetU = new Uint8Array(u.length), wetV = new Uint8Array(v.length),
+    hu = new Float64Array(u.length), hv = new Float64Array(v.length),
+    fu = new Float64Array(u.length), fv = new Float64Array(v.length),
+    cu = new Float64Array(u.length), cv = new Float64Array(v.length),
+    su = new Float64Array(u.length), sv = new Float64Array(v.length),
+    nuC = new Float64Array(size);
+  let fastest = Math.abs(along);
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i <= nx; i++) {
+      const a = i ? j * nx + i - 1 : -1, b = i < nx ? j * nx + i : -1, n = U(i, j);
+      if (a < 0 || b < 0) {
+        const m = a < 0 ? b : a;
+        if (depth[m]) (u[n] = even(m)), (hu[n] = depth[m]);
+        fastest = Math.max(fastest, Math.abs(u[n]));
+        continue;
+      }
+      if (!depth[a] || !depth[b]) continue;
+      wetU[n] = 1;
+      hu[n] = (depth[a] + depth[b]) / 2;
+      fu[n] = (drive[a] + push(a, 0) + drive[b] + push(b, 0)) / 2;
+      cu[n] = (cd[a] + cd[b]) / 2;
+      su[n] = ((swirl(a) + swirl(b)) / 2) ** 2;
+      u[n] = depth[a] > 4 && depth[b] > 4 ? along : 0;
+    }
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const b = j * nx + i, a = j ? b - nx : b;
+      if (depth[b]) nuC[b] = bayRules.mixing +
+        bayRules.breakMixing * depth[b] * Math.cbrt(waves.breaking[b] / 1025);
+      if (!depth[a] || !depth[b]) continue;
+      wetV[b] = 1;
+      hv[b] = (depth[a] + depth[b]) / 2;
+      fv[b] = (push(a, 1) + push(b, 1)) / 2;
+      cv[b] = (cd[a] + cd[b]) / 2;
+      sv[b] = ((swirl(a) + swirl(b)) / 2) ** 2;
+    }
+  // Begin from a coarser answer where there is one.
+  const { start } = options;
+  if (start) {
+    const read = (values, x, y) => {
+      const g = start.grid;
+      const a = Math.max(0, Math.min(g.nx - 1.001, (x - g.x0) / g.step - 0.5)),
+        b = Math.max(0, Math.min(g.ny - 1.001, (y - g.y0) / g.step - 0.5));
+      const i = Math.floor(a), j = Math.floor(b), n = j * g.nx + i;
+      return (values[n] * (1 - a + i) + values[n + 1] * (a - i)) * (1 - b + j) +
+        (values[n + g.nx] * (1 - a + i) + values[n + g.nx + 1] * (a - i)) * (b - j);
+    };
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const x = grid.x0 + i * dx, y = grid.y0 + j * dx, n = j * nx + i;
+        if (wetU[U(i, j)]) u[U(i, j)] = read(start.u, x, y + dx / 2);
+        if (wetV[n]) v[n] = read(start.v, x + dx / 2, y);
+        if (depth[n]) p[n] = bayRules.gravity * read(start.setup, x + dx / 2, y + dx / 2);
+      }
+  }
+  // Slope of a value taken from the side the water comes from, limited to second order.
+  const upwind = (w, mm, m, c, q, qq) => {
+    if (w > 0) {
+      const a = c - m, b = q - c, d = m - mm;
+      const hi = a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(b)) : 0,
+        lo = d * a > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(d)) : 0;
+      return a + 0.5 * (hi - lo);
+    }
+    const a = q - c, b = c - m, d = qq - q;
+    const hi = a * b > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(b)) : 0,
+      lo = d * a > 0 ? Math.sign(a) * Math.min(Math.abs(a), Math.abs(d)) : 0;
+    return a - 0.5 * (lo - hi);
+  };
+  const nu2 = u.slice(), nv2 = v.slice();
+  const meanU = new Float64Array(u.length), meanV = new Float64Array(v.length),
+    meanP = new Float64Array(size);
+  // Stop once nothing changes by more than `still` m/s in five minutes. Where eddies keep
+  // turning, run to the end and take the average of the last part.
+  const total = options.seconds ?? 7200, still = options.still ?? 0.003, look = 300;
+  let settled = 0.7 * total, looked = 0, was = [u.slice(), v.slice()];
+  let sound = 3, clock = 0, kept = 0, steps = 0;
+  while (clock < total) {
+    if (steps++ % 50 === 0) {
+      fastest = 0;
+      for (const w of [u, v]) for (let n = 0; n < w.length; n++) fastest = Math.max(fastest, Math.abs(w[n]));
+      sound = Math.max(2, 2.5 * fastest);
+    }
+    const dt = Math.min(0.55 * dx / (Math.SQRT2 * (sound + fastest)), 0.2 * dx * dx / 1.5);
+    clock += dt;
+    const r = dt / dx;
+    for (let j = 0; j < ny; j++) {
+      const row = j * nx;
+      for (let i = 1; i < nx; i++) {
+        const n = j * (nx + 1) + i;
+        if (!wetU[n]) continue;
+        const b = row + i, a = b - 1, c = u[n];
+        const side = (v[a] + v[b] + v[a + nx] + v[b + nx]) / 4;
+        // Coasts are slippery: a neighbour on land counts as moving along.
+        const up = j < ny - 1 && hu[n + nx + 1] ? u[n + nx + 1] : c,
+          down = j && hu[n - nx - 1] ? u[n - nx - 1] : c,
+          up2 = j < ny - 2 && hu[n + 2 * nx + 2] ? u[n + 2 * nx + 2] : up,
+          down2 = j > 1 && hu[n - 2 * nx - 2] ? u[n - 2 * nx - 2] : down;
+        const l = u[n - 1], q = u[n + 1];
+        const move = c * upwind(c, i > 1 ? u[n - 2] : l, l, c, q, i < nx - 1 ? u[n + 2] : q) +
+          side * upwind(side, down2, down, c, up, up2);
+        const mix = nuC[a] + nuC[b];
+        const stir = (mix / 2) * (l + q + up + down - 4 * c);
+        const next = c + r * (p[a] - p[b] - move + stir / dx) + dt * fu[n];
+        const speed = Math.sqrt(c * c + side * side + su[n]);
+        nu2[n] = next / (1 + (dt * cu[n] * speed) / hu[n]);
+      }
+      for (let i = 0; i < nx; i++) {
+        const b = row + i;
+        if (!wetV[b]) continue;
+        const a = j ? b - nx : b, c = v[b], m = j * (nx + 1) + i, d = j ? m - nx - 1 : m;
+        const side = (u[m] + u[m + 1] + u[d] + u[d + 1]) / 4;
+        const q = i < nx - 1 && hv[b + 1] ? v[b + 1] : c, l = i && hv[b - 1] ? v[b - 1] : c,
+          qq = i < nx - 2 && hv[b + 2] ? v[b + 2] : q, ll = i > 1 && hv[b - 2] ? v[b - 2] : l;
+        const up = v[b + nx], down = j ? v[b - nx] : c,
+          up2 = j < ny - 2 ? v[b + 2 * nx] : up, down2 = j > 1 ? v[b - 2 * nx] : down;
+        const move = side * upwind(side, ll, l, c, q, qq) + c * upwind(c, down2, down, c, up, up2);
+        const mix = nuC[a] + nuC[b];
+        const stir = (mix / 2) * (l + q + up + down - 4 * c);
+        // Open sea beyond the first row stays level.
+        const next = c + r * ((j ? p[a] : 0) - p[b] - move + stir / dx) + dt * fv[b];
+        const speed = Math.sqrt(c * c + side * side + sv[b]);
+        nv2[b] = next / (1 + (dt * cv[b] * speed) / hv[b]);
+      }
+    }
+    u.set(nu2);
+    v.set(nv2);
+    const stiff = sound * sound * r;
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const n = j * nx + i, m = j * (nx + 1) + i;
+        if (!depth[n]) continue;
+        p[n] -= (stiff / depth[n]) * (hu[m + 1] * u[m + 1] - hu[m] * u[m] +
+          (n + nx < size ? hv[n + nx] * v[n + nx] : 0) - hv[n] * v[n]);
+      }
+    if (clock > looked + look && clock < settled) {
+      looked = clock;
+      let change = 0;
+      [u, v].forEach((w, k) => {
+        for (let n = 0; n < w.length; n++) change = Math.max(change, Math.abs(w[n] - was[k][n]));
+        was[k].set(w);
+      });
+      if (change < still) settled = clock = total;
+    }
+    if (clock >= settled) {
+      kept++;
+      const w = 1 / kept;
+      for (let n = 0; n < u.length; n++) meanU[n] += w * (u[n] - meanU[n]);
+      for (let n = 0; n < size; n++) {
+        meanV[n] += w * (v[n] - meanV[n]);
+        meanP[n] += w * (p[n] - meanP[n]);
+      }
+    }
+  }
+  // Back to cell centres, with the balance of water left over in each cell.
+  const out = { u: new Float32Array(size), v: new Float32Array(size), setup: new Float32Array(size),
+    pushX: Float32Array.from(waves.pushX), pushY: Float32Array.from(waves.pushY),
+    hrms: Float32Array.from(waves.hrms), broken: Float32Array.from(waves.broken),
+    phase: Float32Array.from(waves.phase), breaking: Float32Array.from(waves.breaking), leak: 0,
+    unsteady: 0, steps };
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const n = j * nx + i, m = j * (nx + 1) + i;
+      if (!depth[n]) continue;
+      const west = meanU[m], east = meanU[m + 1], south = meanV[n], north = n + nx < size ? meanV[n + nx] : 0;
+      out.u[n] = (west + east) / 2;
+      out.v[n] = (south + north) / 2;
+      out.setup[n] = meanP[n] / bayRules.gravity;
+      const lost = hu[m + 1] * east - hu[m] * west + (n + nx < size ? hv[n + nx] * north : 0) - hv[n] * south;
+      out.leak = Math.max(out.leak, Math.abs(lost));
+      out.unsteady = Math.max(out.unsteady, Math.hypot(u[m] - west, v[n] - south));
+    }
+  return out;
+}
+
+// Solve coarsely, then refine that answer.
+function bayCurrents(chart, conditions) {
+  const rough = bayGrid(chart, 20), grid = bayGrid(chart, 10);
+  const start = { ...bayFlow(rough, conditions), grid: rough };
+  const flow = bayFlow(grid, conditions, { start, seconds: 5400 });
+  const { nx, ny, step, x0, y0 } = grid;
+  return { ...flow, nx, ny, step, x0, y0, wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
+}
+
+    </script>
     <script id="comparison-loads" type="application/json">
       {"anchor":58839.9,"net":156906.4}
     </script>
@@ -4453,7 +4909,8 @@ function createAssembly(scene, run, model) {
       /* global THREE, barrierSite */
 
 // Surveyed relief and mapped surroundings in reach metres [along, shoreward, up].
-// Scenery only. The loads come from a uniform depth and never read this terrain.
+// The loads come from a uniform depth and never read this terrain. The bay's waves and
+// currents do, through `chart`.
 async function loadSite() {
   const site = barrierSite;
   async function unpack(text, Type) {
@@ -5153,6 +5610,7 @@ function createSite(scene, site, ripples) {
     depthMap,
     depthBox,
     surveyed,
+    chart: { x0, y0, step, nx, ny, height, kind, classes },
     shown,
     describe,
     probe,
@@ -5718,11 +6176,245 @@ function createLive(scene, run, saved) {
   };
 }
 ;
-      /* global THREE, seaState */
+      /* global THREE, driftWeather, localFlow */
+
+// The bay's waves and currents, solved by currents.js in a worker of its own, and what the
+// page draws from them: arrows, spray on the rocks, and the surf that sea.js reads.
+const surf = {
+  version: 0,
+  read: null, // (out, x, y): height ratio, crest lag, share breaking, white at the shore
+};
+
+const baySource = () => document.getElementById("bay-source").textContent;
+let bayWorker, bayAsked = 0, solveBayHere;
+function askBay(chart, conditions) {
+  if (bayWorker === undefined) {
+    const source = baySource() + ";let chart;onmessage=({data})=>{if(data.chart)chart=data.chart;" +
+      "try{postMessage({n:data.n,r:bayCurrents(chart,data.conditions)})}" +
+      "catch(e){postMessage({n:data.n,error:e.message})}}";
+    try {
+      bayWorker = new Worker(URL.createObjectURL(new Blob([source], { type: "text/javascript" })));
+      bayWorker.fresh = true;
+    } catch {
+      bayWorker = null;
+    }
+  }
+  // Browsers that refuse the worker solve on the page instead.
+  const here = () => {
+    solveBayHere ??= new Function(baySource() + ";return bayCurrents")();
+    return solveBayHere(chart, conditions);
+  };
+  if (!bayWorker) return Promise.resolve().then(here);
+  const n = ++bayAsked, worker = bayWorker;
+  return new Promise((done, fail) => {
+    const finish = (act) => {
+      worker.onmessage = worker.onerror = null;
+      act();
+    };
+    worker.onmessage = ({ data }) => {
+      if (data.n === n)
+        finish(() => (data.error ? fail(new Error(data.error)) : done(data.r)));
+    };
+    worker.onerror = () =>
+      finish(() => {
+        bayWorker = null;
+        Promise.resolve().then(here).then(done, fail);
+      });
+    worker.postMessage({ n, conditions, ...(worker.fresh && { chart }) });
+    worker.fresh = false;
+  });
+}
+
+// Metres to the nearest land on the charted grid, by two sweeps.
+function shoreDistance({ nx, ny, step, kind }) {
+  const far = new Float32Array(nx * ny).map((_, n) => (kind[n] === 2 ? 0 : 1e6));
+  const reach = (n, m, d) => (far[n] = Math.min(far[n], far[m] + d * step));
+  for (let j = 0; j < ny; j++)
+    for (let i = 0; i < nx; i++) {
+      const n = j * nx + i;
+      if (i) reach(n, n - 1, 1);
+      if (j) reach(n, n - nx, 1);
+      if (i && j) reach(n, n - nx - 1, Math.SQRT2);
+      if (i < nx - 1 && j) reach(n, n - nx + 1, Math.SQRT2);
+    }
+  for (let j = ny - 1; j >= 0; j--)
+    for (let i = nx - 1; i >= 0; i--) {
+      const n = j * nx + i;
+      if (i < nx - 1) reach(n, n + 1, 1);
+      if (j < ny - 1) reach(n, n + nx, 1);
+      if (i < nx - 1 && j < ny - 1) reach(n, n + nx + 1, Math.SQRT2);
+      if (i && j < ny - 1) reach(n, n + nx - 1, Math.SQRT2);
+    }
+  return far;
+}
+// The straight rocky shores on both sides of the bay.
+const rocky = (x, y) => (x < -305 && y < 230) || (x > 425 && x < 700 && y < 330);
+
+function createBay(scene, scenery) {
+  const T = THREE, { chart } = scenery;
+  const shore = shoreDistance(chart);
+  const awayFromLand = (x, y) => {
+    const i = Math.round((x - chart.x0) / chart.step), j = Math.round((y - chart.y0) / chart.step);
+    return i < 0 || j < 0 || i >= chart.nx || j >= chart.ny ? 1e6 : shore[j * chart.nx + i];
+  };
+  let flow = null, key = "", amplitude = 0;
+
+  // Before the first answer, and in the cases without the whole barrier, waves are only
+  // held to the depth they have crossed.
+  function plain(out, x, y) {
+    const least = scenery.least(x, y);
+    out[0] = amplitude ? Math.min(1, (0.39 * least) / amplitude) : 0;
+    out[1] = 0;
+    const steep = (scenery.least(x, y - 10) - least) / 10;
+    out[2] = amplitude && out[0] < 0.95 ? Math.min(0.8, Math.max(0, 14 * steep)) : 0;
+    out[3] = 0;
+  }
+  function solved({ nx, ny, step, x0, y0, wet, hrms, broken, phase }, height) {
+    const tall = Float32Array.from(hrms, (h) => h / (height / Math.SQRT2 || 1));
+    // Waves keep their height up to the land they hit.
+    const beside = tall.slice();
+    for (let n = nx; n < nx * (ny - 1); n++)
+      if (!wet[n]) beside[n] = Math.max(tall[n - 1], tall[n + 1], tall[n - nx], tall[n + nx]);
+    return (out, x, y) => {
+      const a = (x - x0) / step - 0.5, b = (y - y0) / step - 0.5;
+      if (a < 0 || a >= nx - 1 || b < 0 || b >= ny - 1) {
+        // Open water out to sea, and nothing in the lagoon behind the coast.
+        out[0] = y < 200 && height ? 1 : 0;
+        return void (out[1] = out[2] = out[3] = 0);
+      }
+      const i = Math.floor(a), j = Math.floor(b), n = j * nx + i, p = a - i, q = b - j;
+      const read = (f) => (f[n] * (1 - p) + f[n + 1] * p) * (1 - q) +
+        (f[n + nx] * (1 - p) + f[n + nx + 1] * p) * q;
+      out[0] = Math.min(1.4, read(beside));
+      out[1] = read(phase);
+      out[2] = Math.min(1, read(broken));
+      const metres = out[0] * height;
+      // Rocks throw back what a beach lets run up.
+      const wide = rocky(x, y) ? 6 + 18 * metres : 2 + 5 * metres;
+      out[3] = metres > 0.05 ? Math.max(0, 1 - Math.max(0, awayFromLand(x, y) - 4) / wide) : 0;
+    };
+  }
+  surf.read = plain;
+  surf.version++;
+
+  // Arrows every 40 m. Length and colour follow the speed.
+  const gap = 40, spots = [];
+  for (let y = -130; y < 590; y += gap)
+    for (let x = -610; x < 690; x += gap)
+      if (awayFromLand(x, y) > 14 && !(x > 690 && y > 260)) spots.push([x, y]);
+  const outline = new T.BufferGeometry();
+  outline.setAttribute("position", new T.Float32BufferAttribute(
+    [[-0.5, 0.05], [-0.5, -0.05], [0.15, -0.05], [0.15, 0.05], [0.12, 0.17], [0.12, -0.17], [0.5, 0]]
+      .flatMap(([a, b]) => [a, 0, -b]), 3));
+  outline.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6]);
+  const arrows = new T.InstancedMesh(outline,
+    new T.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthTest: false,
+      depthWrite: false, fog: false, toneMapped: false, side: T.DoubleSide }), spots.length);
+  arrows.name = "Bay currents";
+  arrows.renderOrder = 4;
+  arrows.frustumCulled = false;
+  arrows.visible = false;
+  scene.add(arrows);
+  function point(current) {
+    const place = new T.Object3D(), slow = new T.Color(0xffffff), fast = new T.Color(0xffb02e),
+      shade = new T.Color();
+    spots.forEach(([x, y], i) => {
+      const [a, b] = current(x, y), pace = Math.hypot(a, b);
+      const size = pace < 0.01 ? 0 : 9 + 65 * Math.min(0.5, pace);
+      place.position.set(x, 0.5, -y);
+      place.rotation.set(0, Math.atan2(b, a), 0);
+      place.scale.set(size, 1, Math.min(26, 10 + 40 * pace));
+      place.updateMatrix();
+      arrows.setMatrixAt(i, place.matrix);
+      arrows.setColorAt(i, shade.lerpColors(slow, fast, Math.min(1, pace / 0.4)));
+    });
+    arrows.instanceMatrix.needsUpdate = arrows.instanceColor.needsUpdate = true;
+  }
+
+  // Spray where waves meet the rocky shores, in step with the crests that arrive.
+  const rocks = [];
+  let toss = 7;
+  const random = () => ((toss = (toss * 16807) % 2147483647) / 2147483647);
+  for (let j = 1; j < chart.ny - 1; j++)
+    for (let i = 1; i < chart.nx - 1; i++) {
+      const x = chart.x0 + i * chart.step, y = chart.y0 + j * chart.step;
+      if (!rocky(x, y) || y < 60 || shore[j * chart.nx + i] !== chart.step) continue;
+      for (let k = 0; k < 6; k++)
+        rocks.push([x + 7 * (random() - 0.5), y + 7 * (random() - 0.5), random()]);
+    }
+  const drops = new T.BufferGeometry();
+  drops.setAttribute("position", new T.Float32BufferAttribute(rocks.flatMap(([x, y]) => [x, 0, -y]), 3));
+  const force = new T.BufferAttribute(new Float32Array(rocks.length * 3), 3);
+  drops.setAttribute("force", force);
+  const splash = { clockS: { value: 0 }, swell: { value: new T.Vector3() }, scale: { value: 1 } };
+  const spray = new T.Points(drops, new T.ShaderMaterial({
+    uniforms: splash, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: `
+      attribute vec3 force; // wave height in m, crest lag, chance
+      uniform float clockS, scale;
+      uniform vec3 swell;
+      varying float fade;
+      void main(){
+        float turns = (swell.z*clockS+swell.y*position.z-force.y)/6.2832+.12*force.z;
+        float life = fract(turns)*2.2;
+        // Not every crest throws spray at every place.
+        float luck = fract(sin(floor(turns)*12.9898+floor(position.x/18.)*78.233)*43758.5453);
+        float rise = force.x*(1.+2.6*force.z)*step(.35,luck);
+        vec3 p = position+vec3(0.,rise*4.*life*(1.-life),-2.*life);
+        fade = life<1. ? smoothstep(.12,.7,rise)*(1.-life)*.75 : 0.;
+        vec4 at = viewMatrix*vec4(p,1.);
+        gl_Position = projectionMatrix*at;
+        gl_PointSize = fade>0. ? clamp(scale*(1.8+3.*life*force.x)/-at.z,1.,140.) : 0.;
+      }`,
+    fragmentShader: `
+      varying float fade;
+      void main(){
+        float r = length(gl_PointCoord-.5)*2.;
+        if (r>1. || fade<=0.) discard;
+        gl_FragColor = vec4(.96,.98,.97,fade*(1.-r*r));
+      }`,
+  }));
+  spray.name = "Spray";
+  spray.frustumCulled = false;
+  spray.renderOrder = 3;
+  spray.visible = false;
+  scene.add(spray);
+
+  return {
+    key: () => key,
+    flow: () => flow,
+    solve: (conditions) => askBay(chart, conditions),
+    // Take an answer, or null for a case that has none, with the wave it belongs to.
+    install(next, forKey, wave) {
+      flow = next;
+      key = forKey;
+      amplitude = wave.amplitude_m || 0;
+      surf.read = next ? solved(next, 2 * amplitude) : plain;
+      surf.version++;
+      const out = [0, 0, 0, 0];
+      splash.swell.value.set(amplitude, wave.k_rad_m || 0, wave.omega_rad_s || 0);
+      rocks.forEach(([x, y, chance], i) => {
+        if (next) surf.read(out, x, y);
+        force.setXYZ(i, next ? out[0] * 2 * amplitude : 0, out[1], chance);
+      });
+      force.needsUpdate = true;
+    },
+    point,
+    update({ t, currents, water, scale }) {
+      arrows.visible = Boolean(flow) && currents;
+      spray.visible = Boolean(flow) && water && amplitude > 0;
+      splash.clockS.value = t;
+      splash.scale.value = scale;
+    },
+  };
+}
+;
+      /* global THREE, seaState, surf */
 
 // Illustrative surface drift past the whole barrier. Where it first meets the net feeds the
 // build-up in buildup.js, and that sets the width of the band drawn along the net.
-// The wind pushes the mats everywhere. The current runs only outside the bay's mouth.
+// The wind pushes the mats everywhere. The current set by the reader is the one at the
+// barrier. From there to the beach they follow the flow that currents.js works out.
 // Mats that meet the barrier or its extension slide along it, on whichever side they
 // meet it, or go under it where the current is too fast to hold them. Mats that miss both
 // or go under and reach the bay strand on its beach.
@@ -5751,16 +6443,57 @@ const bearing = (deg) => [
   Math.cos((deg * Math.PI) / 180),
   Math.sin((deg * Math.PI) / 180),
 ];
-// Outside the bay the mats ride the current as well as the wind.
-function driftVelocity(north, outside = true) {
+// Drift at the barrier and out to sea: the current and the wind's share together.
+function driftVelocity(north) {
   const w = driftWeather;
   const to = bearing(w.current_to),
     from = bearing(w.wind_from);
-  const current = outside ? w.current_mps : 0;
   return reachAxes(
-    [0, 1].map((i) => current * to[i] - w.windage * w.wind_mps * from[i]),
+    [0, 1].map((i) => w.current_mps * to[i] - w.windage * w.wind_mps * from[i]),
     north,
   );
+}
+
+// The solved flow, ready to read at any place. Dry cells take the mean of wet neighbours,
+// so the water beside the beach keeps its own speed.
+const fadeOver = 80; // metres behind the barrier over which the solved flow takes over
+const eddies = 0.1, // m²/s, how fast small eddies spread mats apart in the bay. Assumed.
+  eddyLasts = 120; // s
+function bayWater(flow) {
+  const { nx, ny, step, x0, y0 } = flow,
+    field = [new Float32Array(nx * ny), new Float32Array(nx * ny)];
+  const known = Uint8Array.from(flow.wet);
+  for (let n = 0; n < nx * ny; n++) {
+    field[0][n] = flow.u[n] + flow.pushX[n];
+    field[1][n] = flow.v[n] + flow.pushY[n];
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    const old = known.slice();
+    for (let n = nx; n < nx * (ny - 1); n++) {
+      if (old[n]) continue;
+      const near = [n - 1, n + 1, n - nx, n + nx].filter((m) => old[m]);
+      if (!near.length) continue;
+      for (const f of field) f[n] = near.reduce((sum, m) => sum + f[m], 0) / near.length;
+      known[n] = 1;
+    }
+  }
+  const read = (f, x, y) => {
+    const a = Math.max(0, Math.min(nx - 1.001, (x - x0) / step - 0.5)),
+      b = Math.max(0, Math.min(ny - 1.001, (y - y0) / step - 0.5));
+    const i = Math.floor(a), j = Math.floor(b), n = j * nx + i, p = a - i, q = b - j;
+    return (f[n] * (1 - p) + f[n + 1] * p) * (1 - q) + (f[n + nx] * (1 - p) + f[n + nx + 1] * p) * q;
+  };
+  return { at: (x, y) => [read(field[0], x, y), read(field[1], x, y)], flow };
+}
+// Metres shoreward of the main barrier's line, carried on past both of its ends.
+const behind = (x, y) => y - 5 - Math.max(0, Math.min(33, 0.132 * (x - 133)));
+// The surface current where the reader's own gives way to the solved one.
+function currentAt(water, set, x, y) {
+  const u = Math.min(1, Math.max(0, behind(x, y) / fadeOver));
+  if (!u || !water) return set;
+  const w = u * u * (3 - 2 * u),
+    [a, b] = water.at(x, y);
+  return [set[0] + (a - set[0]) * w, set[1] + (b - set[1]) * w];
 }
 
 // The same current and wind as they push on the net, both in reach axes.
@@ -5772,29 +6505,32 @@ const localFlow = (north) => {
   };
 };
 
-// The bay starts at this line between its two headlands, as [along, shoreward].
+// The bay starts at this line between the inner corners of its two rocky headlands, as
+// [along, shoreward]. What strands on the headlands themselves is outside it.
 const bayMouth = [
-  [-450, 125],
+  [-320, 165],
   [430, 245],
 ];
 function inBay(x, y) {
   const [[x0, y0], [x1, y1]] = bayMouth;
   return x > x0 && x < x1 && y > y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
 }
-// Whether a drift crosses the mouth into the bay rather than out of it.
-const inward = (v) =>
-  v[1] * (bayMouth[1][0] - bayMouth[0][0]) >
-  v[0] * (bayMouth[1][1] - bayMouth[0][1]);
+// Thirds of the bay's beach, by the way they lie from the middle of the bay.
+const stretches = ["south", "middle", "north"];
+function stretchOf([x, y]) {
+  const turn = (Math.atan2(y - 250, x - 60) * 180) / Math.PI;
+  return turn > 120 || turn < -90 ? 0 : turn > 60 ? 1 : 2;
+}
 // Drift from any direction starts upstream of all of these.
 const outline = [...bayMouth, [-400, 0], [370, 0], [570, -80], [480, 230]];
 
 // Where one mat goes, as stretches of free drift and of sliding along a net.
 // `line` is the main barrier and `ext` its extension. Either may be missing.
-// `v` is the drift outside the bay and `inner` the one inside it.
+// `v` is the drift at the barrier and `drift` gives it at any place and time in seconds.
 // `hold` has the grip of the net on the mats, the breadth in metres of the held band and
 // where mats go under.
 // `side` is -1 on the seaward face of a net and 1 on the bay's.
-function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
+function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
   const speed = Math.hypot(...v);
   const south = line ? line.x(0) : 0,
     north = line ? line.x(line.count - 1) : 0;
@@ -5804,7 +6540,6 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
   // pushed along.
   const slowed = (along, across) =>
     along && along * Math.max(0, 1 - (hold.grip * Math.abs(across)) / Math.abs(along));
-  const creep = ext ? slowed(slide, into) : 0;
   let crawl = 0; // the same along the main barrier, as metres of `x` per second
   if (line) {
     const chord = [north - south, line.y(north) - line.y(south)];
@@ -5850,18 +6585,18 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
   let [x, y] = start,
     t = 0,
     steps = 0,
-    now, // the drift where the mat is
-    shed = 0, // the face of the extension that it has already slid off
-    step;
-  function release(place, drift = v) {
-    [x, y] = place;
-    steps = 0;
-    now = drift;
-    step = 4 / Math.hypot(...now);
+    slides = 0,
+    since = Infinity, // when it came into the bay
+    shed = 0; // the face of the extension that it has just slid off
+  const free = (place, now) =>
     path.parts.push({ kind: "free", since: t, from: place, v: now });
+  function release(place) {
+    [x, y] = place;
+    free(place, drift(x, y, t));
   }
   function alongMain(x0, side) {
     if (underMain(x0)) return release(beside(x0, side));
+    slides++;
     const part = { kind: "main", since: t, x0, side, speed: crawl, until: Infinity };
     path.parts.push(part);
     if (path.hit === Infinity) path.hit = t;
@@ -5882,28 +6617,46 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
     }
     release(beside(x1, side));
   }
+  // The flow changes along the extension, which reaches in towards the shore, so follow it
+  // in short stretches.
   function alongExt(s0, side) {
-    const part = { kind: "ext", since: t, s0, side, speed: creep, until: Infinity };
-    path.parts.push(part);
-    path.slide ??= part;
-    if (Math.abs(creep) < 1e-3 * speed) return void (path.land = t);
-    if (slide > 0 && ext.closed) {
+    slides++;
+    let s = s0, way = 0;
+    while (true) {
+      const d = drift(...besideExt(s, side), t);
+      const push = d[0] * ext.normal[0] + d[1] * ext.normal[1],
+        creep = slowed(d[0] * ext.dir[0] + d[1] * ext.dir[1], push);
+      const part = { kind: "ext", since: t, s0: s, side, speed: creep, until: Infinity };
+      path.parts.push(part);
+      path.slide ??= part;
+      if (way && push * side >= 0) return release(besideExt(s, side));
+      if (Math.abs(creep) < 1e-3 * speed || creep * way < 0) {
+        part.speed = 0;
+        return void (path.land = t);
+      }
+      way = Math.sign(creep);
       // Against the shore they pile up in the corner.
-      part.rest = Math.max(s0, ext.length - 12 - 45 * slack);
-      path.land = t + (part.rest - s0) / creep;
-      return;
+      const last = way < 0 ? 0 : ext.closed ? Math.max(s0, ext.length - 12 - 45 * slack) : ext.length;
+      const next = way < 0 ? Math.max(last, s - 10) : Math.min(last, s + 10);
+      t = part.until = t + (next - s) / creep;
+      s = next;
+      if (s !== last) continue;
+      if (way > 0 && ext.closed) {
+        part.until = Infinity;
+        part.rest = s;
+        path.land = t;
+        return;
+      }
+      if (way < 0 && line && pressed(north, side) && !underMain(north)) {
+        if (v[0] < 0) return alongMain(north, side);
+        part.until = Infinity;
+        part.rest = 0;
+        path.land = t;
+        return;
+      }
+      shed = side;
+      return release(besideExt(s, side));
     }
-    const stop = slide < 0 ? 0 : ext.length;
-    t = part.until = t + (stop - s0) / creep;
-    if (stop === 0 && line && pressed(north, side) && !underMain(north)) {
-      if (v[0] < 0) return alongMain(north, side);
-      part.until = Infinity;
-      part.rest = 0;
-      path.land = t;
-      return;
-    }
-    shed = side;
-    release(besideExt(stop, side));
   }
   // Mats come from open water.
   if (shoal(x, y) || inBay(x, y)) {
@@ -5911,13 +6664,28 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
     return path;
   }
   release(start);
-  while (steps++ < 550 && path.land === Infinity && path.parts.length < 9) {
+  while (steps++ < 4000 && path.land === Infinity && slides < 9) {
     const old = [x, y];
+    // Four metres at a time, along the flow half way.
+    let now = drift(x, y, t);
+    let step = Math.min(60, 4 / Math.hypot(...now));
+    now = drift(x + (now[0] * step) / 2, y + (now[1] * step) / 2, t);
+    step = Math.min(60, 4 / Math.hypot(...now));
     x += now[0] * step;
     y += now[1] * step;
     t += step;
-    const within = now === inner;
-    if (ext && !within) {
+    // Keep one straight stretch for as long as it stays true to the path.
+    const part = path.parts.at(-1),
+      gone = t - part.since;
+    if (Math.hypot(part.from[0] + part.v[0] * gone - x, part.from[1] + part.v[1] * gone - y) > 0.1) {
+      t -= step;
+      if (t - part.since < 1e-6) part.v = now;
+      else free(old, now);
+      t += step;
+    }
+    if (ext) {
+      const slide = now[0] * ext.dir[0] + now[1] * ext.dir[1],
+        into = now[0] * ext.normal[0] + now[1] * ext.normal[1];
       const local = ([a, b]) => {
         const dx = a - ext.end[0],
           dy = b - ext.end[1];
@@ -5930,6 +6698,7 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
         is = local([x, y]);
       const side = was.d < 0 ? -1 : 1;
       const over = extGap(is.s) - side * is.d;
+      if (over < -15) shed = 0;
       if (over >= 0 && into * side < 0 && side !== shed) {
         const back =
           step * Math.min(1, Math.max(0, over / Math.abs(is.d - was.d)));
@@ -5950,7 +6719,7 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
         }
       }
     }
-    if (line && !within && x > south && x < north) {
+    if (line && x > south && x < north) {
       const before = old[1] - line.y(old[0]),
         after = y - line.y(x);
       const side = before < 0 ? -1 : 1;
@@ -5960,7 +6729,7 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
         const closed = side * (before - after);
         const back =
           closed > 0 ? step * Math.min(1, Math.max(0, over / closed)) : 0;
-        const at = Math.min(north, Math.max(south, x - v[0] * back));
+        const at = Math.min(north, Math.max(south, x - now[0] * back));
         path.met ??= { kind: "main", at };
         if (!underMain(at)) {
           t -= back;
@@ -5970,20 +6739,27 @@ function driftPath(start, radius, slack, v, inner, line, ext, shoal, hold) {
       }
     }
     const bay = inBay(x, y);
-    // With no wind to carry them in, mats stop where the current does.
-    const stuck = bay && !within && !(inward(inner) && Math.hypot(...inner) > 1e-3);
-    if (shoal(x, y) || stuck) {
-      path.entered ||= bay && !stuck;
+    if (bay && !path.entered) {
+      path.entered = true;
+      since = t;
+    }
+    if (shoal(x, y)) {
       path.land = t;
       path.beach = [x, y];
-    } else if (bay !== within) {
-      path.entered ||= bay;
-      release([x, y], bay ? inner : v);
+      path.ashore = bay;
+      path.onRocks = !bay && Math.abs(x) < 700;
+    } else if (t - since > longestStay || Math.hypot(...now) < 1e-3) {
+      // Still afloat, going round in the bay or lying in still water.
+      path.afloat = true;
+      break;
     }
+    // Past the coast or back out to sea.
+    if (steps > 550 && (x < -750 || x > 700 || y < -150)) break;
   }
-  path.end = Math.min(t, path.land) + 440 / speed;
+  path.end = path.afloat ? t : Math.min(t, path.land) + 440 / speed;
   return path;
 }
+const longestStay = 6 * 3600; // seconds that a mat is followed inside the bay
 
 function createSargassum(scene, run, scenery, breadth, under) {
   const T = THREE;
@@ -6038,31 +6814,65 @@ function createSargassum(scene, run, scenery, breadth, under) {
         off: [length * bell(), 2.6 * bell()],
         base: 0.5 + 2.1 * random() ** 1.8,
         radius: 0,
-        shallow: 0.25 + 0.7 * random(),
+        shallow: 0.2 + 0.3 * random(),
         slack: random() ** 1.4,
       });
   }
 
-  let v, inner, speed, cycle, heading, across, lanes, begin, open;
-  let openLanded = []; // where that many mats would strand with no barrier
+  let v = [0, 0], set = v, speed = 0, cycle = 1, open = 0;
+  let water, heading, across, lanes, begin;
+  let openRocks = 0,
+    openLanded = []; // where that many mats would strand with no barrier
   let front = 0; // metres of approaching front that would reach the bay with no barrier
   let ext = null,
     bare = false, // no barrier in the water
-    stale = false; // new weather, but no new paths yet
-  // Read `driftWeather` again and send every mat in from upstream.
-  function weather() {
+    stale = true; // new weather, but no new paths yet
+  // The drift at a place, with the stirring of small eddies once in the bay's own flow.
+  // Every mat has its own, the same each time it is followed.
+  function drifter(key) {
+    const wind = v.map((c, i) => c - set[i]);
+    const stir = Math.sqrt((2 * eddies) / eddyLasts);
+    const chance = (n) => {
+      const r = Math.sin(n * 12.9898 + key * 78.233) * 43758.5453;
+      return 3.46 * (r - Math.floor(r) - 0.5);
+    };
+    let when = -1, extra = [0, 0];
+    return (x, y, t) => {
+      const c = currentAt(water, set, x, y);
+      if (behind(x, y) < fadeOver) return [c[0] + wind[0], c[1] + wind[1]];
+      const n = Math.floor(t / eddyLasts);
+      if (n !== when) {
+        when = n;
+        extra = [stir * chance(2 * n), stir * chance(2 * n + 1)];
+      }
+      return [c[0] + wind[0] + extra[0], c[1] + wind[1] + extra[1]];
+    };
+  }
+  // Read `driftWeather` again and send every mat in from upstream, through this flow.
+  function weather(flow) {
+    if (flow !== undefined) water = flow && bayWater(flow);
     stale = true;
     v = driftVelocity(scenery.north);
-    inner = driftVelocity(scenery.north, false);
+    set = localFlow(scenery.north).current;
     speed = Math.hypot(...v);
     if (speed < slowestDrift) {
       open = front = 0;
       openLanded = [];
       return;
     }
-    // Leave time for a slower trip inside the bay.
-    cycle = 1950 / Math.min(speed, Math.max(0.3 * speed, Math.hypot(...inner)));
     heading = v.map((c) => c / speed);
+    across = [heading[1], -heading[0]];
+    const reach = (axis) =>
+      outline.map((p) => p[0] * axis[0] + p[1] * axis[1]);
+    lanes = [Math.min(...reach(across)) - 60, Math.max(...reach(across)) + 60];
+    begin = Math.min(-650, Math.min(...reach(heading)) - 150);
+    let trips;
+    ({ count: open, landed: openLanded, trips, rocks: openRocks } = arrivals(null, null));
+    front = (open * (lanes[1] - lanes[0])) / 1500;
+    // Leave time for all but the slowest trips inside the bay.
+    trips.sort((a, b) => a - b);
+    const usual = 1950 / speed;
+    cycle = Math.min(4 * usual, Math.max(usual, trips[Math.floor(0.95 * trips.length)] ?? 0));
     // And for friction with the net, unless the mats hardly move along it.
     const chord = [line.x1 - line.x0, line.y(line.x1) - line.y(line.x0)];
     const size = Math.hypot(...chord);
@@ -6070,11 +6880,6 @@ function createSargassum(scene, run, scenery, breadth, under) {
       onto = Math.abs(v[1] * chord[0] - v[0] * chord[1]) / size;
     const creep = Math.max(1e-6, ahead - seaState.grip * onto);
     cycle += Math.min(1.5 * cycle, 950 / creep - 950 / Math.max(creep, speed));
-    across = [heading[1], -heading[0]];
-    const reach = (axis) =>
-      outline.map((p) => p[0] * axis[0] + p[1] * axis[1]);
-    lanes = [Math.min(...reach(across)) - 60, Math.max(...reach(across)) + 60];
-    begin = Math.min(-650, Math.min(...reach(heading)) - 150);
     // Windrows run along the wind.
     const from = reachAxes(bearing(driftWeather.wind_from), scenery.north);
     const wind = driftWeather.wind_mps > 0 ? from : heading;
@@ -6090,8 +6895,6 @@ function createSargassum(scene, run, scenery, breadth, under) {
       mat.start = upstream(side);
       mat.phase = mat.turn * cycle + ahead / speed;
     }
-    ({ count: open, landed: openLanded } = arrivals(null, null));
-    front = (open * (lanes[1] - lanes[0])) / 1500;
   }
   // Draw as much weed as covers this share of the sea: fewer mats, or larger ones once
   // all are in use.
@@ -6107,13 +6910,13 @@ function createSargassum(scene, run, scenery, breadth, under) {
   }
   const upstream = (side) =>
     [0, 1].map((k) => side * across[k] + begin * heading[k]);
-  const follow = (mat, line, ext, broad = breadth) =>
+  const follow = (mat, key, line, ext, broad = breadth) =>
     driftPath(
       mat.start,
       mat.radius,
       mat.slack,
       v,
-      inner,
+      drifter(key),
       line,
       ext,
       (x, y) => scenery.surveyed(x, y) > -mat.shallow,
@@ -6125,20 +6928,24 @@ function createSargassum(scene, run, scenery, breadth, under) {
     stock(cover);
     line = survey();
     ext = next;
-    for (const mat of mats) {
+    mats.forEach((mat, i) => {
       mat.path =
-        mat.radius ? follow(mat, bare ? null : line, ext) : { end: 0, parts: [] };
+        mat.radius ? follow(mat, i, bare ? null : line, ext) : { end: 0, parts: [] };
       mat.path.end = Math.min(mat.path.end, cycle);
-    }
+    });
   }
   // Evenly spaced mats across the whole approach. Every one that crosses the bay
   // mouth counts, however long its trip. `caught` adds up the metres of approaching front
-  // that first meet each 10 m of the net, and `landed` lists where they strand in the bay.
+  // that first meet each 10 m of the net, `landed` lists where they strand in the bay and
+  // `trips` how long the ones that entered it took. `rocks` counts those that end on the
+  // headlands on either side, where the surf breaks them up.
   function arrivals(line, ext) {
     const caught = new Array(line ? (ext ? 95 : 75) : 0).fill(0);
-    if (speed < slowestDrift) return { count: 0, caught, landed: [] };
-    let count = 0;
-    const landed = [];
+    if (speed < slowestDrift) return { count: 0, caught, landed: [], trips: [], rocks: 0 };
+    let count = 0,
+      rocks = 0;
+    const landed = [],
+      trips = [];
     const lane = (lanes[1] - lanes[0]) / 1500;
     for (let i = 0; i < 1500; i++) {
       const mat = {
@@ -6146,11 +6953,12 @@ function createSargassum(scene, run, scenery, breadth, under) {
         // The same spread of sizes as the drawn mats, in a fixed order.
         radius: 0.5 + 2.1 * ((i * 0.618) % 1) ** 1.8,
         slack: ((i * 0.4142) % 1) ** 1.4,
-        shallow: 0.25 + 0.7 * ((i * 0.7321) % 1),
+        shallow: 0.2 + 0.3 * ((i * 0.7321) % 1),
       };
-      const path = follow(mat, line, ext, () => 1);
-      if (path.entered) count++;
-      if (path.entered && path.beach) landed.push(path.beach);
+      const path = follow(mat, i, line, ext, () => 1);
+      if (path.entered) count++, trips.push(path.end);
+      if (path.ashore) landed.push(path.beach);
+      if (path.onRocks) rocks++;
       const { met } = path;
       if (!met) continue;
       const cell =
@@ -6159,14 +6967,19 @@ function createSargassum(scene, run, scenery, breadth, under) {
           : Math.min(74, Math.floor((75 * (met.at - line.x0)) / (line.x1 - line.x0)));
       caught[cell] += lane;
     }
-    return { count, caught, landed };
+    return { count, caught, landed, trips, rocks };
   }
   // Share of the sargassum that would enter with no barrier at all, or null if
   // this drift would bring none, and where the rest meets the net.
+  // `ashore` is the share that lands on the bay's beach. The rest drifts out again or is
+  // still afloat after some hours.
   function share(ext, none = false) {
-    if (none) return { share: open ? 1 : null, caught: [], landed: openLanded };
-    const { count, caught, landed } = arrivals(survey(), ext);
-    return { share: open ? Math.min(1, count / open) : null, caught, landed };
+    const { count, caught, landed, rocks } = none
+      ? { count: open, caught: [], landed: openLanded, rocks: openRocks }
+      : arrivals(survey(), ext);
+    const part = (n) => (open ? Math.min(1, n / open) : null);
+    return { share: part(count), ashore: part(landed.length), caught, landed,
+      rocks: open ? rocks / open : 0 };
   }
   // Mats packed against the net, spread over the area the build-up gives.
   const mostPacked = 2600;
@@ -6202,15 +7015,17 @@ function createSargassum(scene, run, scenery, breadth, under) {
   function strand(landed, m3) {
     stranded = [];
     if (!landed.length || !(m3 > 0)) return;
-    const pace = Math.hypot(...inner),
-      ahead = inner.map((c) => c / pace);
-    // Mats ground a little way out. The waves carry the weed on to the waterline.
+    // Mats ground a little way out. The waves carry the weed on to the nearest waterline.
+    const ways = Array.from({ length: 16 }, (_, k) => [
+      Math.cos((k * Math.PI) / 8),
+      Math.sin((k * Math.PI) / 8),
+    ]);
     const shore = landed.map(([x, y]) => {
-      for (let i = 0; i < 80 && scenery.surveyed(x, y) < -0.05; i++) {
-        x += ahead[0];
-        y += ahead[1];
-      }
-      return [x, y];
+      for (let far = 0; far < 80; far += 2)
+        for (const [a, b] of ways)
+          if (scenery.surveyed(x + a * far, y + b * far) >= -0.05)
+            return [x + a * far, y + b * far, a, b];
+      return [x, y, 0, 1];
     });
     const spot = ([x, y]) => Math.round(x / 10) + "," + Math.round(y / 10);
     const crowd = new Map();
@@ -6226,14 +7041,14 @@ function createSargassum(scene, run, scenery, breadth, under) {
       const back = width(p) * random(),
         aside = 6 * (random() - 0.5);
       stranded.push({
-        x: p[0] - back * ahead[0] - aside * ahead[1],
-        y: p[1] - back * ahead[1] + aside * ahead[0],
+        x: p[0] - back * p[2] - aside * p[3],
+        y: p[1] - back * p[3] + aside * p[2],
         radius,
       });
     }
   }
-  weather();
-  route(null);
+  // Nothing drifts until the first flow is in.
+  for (const mat of mats) mat.path = { end: 0, parts: [] };
 
   const geometry = new T.InstancedBufferGeometry();
   const quad = new T.PlaneGeometry(2, 2, 4, 4);
@@ -6246,9 +7061,11 @@ function createSargassum(scene, run, scenery, breadth, under) {
   geometry.setAttribute("placed", placed);
   for (let i = 0; i < mats.length + mostPacked + mostStranded; i++) placed.setW(i, random());
   const wave = run.wave;
+  const surfed = new T.InstancedBufferAttribute(new Float32Array(placed.count * 2), 2)
+    .setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("surfed", surfed);
+  const here = [0, 0, 0, 0];
   const uniforms = {
-    bedMap: { value: scenery.depthMap },
-    bedBox: { value: scenery.depthBox },
     swell: {
       value: new T.Vector3(wave.amplitude_m, wave.k_rad_m, wave.omega_rad_s),
     },
@@ -6264,8 +7081,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
     // Same surface as sea.js: the saved wave near the rig, then depth-limited swell.
     vertexShader: `
       attribute vec4 placed;
-      uniform sampler2D bedMap;
-      uniform vec4 bedBox;
+      attribute vec2 surfed;
       uniform vec3 swell;
       uniform vec2 centre;
       uniform float clockS;
@@ -6280,11 +7096,10 @@ function createSargassum(scene, run, scenery, breadth, under) {
         weave = local*size + 97.*vec2(key, fract(key*57.31));
         float a = 6.2832*fract(key*13.7);
         vec2 p = placed.xy + size*mat2(cos(a),sin(a),-sin(a),cos(a))*(local*vec2(1.25,.8));
-        float least = texture2D(bedMap,(p-bedBox.xy)*bedBox.zw).g*25.5;
-        float limit = min(1.,.39*least/max(swell.x,.001));
+        float limit = surfed.x;
         limit *= 1.-smoothstep(700.,950.,max(abs(p.x-50.),abs(p.y)));
         vec2 rim = 1.-smoothstep(vec2(150.),vec2(205.),abs(p-centre));
-        float h = swell.x*mix(limit,1.,rim.x*rim.y)*cos(swell.y*p.y-swell.z*clockS);
+        float h = swell.x*mix(limit,1.,rim.x*rim.y)*cos(swell.y*p.y+surfed.y-swell.z*clockS);
         above = step(h,cameraPosition.y);
         vec3 world = vec3(p.x,h+.06*above-.03,-p.y);
         vec3 eye = cameraPosition-world;
@@ -6331,7 +7146,13 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const t = (((time + mat.phase) % cycle) + cycle) % cycle;
     if (t > path.end) return null;
     const { x0, x1 } = line;
-    const part = path.parts.findLast((p) => t >= p.since);
+    let low = 0;
+    for (let high = path.parts.length; high - low > 1; ) {
+      const middle = (low + high) >> 1;
+      if (path.parts[middle].since <= t) low = middle;
+      else high = middle;
+    }
+    const part = path.parts[low];
     const beached = t >= path.land;
     let x, y;
     if (part.kind === "ext") {
@@ -6369,6 +7190,8 @@ function createSargassum(scene, run, scenery, breadth, under) {
     speed: () => speed,
     cycle: () => cycle,
     velocity: () => v,
+    current: (x, y) => currentAt(water, set, x, y),
+    follow,
     weather,
     locate,
     route,
@@ -6401,6 +7224,11 @@ function createSargassum(scene, run, scenery, breadth, under) {
         placed.setXYZ(mats.length + packed.length + k, mat.x, mat.y, mat.radius),
       );
       geometry.instanceCount = mats.length + packed.length + stranded.length;
+      for (let i = 0; i < geometry.instanceCount; i++) {
+        surf.read(here, placed.getX(i), placed.getY(i));
+        surfed.setXY(i, here[0], here[1]);
+      }
+      surfed.needsUpdate = true;
       placed.needsUpdate = true;
     },
     dispose() {
@@ -6412,7 +7240,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
   };
 }
 ;
-      /* global THREE, scene, camera, run, anchor, view, field, scenery */
+      /* global THREE, scene, camera, run, anchor, view, field, scenery, surf */
 
 // A seamless spectrum of capillary slopes (RG) and two wider patterns (BA).
 // Sampling this texture only changes the lighting, never the wave elevations.
@@ -6607,20 +7435,21 @@ function ocean() {
     vertexShader: `
       varying vec3 world;
       varying vec3 waveNormal;
+      // The waves here: height over the open sea's, lag of the crests in radians, share
+      // that is breaking, and whitewater at the shore.
+      attribute vec4 surf;
+      varying vec4 surfHere;
       #ifdef FAR
-      uniform sampler2D bedMap;
-      uniform vec4 bedBox;
       uniform vec3 swell;
       uniform float clockS;
       #endif
       void main() {
         world = position;
+        surfHere = surf;
         #ifdef FAR
-        // Height stays below the breaking limit of the shallowest water crossed.
-        float least = texture2D(bedMap, (vec2(world.x,-world.z)-bedBox.xy)*bedBox.zw).g*25.5;
-        float limit = min(1., .39*least/max(swell.x,.001));
+        float limit = surf.x;
         limit *= 1.-smoothstep(700.,950.,max(abs(world.x-50.),abs(world.z)));
-        float phase = -swell.y*world.z - swell.z*clockS;
+        float phase = -swell.y*world.z + surf.y - swell.z*clockS;
         world.y = swell.x*limit*cos(phase);
         waveNormal = normalize(vec3(0.,1.,-swell.x*limit*swell.y*sin(phase)));
         #else
@@ -6638,9 +7467,16 @@ function ocean() {
       uniform bool cutaway;
       varying vec3 world;
       varying vec3 waveNormal;
+      varying vec4 surfHere;
       const mat2 turn = mat2(.8, .6, -.6, .8);
       float square(float v) {return v*v;}
       float sat(float v) {return clamp(v, 0., 1.);}
+      float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+      }
 
       void main() {
         #ifdef FAR
@@ -6700,15 +7536,28 @@ function ocean() {
           float reflection = min(.9,fresnel + cloud*.09);
           color = sqrt(mix(color*color,reflected*reflected,reflection));
           color += vec3(1.,.98,.89)*glint;
-          // Illustrative whitewater at the shoreline and where the swell first meets shoal water.
-          float lace = smoothstep(.38,.62, b.z+.5+.5*c.w);
-          float wash = 1.-smoothstep(0.,.5,column+.1*sin(.9*t+6.*a.z));
-          // Whitewater where the limit is falling fastest, strongest on the crests.
-          vec2 seaward = (vec2(world.x,-world.z-10.)-bedBox.xy)*bedBox.zw;
-          float shoaling = (texture2D(bedMap,seaward).g*25.5-bedDepth.y)/10.;
-          float breaking = (1.-smoothstep(.7,1.1,.39*bedDepth.y/max(swell.x,.001)))*smoothstep(.012,.07,shoaling);
-          float crest = breaking*smoothstep(.2,.95,cos(-swell.y*world.z-swell.z*t+.5+2.*a.z))*step(.05,swell.x);
-          color = mix(color,vec3(.93,.97,.96),max(wash*(.3+.7*lace),.85*crest*(.15+.85*lace)));
+          // Whitewater where the solved waves break. A share of each crest, in stretches of
+          // some 30 m, carries a white front and leaves streaks of foam behind it.
+          float lace = mix(smoothstep(.38,.62, b.z+.5+.5*c.w),.62,smoothstep(150.,600.,dist));
+          float th = -swell.y*world.z + surfHere.y - swell.z*t;
+          float crest = floor(th/6.2832+.5);
+          // Crests are never quite straight. The shift fades out between two of them.
+          float bow = noise(vec2(world.x/38.,crest*3.7))+.5*noise(vec2(world.x/13.,crest*5.1))-.75;
+          th += (1.5*bow+.9*a.z)*cos(.5*(th-6.2832*crest));
+          float ahead = th-6.2832*crest;
+          float at = world.x/30.+17.3*crest;
+          float luck = .72*noise(vec2(at,crest*1.37+.5))+.28*noise(vec2(at*4.3,crest*2.9));
+          luck = smoothstep(.12,.88,luck);
+          // Foam outlives the crest that made it, so more of the sea is white than breaks.
+          float foamy = 1.-pow(1.-sat(surfHere.z-.02),6.);
+          float breaks = smoothstep(-.1,.3,foamy-luck)*step(.01,foamy);
+          float front = smoothstep(.4+1.2*breaks,.8*breaks,ahead)*smoothstep(-1.4,-.3,ahead);
+          float trail = .75*smoothstep(-3.1,-.6,ahead)*step(ahead,0.);
+          float white = max(breaks*max(front*(.6+.4*lace),trail*lace),.55*foamy*foamy*lace);
+          // The wash on the beach, and surges against the rocks.
+          float edgeWash = (1.-smoothstep(0.,.35,column+.1*sin(.9*t+6.*a.z)))*(.3+.7*lace);
+          float surge = smoothstep(0.,.55,surfHere.w+.5*a.w)*(.7+.3*cos(th-.6))*(.55+.45*lace)*step(.01,surfHere.w);
+          color = mix(color,vec3(.93,.97,.96),sat(max(max(.95*white,edgeWash),surge)));
           float mist = smoothstep(300.,4500.,dist)*(1.-smoothstep(.22,.85,v.y));
           color = mix(color,vec3(.66,.83,.88),.9*mist);
         } else {
@@ -6766,9 +7615,12 @@ function ocean() {
     return values;
   }
   const middle = wide ? 50 : anchor.x;
-  // Crests of a regular wave run along the reach, so four columns carry it.
+  // Crests of a regular wave run along the reach, so few columns carry it.
   const xs = regular
-    ? [-reach, -rim, rim, reach].map((x) => middle + x)
+    ? (run.route
+        ? Array.from({ length: 29 }, (_, i) => ((i - 14) * reach) / 14)
+        : [-reach, -rim, rim, reach]
+      ).map((x) => middle + x)
     : axis(middle, wide ? 58 : 7, wide ? 52 : 27);
   const ys = axis(
     wide ? 0 : -anchor.z,
@@ -6804,16 +7656,39 @@ function ocean() {
   };
   const calmX = settle(xs),
     calmY = settle(ys);
-  const limit = (x, y) =>
-    swell[0] ? Math.min(1, (0.39 * scenery.least(x, y)) / swell[0]) : 0;
+  // The waves at every point of both meshes, read again whenever they change.
+  const nearSurf = new T.BufferAttribute(new Float32Array(width * height * 4), 4);
+  geom.setAttribute("surf", nearSurf);
+  const farGeometry = farSea(),
+    farPlace = farGeometry.getAttribute("position");
+  if (!farGeometry.getAttribute("surf"))
+    farGeometry.setAttribute("surf", new T.BufferAttribute(new Float32Array(farPlace.count * 4), 4));
+  let surfSeen = -1;
+  function readSurf() {
+    if (surfSeen === surf.version) return;
+    surfSeen = surf.version;
+    const out = [0, 0, 0, 0],
+      farSurf = farGeometry.getAttribute("surf");
+    for (let i = 0; i < farPlace.count; i++) {
+      surf.read(out, farPlace.getX(i), -farPlace.getZ(i));
+      farSurf.array.set(out, 4 * i);
+    }
+    for (let i = 0; i < heights.length; i++) {
+      surf.read(out, xs[i % width], ys[Math.floor(i / width)]);
+      nearSurf.array.set(out, 4 * i);
+    }
+    farSurf.needsUpdate = nearSurf.needsUpdate = true;
+    last = null;
+  }
   const outside = new T.ShaderMaterial({ ...shader, defines: { FAR: 1 } });
-  const beyond = new T.Mesh(farSea(), outside);
+  const beyond = new T.Mesh(farGeometry, outside);
   beyond.name = "Swell";
   beyond.frustumCulled = false;
   beyond.renderOrder = 2;
   scene.add(beyond);
   let last = null;
   function sample() {
+    readSurf();
     const t = uniforms.clockS.value;
     if (last === t) return;
     // Centre a regular-wave row on the tracked post to avoid interpolation at the measurement point.
@@ -6832,8 +7707,8 @@ function ocean() {
           saved * heights[i] +
           (1 - saved) *
             swell[0] *
-            limit(xs[i % width], y) *
-            Math.cos(swell[1] * y - swell[2] * t);
+            nearSurf.array[4 * i] *
+            Math.cos(swell[1] * y + nearSurf.array[4 * i + 1] - swell[2] * t);
       position.setY(i, heights[i]);
       if (regular && !wide) position.setZ(i, -ys[Math.floor(i / width)]);
     }
@@ -6899,7 +7774,7 @@ function ocean() {
 ;
     </script>
     <script>
-      /* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+      /* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, createBay, localFlow, stretches, stretchOf, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -6912,7 +7787,7 @@ const shownAtStart = (query.get("show") || "").split(",");
 // Survey overlays start hidden. A shared link lists the ones to show.
 const optional = ["contours", "soundings", "coverage"];
 // Scenery the Cycles still does not draw.
-const scenic = new Set(["land", "route", "places", "barrier", "extension", ...optional]);
+const scenic = new Set(["land", "route", "places", "barrier", "extension", "currents", ...optional]);
 const layers = {
   hidden: new Set(
     layerInputs
@@ -7130,6 +8005,7 @@ let index = 0,
   playStart = 0,
   startFrame = 0,
   sargassum = null,
+  bay = null, // its waves and currents
   extension = null,
   driftS = 0;
 const waterNames = ["Cutaway", "Water on", "Water off"];
@@ -7737,6 +8613,12 @@ function paint() {
     show: !layers.hidden.has("rafts"),
     wet: water !== 2,
     centre: sea.centre(),
+  });
+  bay.update({
+    t: frame.t_s,
+    currents: Boolean(sargassum) && wide() && water !== 2 && !layers.hidden.has("currents"),
+    water: water !== 2,
+    scale: renderer.domElement.height / Math.tan((camera.fov * Math.PI) / 360) / 2,
   });
   driftNote();
   scene.fog.density =
@@ -8628,16 +9510,56 @@ function conditions() {
     sea = Object.values(seaState).join();
   return { barrier, on, angle, flow, key: [barrier && on && angle, flow, sea, barrier].join("|") };
 }
-const loadsReady = () => !extension || (!solving && conditions().key === solvedKey);
+const loadsReady = () =>
+  !extension ||
+  (!solving && !watering && bay.key() === waterKey() && conditions().key === solvedKey);
+// The bay's waves and currents depend only on the current, the wind and the wave.
+let watering = null;
+const waterKey = () =>
+  [...Object.values(driftWeather), run.wave.amplitude_m, run.assumptions.period_s].join();
+function settleWater() {
+  return (watering ??= (async () => {
+    try {
+      while (extension && bay.key() !== waterKey()) {
+        const key = waterKey(),
+          { wave } = run;
+        el("app").classList.add("solving");
+        const { current, wind } = localFlow(scenery.north);
+        const flow = await bay.solve({
+          current,
+          wind,
+          wave: {
+            height: 2 * wave.amplitude_m,
+            period: run.assumptions.period_s,
+            number: wave.k_rad_m,
+            toward: [0, 1],
+          },
+        });
+        if (extension && key === waterKey()) bay.install(flow, key, wave);
+      }
+    } finally {
+      watering = null;
+      if (!solving) el("app").classList.remove("solving");
+    }
+  })());
+}
 // Bring the panels in step with the controls, then ask for new loads.
 function syncExtension() {
   el("extension").hidden = el("arrivals").hidden = !extension;
   if (!extension) return;
+  // The mats need the water's own answer first.
+  if (bay.key() !== waterKey()) {
+    if (!busy && !watering)
+      settleWater().then(() => {
+        if (!busy) paint();
+      });
+    return;
+  }
   const now = conditions();
   if (now.key !== shownKey) {
     const flowChanged = now.flow !== shownKey.split("|")[1];
     shownKey = now.key;
-    if (flowChanged || seaState.grip !== shownGrip) sargassum.weather();
+    if (flowChanged || seaState.grip !== shownGrip) sargassum.weather(bay.flow());
     shownGrip = seaState.grip;
     const mode = now.on ? "both" : now.barrier ? "main" : "none";
     for (const b of el("barrier-mode").children)
@@ -8672,7 +9594,20 @@ function shares(now, obstacle) {
     "Main barrier and extension at " + signed(now.angle);
   el("share-both").textContent = share;
   el("influx-note").textContent = influxNote(met.share, now.barrier);
-  const m3 = landed(met.share);
+  const m3 = landed(met.ashore);
+  bay.point(sargassum.current);
+  const parts = [0, 0, 0];
+  for (const p of met.landed) parts[stretchOf(p)]++;
+  const onRocks = landed(met.rocks);
+  el("landed-rocks").textContent =
+    onRocks >= 0.5
+      ? "About " + volume(onRocks) + " m³ in " + seaState.hours +
+        " h ends on the rocky headlands, where the surf breaks it up."
+      : "";
+  el("landed-where").textContent = met.landed.length
+    ? "On the bay's beach: " +
+      parts.map((n, i) => stretches[i] + " " + percent(n / met.landed.length)).join(", ") + "."
+    : "";
   el("landed").innerHTML =
     (m3 > 0 && m3 < 1 ? "&lt;1" : "≈ " + volume(m3)) +
     " m³ <span>lands </span>in " + seaState.hours + " h";
@@ -8722,7 +9657,7 @@ async function refresh() {
     solvedKey = now.key;
     sargassum.route(null, cover, true);
     sargassum.pack(null);
-    sargassum.strand(approach.landed, landed(approach.share));
+    sargassum.strand(approach.landed, landed(approach.ashore));
     liveNote();
     if (busy) return;
     pose();
@@ -8771,7 +9706,7 @@ async function refresh() {
     sargassum.pack(mine.result(), obstacle);
     // Later changes may already be waiting, and their own shares are on screen.
     if (conditions().key === now.key) approach = shares(now, obstacle);
-    sargassum.strand(approach.landed, landed(approach.share));
+    sargassum.strand(approach.landed, landed(approach.ashore));
     liveNote();
   } finally {
     if (mine === extension) {
@@ -8953,6 +9888,7 @@ async function acceptBarrierCase(id, data) {
       (site ??= loadSite()),
     ]);
     scenery ??= createSite(scene, ground, rippleMap());
+    bay ??= createBay(scene, scenery);
     if (id !== preset) return;
     if (!next.assumptions?.bridle || !next.frames?.[0]?.lines[0]?.bridle_upper)
       throw new Error("This run has no bridle geometry.");
@@ -8983,13 +9919,16 @@ async function acceptBarrierCase(id, data) {
       el("extension-angle").min = extension.least;
       el("extension-angle").max = extension.most;
       // The file holds a saved storm. Replace it before anything is shown.
+      el("loading").querySelector("span").textContent = "Working out the currents…";
+      await settleWater();
+      if (id !== preset) return;
       syncExtension();
       el("loading").querySelector("span").textContent = "Working out the loads…";
       assembly = createAssembly(scene, run, model);
       await refresh();
       if (id !== preset) return;
       frame = run.frames[0];
-    }
+    } else bay.install(null, "", run.wave);
     const ids = frame.lines.map((l) => l.id);
     const suggested =
       (initializing && query.get("leg")) || run.peak_240hz_line || chosen;
