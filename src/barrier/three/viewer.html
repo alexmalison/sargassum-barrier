@@ -1620,8 +1620,12 @@
         display: grid;
         text-align: right;
       }
-      #landed {
+      :is(#landed, #wave-power) {
         font-size: 0.86em;
+      }
+      #wave-power.breaks {
+        color: #ff8a70;
+        font-weight: 700;
       }
       /* No barrier in the water, so no loads to show. */
       #app.bare
@@ -2740,6 +2744,29 @@
             ></label>
           </fieldset>
           <fieldset>
+            <legend>Waves in the bay</legend>
+            <label
+              ><span>Period</span
+              ><input
+                id="sea-period"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Seconds between waves in the bay"
+              /><output id="sea-period-now"></output
+            ></label>
+            <p id="power-now" aria-live="polite"></p>
+            <p id="power-limits"></p>
+            <p>
+              These are estimates from the charted depths, not limits for the
+              barrier. The mooring loads leave out the blow of a breaking wave.
+            </p>
+            <p>
+              Longer waves break harder on the reefs. The usual swell here is
+              about 6 s. The mooring loads keep their own 5 s waves.
+            </p>
+          </fieldset>
+          <fieldset>
             <legend>Sargassum on the net</legend>
             <p id="held" aria-live="polite"></p>
             <label
@@ -2839,6 +2866,10 @@
             <span
               id="landed"
               title="Loose volume that reaches the bay's beach in the hours set under Conditions"
+            ></span>
+            <span
+              id="wave-power"
+              title="Wave power at the barrier, per metre of wave crest"
             ></span>
           </div>
         </div>
@@ -3328,8 +3359,9 @@
         bay. Turn an arrow by dragging round its rose, and change its speed with − and +.
         <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
-        screen. It opens with an assumed 0.2 m/s current to the south and an
-        8 m/s wind from the south-east. Mats that meet the barrier or its
+        screen. It opens with the conditions of a drone photograph of 15 April
+        2026: 1 m waves 6.5 s apart, a 4 m/s wind from the east and an estimated
+        0.2 m/s current to the south-west, with the main barrier alone. Mats that meet the barrier or its
         extension slide along it, or stay where the flow presses them on too hard
         to slide. They move at real speed unless you speed them up with the button
         under the case name.

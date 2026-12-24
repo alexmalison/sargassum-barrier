@@ -19,6 +19,8 @@ const layers = {
       .filter(
         (id) =>
           hiddenAtStart.includes(id) ||
+          // The extension waits for its button, or for a link that sets it.
+          (id === "extension" && !query.has("hide") && !query.has("ext")) ||
           (optional.includes(id) && !shownAtStart.includes(id)),
       ),
   ),
@@ -1498,6 +1500,7 @@ const seaSteps = {
     steps: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.8, 1, 0],
     text: (v) => (v ? v.toFixed(2) + " m/s" : "never"),
   },
+  period: { steps: [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10], text: (v) => v + " s" },
 };
 const mostInflux = 50000; // m³ a day
 if (parseFloat(query.get("influx")) >= 0)
@@ -1522,7 +1525,7 @@ function stormFlow() {
     wind_mps: 15,
     wind_from: way(to + 180),
   });
-  Object.assign(seaState, { ...usualSea, influx: 0 });
+  Object.assign(seaState, { ...usualSea, influx: 0, period: 5 });
 }
 const winds = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const wayName = (deg) => winds[Math.round(deg / 45) % 8];
@@ -1730,7 +1733,7 @@ function conditions() {
   const angle = extension.limit(
     Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
   );
-  const flow = Object.values(driftWeather).join(),
+  const flow = [...Object.values(driftWeather), seaState.period].join(),
     sea = Object.values(seaState).join();
   return { barrier, on, angle, flow, key: [barrier && on && angle, flow, sea, barrier].join("|") };
 }
@@ -1740,7 +1743,7 @@ const loadsReady = () =>
 // The bay's waves and currents depend only on the current, the wind and the wave.
 let watering = null;
 const waterKey = () =>
-  [...Object.values(driftWeather), run.wave.amplitude_m, run.assumptions.period_s].join();
+  [...Object.values(driftWeather), run.wave.amplitude_m, seaState.period].join();
 function settleWater() {
   return (watering ??= (async () => {
     try {
@@ -1752,9 +1755,11 @@ function settleWater() {
         const flow = await bay.solve({
           current,
           wind,
+          line: extension.line,
           wave: {
             height: 2 * wave.amplitude_m,
-            period: run.assumptions.period_s,
+            period: seaState.period,
+            drawn: run.assumptions.period_s, // the crests on screen keep the barrier's own
             number: wave.k_rad_m,
             toward: [0, 1],
           },
@@ -1947,15 +1952,38 @@ function weatherText(closed) {
   const w = run.wave;
   return [
     w.amplitude_m
-      ? +(2 * w.amplitude_m).toFixed(3) + " m · " + run.assumptions.period_s + " s waves"
+      ? +(2 * w.amplitude_m).toFixed(3) + " m · " + seaState.period + " s waves"
       : "No waves",
+    ...(w.amplitude_m ? [kilowatts(bay.flow().barrier.power) + " kW/m at the barrier"] : []),
     driftWeather.current_mps.toFixed(2) + " m/s current",
     driftWeather.wind_mps + " m/s wind",
     seaState.influx.toLocaleString("en") + " m³/day influx",
     closed,
   ].join("  ·  ");
 }
+// Wave power at the barrier, how many waves break on it, and when that begins.
+const kilowatts = (watts) => (watts / 1000).toFixed(watts < 9950 ? 1 : 0);
+function powerNote() {
+  const { power, height, breaking, at, first, often } = bay.flow().barrier;
+  const oneIn = breaking >= 0.001 && Math.round(+(1 / breaking).toPrecision(2));
+  el("wave-power").textContent = kilowatts(power) + " kW/m" + (oneIn ? " · breaking" : "");
+  el("wave-power").classList.toggle("breaks", Boolean(oneIn));
+  const place = at < -120 ? "south end" : at > 130 ? "north end" : "middle";
+  el("power-now").textContent = height
+    ? "At the barrier: " + height.toFixed(1) + " m waves, " + kilowatts(power) + " kW/m. " +
+      (oneIn
+        ? "About 1 wave in " + oneIn + " breaks on the " + place + ", " +
+          Math.max(1, Math.round((3600 / seaState.period) * breaking)) + " an hour."
+        : "None break on it.")
+    : "No waves.";
+  const sea = (s) => s.height.toFixed(1) + " m (" + kilowatts(s.power) + " kW/m)";
+  el("power-limits").textContent = first
+    ? "With this period the first few break on the barrier from " + sea(first) +
+      (often ? ", and 1 in 100 from " + sea(often) : "") + "."
+    : "";
+}
 function liveNote() {
+  powerNote();
   const live = extension.result();
   if (layers.hidden.has("barrier")) {
     el("blocked").textContent = "No barrier";
@@ -2760,8 +2788,8 @@ try {
   bind();
   const id = Object.hasOwn(catalog, query.get("case"))
     ? query.get("case")
-    : Object.hasOwn(catalog, "route-case1")
-      ? "route-case1"
+    : Object.hasOwn(catalog, "route-case1-h1")
+      ? "route-case1-h1"
       : "case1";
   el("loading").querySelector("a").href = fallbackLink(id);
   look();

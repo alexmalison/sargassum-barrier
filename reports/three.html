@@ -1620,8 +1620,12 @@
         display: grid;
         text-align: right;
       }
-      #landed {
+      :is(#landed, #wave-power) {
         font-size: 0.86em;
+      }
+      #wave-power.breaks {
+        color: #ff8a70;
+        font-weight: 700;
       }
       /* No barrier in the water, so no loads to show. */
       #app.bare
@@ -2740,6 +2744,29 @@
             ></label>
           </fieldset>
           <fieldset>
+            <legend>Waves in the bay</legend>
+            <label
+              ><span>Period</span
+              ><input
+                id="sea-period"
+                type="range"
+                min="0"
+                step="1"
+                aria-label="Seconds between waves in the bay"
+              /><output id="sea-period-now"></output
+            ></label>
+            <p id="power-now" aria-live="polite"></p>
+            <p id="power-limits"></p>
+            <p>
+              These are estimates from the charted depths, not limits for the
+              barrier. The mooring loads leave out the blow of a breaking wave.
+            </p>
+            <p>
+              Longer waves break harder on the reefs. The usual swell here is
+              about 6 s. The mooring loads keep their own 5 s waves.
+            </p>
+          </fieldset>
+          <fieldset>
             <legend>Sargassum on the net</legend>
             <p id="held" aria-live="polite"></p>
             <label
@@ -2839,6 +2866,10 @@
             <span
               id="landed"
               title="Loose volume that reaches the bay's beach in the hours set under Conditions"
+            ></span>
+            <span
+              id="wave-power"
+              title="Wave power at the barrier, per metre of wave crest"
             ></span>
           </div>
         </div>
@@ -3328,8 +3359,9 @@
         bay. Turn an arrow by dragging round its rose, and change its speed with − and +.
         <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
-        screen. It opens with an assumed 0.2 m/s current to the south and an
-        8 m/s wind from the south-east. Mats that meet the barrier or its
+        screen. It opens with the conditions of a drone photograph of 15 April
+        2026: 1 m waves 6.5 s apart, a 4 m/s wind from the east and an estimated
+        0.2 m/s current to the south-west, with the main barrier alone. Mats that meet the barrier or its
         extension slide along it, or stay where the flow presses them on too hard
         to slide. They move at real speed unless you speed them up with the button
         under the case name.
@@ -4018,6 +4050,14 @@ const bayRules = {
   mixing: 0.3, // m²/s, plus a part from breaking
   breakMixing: 0.5,
   rollerSlope: 0.1,
+  // The north reef breaks in one narrow line in the photographs, where the survey surface
+  // slopes smoothly from 2.5 to 2 m. This crest is inferred from that surf, not measured.
+  crest: { x: [235, 430], y: [195, 225], depth: 1.2 },
+  // Share of the sea that is white, from the energy that breaking takes out of the waves:
+  // none up to the first figure, all of it that much further on. In W/m², fitted to drone
+  // photographs of 16 days.
+  whiteFrom: 6,
+  whiteOver: 100,
   shallowest: 0.3, // m of water kept in the last wet cells
 };
 
@@ -4039,7 +4079,9 @@ function bayGrid(chart, step = 10) {
       for (let a = 0; a < parts; a++)
         for (let b = 0; b < parts; b++) {
           const x = x0 + (i + (a + 0.5) / parts) * step, y = y0 + (j + (b + 0.5) / parts) * step;
-          const height = at(chart.height, x, y);
+          const { crest } = bayRules;
+          const over = x > crest.x[0] && x < crest.x[1] && y > crest.y[0] && y < crest.y[1];
+          const height = Math.max(at(chart.height, x, y), over ? -crest.depth : -Infinity);
           if (at(chart.kind, x, y) === 2 || height > -0.1) continue;
           const cover = at(chart.classes, x, y);
           wet++;
@@ -4081,14 +4123,20 @@ const erf = (x) => {
 
 // Waves marched from the open edge to the beach: they turn with the depth, break where it is
 // shallow (Janssen & Battjes 2007) and rub on the bed. `height` is the significant height.
-function bayWaves(grid, { height, period, toward, number: plain }) {
+// Where only the tallest waves break, no more is white than they and their foam cover. Foam
+// lasts for some six waves (assumed).
+const whiteShare = (lost, breaking) =>
+  Math.min(1 - (1 - Math.min(1, breaking)) ** 6,
+    Math.max(0, (lost - bayRules.whiteFrom) / bayRules.whiteOver));
+
+function bayWaves(grid, { height, period, toward, drawn = period, number: plain }) {
   const { nx, ny, step, depth, fw } = grid, { gravity: g } = bayRules, rho = 1025;
   const size = nx * ny, zeros = () => new Float64Array(size);
   const out = { hrms: zeros(), orbit: zeros(), breaking: zeros(), fx: zeros(), fy: zeros(),
-    pushX: zeros(), pushY: zeros(), broken: zeros(), phase: zeros() };
+    pushX: zeros(), pushY: zeros(), phase: zeros(), white: zeros(), power: zeros(), over: zeros() };
   if (!(height > 0)) return out;
   const omega = (2 * Math.PI) / period;
-  const number = (h) => {
+  const number = (h, omega) => {
     let k = omega ** 2 / g / Math.sqrt(Math.tanh((omega ** 2 * h) / g));
     for (let i = 0; i < 6; i++) {
       const t = Math.tanh(k * h);
@@ -4096,7 +4144,8 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
     }
     return k;
   };
-  const k = depth.map((h) => (h ? number(h) : 0));
+  const k = depth.map((h) => (h ? number(h, omega) : 0));
+  const crests = drawn === period ? k : depth.map((h) => (h ? number(h, (2 * Math.PI) / drawn) : 0));
   const group = (n) => {
     const kh = k[n] * depth[n];
     return (omega / k[n]) * (0.5 + kh / Math.sinh(2 * kh));
@@ -4119,7 +4168,7 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
   const steepest = Math.sin((65 * Math.PI) / 180), inner = 4, dy = step / inner;
   const energy = parts.map(() => new Float64Array(nx));
   // Broken crests hold their push for a way before the water below feels it (the roller).
-  const roll = [new Float64Array(nx), new Float64Array(nx)], white = new Float64Array(nx);
+  const roll = [new Float64Array(nx), new Float64Array(nx)];
   for (let j = 0; j < ny; j++) {
     for (let sub = 0; sub < (j ? inner : 1); sub++) {
       const row = j * nx;
@@ -4157,7 +4206,7 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
       for (let i = 0; i < nx; i++) {
         const n = row + i, h = depth[n];
         if (!h) {
-          roll[0][i] = roll[1][i] = white[i] = 0;
+          roll[0][i] = roll[1][i] = 0;
           continue;
         }
         const cg = group(n);
@@ -4186,9 +4235,12 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
         if (sub === (j ? inner - 1 : 0)) {
           out.hrms[n] = H;
           out.orbit[n] = orbit / Math.SQRT2;
+          out.power[n] = Math.min(total, most) * cg; // W per metre of crest
+          out.over[n] = Math.exp(-R * R); // share of the waves tall enough to break here
         }
         const part = 1 / (j ? inner : 1);
         out.breaking[n] += part * breaks;
+        out.white[n] = whiteShare(out.breaking[n], share);
         parts.forEach(({ kx }, c) => {
           const s = Math.max(-steepest, Math.min(steepest, kx[i] / k[n]));
           const f = (dy * breaks * (energy[c][i] / total) * k[n]) / omega / rho;
@@ -4200,8 +4252,6 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
           f[n] += (part * roll[axis][i] * given) / dy;
           roll[axis][i] *= 1 - given;
         });
-        white[i] += (Math.min(1, share) - white[i]) * given;
-        out.broken[n] = white[i];
       }
     }
     // For drawing: how far the crests lag a sea of even depth, in radians, from 150 m
@@ -4210,7 +4260,7 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
       const { kx } = parts[(parts.length - 1) / 2];
       for (let i = 0; i < nx; i++) {
         const n = j * nx + i, a = Math.max(0, i - 1), b = Math.min(nx - 1, i + 1);
-        const ahead = depth[n] ? Math.sqrt(k[n] ** 2 - Math.min(k[n], Math.abs(kx[i])) ** 2) : plain;
+        const ahead = depth[n] ? crests[n] * Math.sqrt(1 - Math.min(1, Math.abs(kx[i]) / k[n]) ** 2) : plain;
         out.phase[n] = 0.25 * (out.phase[n - i - nx + a] + 2 * out.phase[n - nx] +
           out.phase[n - i - nx + b]) + (ahead - plain) * step;
       }
@@ -4226,6 +4276,37 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
     }
   }
   return out;
+}
+
+// The waves along the barrier, given as [along, shoreward] points: significant height in m,
+// power in W per metre of crest, and the share of waves that break where most do.
+function wavesOnLine(grid, waves, line) {
+  const { nx, step, x0, y0, depth } = grid;
+  const out = { height: 0, power: 0, breaking: 0, at: line[0][0], depth: 0 };
+  for (const [x, y] of line) {
+    const n = Math.floor((y - y0) / step) * nx + Math.floor((x - x0) / step);
+    out.height += (Math.SQRT2 * waves.hrms[n]) / line.length;
+    out.power += waves.power[n] / line.length;
+    if (waves.over[n] > out.breaking)
+      Object.assign(out, { breaking: waves.over[n], at: x, depth: depth[n] });
+  }
+  return out;
+}
+// The sea in which a given share of the waves breaks somewhere on the barrier, or null
+// where even 6 m waves do not.
+function seaThatBreaks(grid, wave, line, share) {
+  const ny = Math.ceil((Math.max(...line.map((p) => p[1])) - grid.y0) / grid.step) + 1;
+  const strip = { ...grid, ny, depth: grid.depth.subarray(0, grid.nx * ny) };
+  const at = (height) =>
+    wavesOnLine(strip, bayWaves(strip, { ...wave, height, number: 0 }), line);
+  let low = 0.2, high = 6;
+  if (at(high).breaking < share) return null;
+  for (let i = 0; i < 9; i++) {
+    const height = (low + high) / 2;
+    if (at(height).breaking < share) low = height;
+    else high = height;
+  }
+  return { height: high, power: at(high).power };
 }
 
 // Wind stress over density, in m²/s² (Garratt 1977).
@@ -4423,7 +4504,8 @@ function bayFlow(grid, { current, wind, wave }, options = {}) {
   // Back to cell centres, with the balance of water left over in each cell.
   const out = { u: new Float32Array(size), v: new Float32Array(size), setup: new Float32Array(size),
     pushX: Float32Array.from(waves.pushX), pushY: Float32Array.from(waves.pushY),
-    hrms: Float32Array.from(waves.hrms), broken: Float32Array.from(waves.broken),
+    hrms: Float32Array.from(waves.hrms), white: Float32Array.from(waves.white),
+    power: Float32Array.from(waves.power), over: Float32Array.from(waves.over),
     phase: Float32Array.from(waves.phase), breaking: Float32Array.from(waves.breaking), leak: 0,
     unsteady: 0, steps };
   for (let j = 0; j < ny; j++)
@@ -4446,8 +4528,10 @@ function bayCurrents(chart, conditions) {
   const rough = bayGrid(chart, 20), grid = bayGrid(chart, 10);
   const start = { ...bayFlow(rough, conditions), grid: rough };
   const flow = bayFlow(grid, conditions, { start, seconds: 5400 });
-  const { nx, ny, step, x0, y0 } = grid;
-  return { ...flow, nx, ny, step, x0, y0, wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
+  const { nx, ny, step, x0, y0 } = grid, { line, wave } = conditions;
+  const barrier = line && { ...wavesOnLine(grid, flow, line),
+    first: seaThatBreaks(grid, wave, line, 0.001), often: seaThatBreaks(grid, wave, line, 0.01) };
+  return { ...flow, ...(barrier && { barrier }), nx, ny, step, x0, y0, wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
 }
 
     </script>
@@ -5976,6 +6060,7 @@ const usualSea = {
   // Current square to the net, in m/s, above which mats go under it. 0 holds them always.
   // Assumed: the usual figure for oil booms. None was found for sargassum.
   escape: 0.35,
+  period: 6.5, // s between waves, for the surf and currents in the bay. The loads keep 5 s.
 };
 const seaState = { ...usualSea };
 
@@ -6142,6 +6227,7 @@ function createLive(scene, run, saved) {
     angle: () => state.angle,
     on: () => state.on,
     result: () => result,
+    line: saved.posts.map(([x, y]) => [x, y]),
     obstacle,
     escapes: (angle, current, limit) => escapesAt(saved, tension, angle, current, limit),
     async solve({ on, angle, sea, current, wind }) {
@@ -6182,7 +6268,7 @@ function createLive(scene, run, saved) {
 // page draws from them: arrows, spray on the rocks, and the surf that sea.js reads.
 const surf = {
   version: 0,
-  read: null, // (out, x, y): height ratio, crest lag, share breaking, white at the shore
+  read: null, // (out, x, y): height ratio, crest lag, share of the sea white, white at the shore
 };
 
 const baySource = () => document.getElementById("bay-source").textContent;
@@ -6266,10 +6352,10 @@ function createBay(scene, scenery) {
     out[0] = amplitude ? Math.min(1, (0.39 * least) / amplitude) : 0;
     out[1] = 0;
     const steep = (scenery.least(x, y - 10) - least) / 10;
-    out[2] = amplitude && out[0] < 0.95 ? Math.min(0.8, Math.max(0, 14 * steep)) : 0;
+    out[2] = amplitude && out[0] < 0.95 ? Math.min(0.45, Math.max(0, 14 * steep)) : 0;
     out[3] = 0;
   }
-  function solved({ nx, ny, step, x0, y0, wet, hrms, broken, phase }, height) {
+  function solved({ nx, ny, step, x0, y0, wet, hrms, white, phase }, height) {
     const tall = Float32Array.from(hrms, (h) => h / (height / Math.SQRT2 || 1));
     // Waves keep their height up to the land they hit.
     const beside = tall.slice();
@@ -6287,7 +6373,7 @@ function createBay(scene, scenery) {
         (f[n + nx] * (1 - p) + f[n + nx + 1] * p) * q;
       out[0] = Math.min(1.4, read(beside));
       out[1] = read(phase);
-      out[2] = Math.min(1, read(broken));
+      out[2] = read(white);
       const metres = out[0] * height;
       // Rocks throw back what a beach lets run up.
       const wide = rocky(x, y) ? 6 + 18 * metres : 2 + 5 * metres;
@@ -6418,11 +6504,13 @@ function createBay(scene, scenery) {
 // Mats that meet the barrier or its extension slide along it, on whichever side they
 // meet it, or go under it where the current is too fast to hold them. Mats that miss both
 // or go under and reach the bay strand on its beach.
+// As in the owner's drone photograph of 15 April 2026. The wind is from a weather archive and
+// the current is fitted to the edge of the stained water.
 const usualWeather = {
   current_mps: 0.2,
-  current_to: 180, // degrees from north that it flows towards
-  wind_mps: 8,
-  wind_from: 135, // degrees from north that it blows from
+  current_to: 215, // degrees from north that it flows towards
+  wind_mps: 4,
+  wind_from: 90, // degrees from north that it blows from
   windage: 0.03, // share of the wind speed passed to the mats, waves included
 };
 const driftWeather = { ...usualWeather };
@@ -7436,7 +7524,7 @@ function ocean() {
       varying vec3 world;
       varying vec3 waveNormal;
       // The waves here: height over the open sea's, lag of the crests in radians, share
-      // that is breaking, and whitewater at the shore.
+      // of the sea that is white, and whitewater at the shore.
       attribute vec4 surf;
       varying vec4 surfHere;
       #ifdef FAR
@@ -7548,9 +7636,10 @@ function ocean() {
           float at = world.x/30.+17.3*crest;
           float luck = .72*noise(vec2(at,crest*1.37+.5))+.28*noise(vec2(at*4.3,crest*2.9));
           luck = smoothstep(.12,.88,luck);
-          // Foam outlives the crest that made it, so more of the sea is white than breaks.
-          float foamy = 1.-pow(1.-sat(surfHere.z-.02),6.);
-          float breaks = smoothstep(-.1,.3,foamy-luck)*step(.01,foamy);
+          // White fronts and trails fill under half of the water between two crests, so a
+          // larger share of the crests has to break.
+          float foamy = sat(2.2*surfHere.z);
+          float breaks = smoothstep(0.,.2,foamy-luck)*step(.004,foamy);
           float front = smoothstep(.4+1.2*breaks,.8*breaks,ahead)*smoothstep(-1.4,-.3,ahead);
           float trail = .75*smoothstep(-3.1,-.6,ahead)*step(ahead,0.);
           float white = max(breaks*max(front*(.6+.4*lace),trail*lace),.55*foamy*foamy*lace);
@@ -7795,6 +7884,8 @@ const layers = {
       .filter(
         (id) =>
           hiddenAtStart.includes(id) ||
+          // The extension waits for its button, or for a link that sets it.
+          (id === "extension" && !query.has("hide") && !query.has("ext")) ||
           (optional.includes(id) && !shownAtStart.includes(id)),
       ),
   ),
@@ -9274,6 +9365,7 @@ const seaSteps = {
     steps: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.8, 1, 0],
     text: (v) => (v ? v.toFixed(2) + " m/s" : "never"),
   },
+  period: { steps: [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10], text: (v) => v + " s" },
 };
 const mostInflux = 50000; // m³ a day
 if (parseFloat(query.get("influx")) >= 0)
@@ -9298,7 +9390,7 @@ function stormFlow() {
     wind_mps: 15,
     wind_from: way(to + 180),
   });
-  Object.assign(seaState, { ...usualSea, influx: 0 });
+  Object.assign(seaState, { ...usualSea, influx: 0, period: 5 });
 }
 const winds = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const wayName = (deg) => winds[Math.round(deg / 45) % 8];
@@ -9506,7 +9598,7 @@ function conditions() {
   const angle = extension.limit(
     Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
   );
-  const flow = Object.values(driftWeather).join(),
+  const flow = [...Object.values(driftWeather), seaState.period].join(),
     sea = Object.values(seaState).join();
   return { barrier, on, angle, flow, key: [barrier && on && angle, flow, sea, barrier].join("|") };
 }
@@ -9516,7 +9608,7 @@ const loadsReady = () =>
 // The bay's waves and currents depend only on the current, the wind and the wave.
 let watering = null;
 const waterKey = () =>
-  [...Object.values(driftWeather), run.wave.amplitude_m, run.assumptions.period_s].join();
+  [...Object.values(driftWeather), run.wave.amplitude_m, seaState.period].join();
 function settleWater() {
   return (watering ??= (async () => {
     try {
@@ -9528,9 +9620,11 @@ function settleWater() {
         const flow = await bay.solve({
           current,
           wind,
+          line: extension.line,
           wave: {
             height: 2 * wave.amplitude_m,
-            period: run.assumptions.period_s,
+            period: seaState.period,
+            drawn: run.assumptions.period_s, // the crests on screen keep the barrier's own
             number: wave.k_rad_m,
             toward: [0, 1],
           },
@@ -9723,15 +9817,38 @@ function weatherText(closed) {
   const w = run.wave;
   return [
     w.amplitude_m
-      ? +(2 * w.amplitude_m).toFixed(3) + " m · " + run.assumptions.period_s + " s waves"
+      ? +(2 * w.amplitude_m).toFixed(3) + " m · " + seaState.period + " s waves"
       : "No waves",
+    ...(w.amplitude_m ? [kilowatts(bay.flow().barrier.power) + " kW/m at the barrier"] : []),
     driftWeather.current_mps.toFixed(2) + " m/s current",
     driftWeather.wind_mps + " m/s wind",
     seaState.influx.toLocaleString("en") + " m³/day influx",
     closed,
   ].join("  ·  ");
 }
+// Wave power at the barrier, how many waves break on it, and when that begins.
+const kilowatts = (watts) => (watts / 1000).toFixed(watts < 9950 ? 1 : 0);
+function powerNote() {
+  const { power, height, breaking, at, first, often } = bay.flow().barrier;
+  const oneIn = breaking >= 0.001 && Math.round(+(1 / breaking).toPrecision(2));
+  el("wave-power").textContent = kilowatts(power) + " kW/m" + (oneIn ? " · breaking" : "");
+  el("wave-power").classList.toggle("breaks", Boolean(oneIn));
+  const place = at < -120 ? "south end" : at > 130 ? "north end" : "middle";
+  el("power-now").textContent = height
+    ? "At the barrier: " + height.toFixed(1) + " m waves, " + kilowatts(power) + " kW/m. " +
+      (oneIn
+        ? "About 1 wave in " + oneIn + " breaks on the " + place + ", " +
+          Math.max(1, Math.round((3600 / seaState.period) * breaking)) + " an hour."
+        : "None break on it.")
+    : "No waves.";
+  const sea = (s) => s.height.toFixed(1) + " m (" + kilowatts(s.power) + " kW/m)";
+  el("power-limits").textContent = first
+    ? "With this period the first few break on the barrier from " + sea(first) +
+      (often ? ", and 1 in 100 from " + sea(often) : "") + "."
+    : "";
+}
 function liveNote() {
+  powerNote();
   const live = extension.result();
   if (layers.hidden.has("barrier")) {
     el("blocked").textContent = "No barrier";
@@ -10536,8 +10653,8 @@ try {
   bind();
   const id = Object.hasOwn(catalog, query.get("case"))
     ? query.get("case")
-    : Object.hasOwn(catalog, "route-case1")
-      ? "route-case1"
+    : Object.hasOwn(catalog, "route-case1-h1")
+      ? "route-case1-h1"
       : "case1";
   el("loading").querySelector("a").href = fallbackLink(id);
   look();

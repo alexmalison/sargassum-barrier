@@ -15,6 +15,7 @@ const usualSea = {
   // Current square to the net, in m/s, above which mats go under it. 0 holds them always.
   // Assumed: the usual figure for oil booms. None was found for sargassum.
   escape: 0.35,
+  period: 6.5, // s between waves, for the surf and currents in the bay. The loads keep 5 s.
 };
 const seaState = { ...usualSea };
 
@@ -181,6 +182,7 @@ function createLive(scene, run, saved) {
     angle: () => state.angle,
     on: () => state.on,
     result: () => result,
+    line: saved.posts.map(([x, y]) => [x, y]),
     obstacle,
     escapes: (angle, current, limit) => escapesAt(saved, tension, angle, current, limit),
     async solve({ on, angle, sea, current, wind }) {

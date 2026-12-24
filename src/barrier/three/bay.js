@@ -4,7 +4,7 @@
 // page draws from them: arrows, spray on the rocks, and the surf that sea.js reads.
 const surf = {
   version: 0,
-  read: null, // (out, x, y): height ratio, crest lag, share breaking, white at the shore
+  read: null, // (out, x, y): height ratio, crest lag, share of the sea white, white at the shore
 };
 
 const baySource = () => document.getElementById("bay-source").textContent;
@@ -88,10 +88,10 @@ function createBay(scene, scenery) {
     out[0] = amplitude ? Math.min(1, (0.39 * least) / amplitude) : 0;
     out[1] = 0;
     const steep = (scenery.least(x, y - 10) - least) / 10;
-    out[2] = amplitude && out[0] < 0.95 ? Math.min(0.8, Math.max(0, 14 * steep)) : 0;
+    out[2] = amplitude && out[0] < 0.95 ? Math.min(0.45, Math.max(0, 14 * steep)) : 0;
     out[3] = 0;
   }
-  function solved({ nx, ny, step, x0, y0, wet, hrms, broken, phase }, height) {
+  function solved({ nx, ny, step, x0, y0, wet, hrms, white, phase }, height) {
     const tall = Float32Array.from(hrms, (h) => h / (height / Math.SQRT2 || 1));
     // Waves keep their height up to the land they hit.
     const beside = tall.slice();
@@ -109,7 +109,7 @@ function createBay(scene, scenery) {
         (f[n + nx] * (1 - p) + f[n + nx + 1] * p) * q;
       out[0] = Math.min(1.4, read(beside));
       out[1] = read(phase);
-      out[2] = Math.min(1, read(broken));
+      out[2] = read(white);
       const metres = out[0] * height;
       // Rocks throw back what a beach lets run up.
       const wide = rocky(x, y) ? 6 + 18 * metres : 2 + 5 * metres;

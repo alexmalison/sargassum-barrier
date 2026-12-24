@@ -65,10 +65,78 @@ def test_water_enters_over_the_reefs_and_leaves_by_the_middle(april):
     assert mean(april, "u", -300, 350, -60, -10) == pytest.approx(-0.2, abs=0.04)
 
 
-def test_waves_break_where_the_photograph_shows_them(april):
-    middle = mean(april, "broken", -60, 130, 230, 330)
-    for place in [(240, 430, 205, 240), (-320, -140, 170, 250), (-480, -350, 90, 140)]:
-        assert mean(april, "broken", *place) > 4 * middle
+# White water in drone photographs laid on the map, as shares of the north reef, the south
+# reef, the deep gap between them and the water from 300 to 430 m. Photographs of the days with
+# the heights and periods given, from the Open-Meteo archive.
+photographed = {
+    "2026-04-15": ((1.12, 6.4), (0.115, 0.126, 0.000, 0.023)),
+    "2026-03-16": ((1.24, 5.9), (0.132, 0.091, 0.022, 0.037)),
+    "2026-02-28": ((0.66, 6.25), (0.015, 0.038, 0.000, 0.001)),
+    "2025-06-09": ((0.84, 5.9), (0.049, 0.062, 0.000, 0.002)),
+    "2025-05-15": ((0.88, 5.15), (0.103, 0.063, 0.002, 0.013)),
+}
+
+
+@pytest.mark.parametrize("day", photographed)
+def test_the_sea_is_white_where_the_photographs_show_it(day):
+    (height, period), seen = photographed[day]
+    flow = solve(height=height, period=period, toward=(0, 1))
+    places = [
+        (200, 430, 150, 290),
+        (-330, -120, 120, 290),
+        (-110, 170, 120, 290),
+        (-300, 420, 300, 430),
+    ]
+    white = [mean(flow, "white", *place) for place in places]
+    assert white == pytest.approx(seen, abs=0.08)
+    # Calm behind the reefs, as in every photograph.
+    assert white[3] < 0.05 and white[2] < 0.03
+
+
+def test_the_north_reef_breaks_in_one_line(april):
+    """About a quarter white in the strip and calm on either side, as photographed."""
+    assert mean(april, "white", 240, 420, 195, 230) > 0.2
+    assert mean(april, "white", 240, 420, 240, 300) < 0.03
+    assert mean(april, "white", 240, 420, 130, 170) < 0.05
+
+
+def test_taller_waves_break_farther_out():
+    """The outer edge of the surf on both reefs moves to sea as the waves grow."""
+    for x0, x1 in [(260, 420), (-300, -200)]:
+        edges = []
+        for height in (0.5, 1, 1.5, 2, 3):
+            flow = solve(height=height, period=6.5, toward=(0, 1))
+            rows = np.arange(-60, 260, 10)
+            edges.append(next(y for y in rows if mean(flow, "white", x0, x1, y, y + 10) > 0.05))
+        assert edges == sorted(edges, reverse=True) and edges[0] - edges[-1] > 80
+
+
+def test_wave_power_and_breaking_on_the_barrier():
+    """Power follows linear theory, and breaking starts at the shallow south end."""
+    rows = javascript(
+        """const line=JSON.parse(args[0]),grid=bayGrid(chart,10),out=[];
+        for(const period of [5,6.5,8,10]){const row={period,seas:[]};
+          for(const height of [1,2,3,4]){const wave={height,period,toward:[0,1]};
+            row.seas.push(wavesOnLine(grid,bayWaves(grid,wave),line))}
+          row.first=seaThatBreaks(grid,{period,toward:[0,1]},line,.001);
+          row.often=seaThatBreaks(grid,{period,toward:[0,1]},line,.01);out.push(row)}
+        return out""",
+        json.dumps([[x, 0] for x in range(-380, 365, 5)]),
+    )
+    for row in rows:
+        calm = row["seas"][0]
+        omega = 2 * np.pi / row["period"]
+        k = next(k for k in np.arange(0.01, 1, 1e-5) if 9.81 * k * np.tanh(k * 7.4) > omega**2)
+        group = omega / k * (0.5 + k * 7.4 / np.sinh(2 * k * 7.4))
+        assert calm["power"] == pytest.approx(
+            1025 * 9.81 * calm["height"] ** 2 / 16 * group, rel=0.07
+        )
+        assert calm["breaking"] < 1e-4
+        shares = [sea["breaking"] for sea in row["seas"]]
+        assert shares == sorted(shares) and shares[-1] > 0.01
+        assert row["seas"][-1]["at"] < -200
+        assert 0.2 < row["first"]["height"] < row["often"]["height"] < 3
+        assert 8e3 < row["first"]["power"] < 12e3 and 14e3 < row["often"]["power"] < 21e3
 
 
 def test_stained_water_keeps_to_the_photographed_side(april):

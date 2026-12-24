@@ -13,6 +13,14 @@ const bayRules = {
   mixing: 0.3, // m²/s, plus a part from breaking
   breakMixing: 0.5,
   rollerSlope: 0.1,
+  // The north reef breaks in one narrow line in the photographs, where the survey surface
+  // slopes smoothly from 2.5 to 2 m. This crest is inferred from that surf, not measured.
+  crest: { x: [235, 430], y: [195, 225], depth: 1.2 },
+  // Share of the sea that is white, from the energy that breaking takes out of the waves:
+  // none up to the first figure, all of it that much further on. In W/m², fitted to drone
+  // photographs of 16 days.
+  whiteFrom: 6,
+  whiteOver: 100,
   shallowest: 0.3, // m of water kept in the last wet cells
 };
 
@@ -34,7 +42,9 @@ function bayGrid(chart, step = 10) {
       for (let a = 0; a < parts; a++)
         for (let b = 0; b < parts; b++) {
           const x = x0 + (i + (a + 0.5) / parts) * step, y = y0 + (j + (b + 0.5) / parts) * step;
-          const height = at(chart.height, x, y);
+          const { crest } = bayRules;
+          const over = x > crest.x[0] && x < crest.x[1] && y > crest.y[0] && y < crest.y[1];
+          const height = Math.max(at(chart.height, x, y), over ? -crest.depth : -Infinity);
           if (at(chart.kind, x, y) === 2 || height > -0.1) continue;
           const cover = at(chart.classes, x, y);
           wet++;
@@ -76,14 +86,20 @@ const erf = (x) => {
 
 // Waves marched from the open edge to the beach: they turn with the depth, break where it is
 // shallow (Janssen & Battjes 2007) and rub on the bed. `height` is the significant height.
-function bayWaves(grid, { height, period, toward, number: plain }) {
+// Where only the tallest waves break, no more is white than they and their foam cover. Foam
+// lasts for some six waves (assumed).
+const whiteShare = (lost, breaking) =>
+  Math.min(1 - (1 - Math.min(1, breaking)) ** 6,
+    Math.max(0, (lost - bayRules.whiteFrom) / bayRules.whiteOver));
+
+function bayWaves(grid, { height, period, toward, drawn = period, number: plain }) {
   const { nx, ny, step, depth, fw } = grid, { gravity: g } = bayRules, rho = 1025;
   const size = nx * ny, zeros = () => new Float64Array(size);
   const out = { hrms: zeros(), orbit: zeros(), breaking: zeros(), fx: zeros(), fy: zeros(),
-    pushX: zeros(), pushY: zeros(), broken: zeros(), phase: zeros() };
+    pushX: zeros(), pushY: zeros(), phase: zeros(), white: zeros(), power: zeros(), over: zeros() };
   if (!(height > 0)) return out;
   const omega = (2 * Math.PI) / period;
-  const number = (h) => {
+  const number = (h, omega) => {
     let k = omega ** 2 / g / Math.sqrt(Math.tanh((omega ** 2 * h) / g));
     for (let i = 0; i < 6; i++) {
       const t = Math.tanh(k * h);
@@ -91,7 +107,8 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
     }
     return k;
   };
-  const k = depth.map((h) => (h ? number(h) : 0));
+  const k = depth.map((h) => (h ? number(h, omega) : 0));
+  const crests = drawn === period ? k : depth.map((h) => (h ? number(h, (2 * Math.PI) / drawn) : 0));
   const group = (n) => {
     const kh = k[n] * depth[n];
     return (omega / k[n]) * (0.5 + kh / Math.sinh(2 * kh));
@@ -114,7 +131,7 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
   const steepest = Math.sin((65 * Math.PI) / 180), inner = 4, dy = step / inner;
   const energy = parts.map(() => new Float64Array(nx));
   // Broken crests hold their push for a way before the water below feels it (the roller).
-  const roll = [new Float64Array(nx), new Float64Array(nx)], white = new Float64Array(nx);
+  const roll = [new Float64Array(nx), new Float64Array(nx)];
   for (let j = 0; j < ny; j++) {
     for (let sub = 0; sub < (j ? inner : 1); sub++) {
       const row = j * nx;
@@ -152,7 +169,7 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
       for (let i = 0; i < nx; i++) {
         const n = row + i, h = depth[n];
         if (!h) {
-          roll[0][i] = roll[1][i] = white[i] = 0;
+          roll[0][i] = roll[1][i] = 0;
           continue;
         }
         const cg = group(n);
@@ -181,9 +198,12 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
         if (sub === (j ? inner - 1 : 0)) {
           out.hrms[n] = H;
           out.orbit[n] = orbit / Math.SQRT2;
+          out.power[n] = Math.min(total, most) * cg; // W per metre of crest
+          out.over[n] = Math.exp(-R * R); // share of the waves tall enough to break here
         }
         const part = 1 / (j ? inner : 1);
         out.breaking[n] += part * breaks;
+        out.white[n] = whiteShare(out.breaking[n], share);
         parts.forEach(({ kx }, c) => {
           const s = Math.max(-steepest, Math.min(steepest, kx[i] / k[n]));
           const f = (dy * breaks * (energy[c][i] / total) * k[n]) / omega / rho;
@@ -195,8 +215,6 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
           f[n] += (part * roll[axis][i] * given) / dy;
           roll[axis][i] *= 1 - given;
         });
-        white[i] += (Math.min(1, share) - white[i]) * given;
-        out.broken[n] = white[i];
       }
     }
     // For drawing: how far the crests lag a sea of even depth, in radians, from 150 m
@@ -205,7 +223,7 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
       const { kx } = parts[(parts.length - 1) / 2];
       for (let i = 0; i < nx; i++) {
         const n = j * nx + i, a = Math.max(0, i - 1), b = Math.min(nx - 1, i + 1);
-        const ahead = depth[n] ? Math.sqrt(k[n] ** 2 - Math.min(k[n], Math.abs(kx[i])) ** 2) : plain;
+        const ahead = depth[n] ? crests[n] * Math.sqrt(1 - Math.min(1, Math.abs(kx[i]) / k[n]) ** 2) : plain;
         out.phase[n] = 0.25 * (out.phase[n - i - nx + a] + 2 * out.phase[n - nx] +
           out.phase[n - i - nx + b]) + (ahead - plain) * step;
       }
@@ -221,6 +239,37 @@ function bayWaves(grid, { height, period, toward, number: plain }) {
     }
   }
   return out;
+}
+
+// The waves along the barrier, given as [along, shoreward] points: significant height in m,
+// power in W per metre of crest, and the share of waves that break where most do.
+function wavesOnLine(grid, waves, line) {
+  const { nx, step, x0, y0, depth } = grid;
+  const out = { height: 0, power: 0, breaking: 0, at: line[0][0], depth: 0 };
+  for (const [x, y] of line) {
+    const n = Math.floor((y - y0) / step) * nx + Math.floor((x - x0) / step);
+    out.height += (Math.SQRT2 * waves.hrms[n]) / line.length;
+    out.power += waves.power[n] / line.length;
+    if (waves.over[n] > out.breaking)
+      Object.assign(out, { breaking: waves.over[n], at: x, depth: depth[n] });
+  }
+  return out;
+}
+// The sea in which a given share of the waves breaks somewhere on the barrier, or null
+// where even 6 m waves do not.
+function seaThatBreaks(grid, wave, line, share) {
+  const ny = Math.ceil((Math.max(...line.map((p) => p[1])) - grid.y0) / grid.step) + 1;
+  const strip = { ...grid, ny, depth: grid.depth.subarray(0, grid.nx * ny) };
+  const at = (height) =>
+    wavesOnLine(strip, bayWaves(strip, { ...wave, height, number: 0 }), line);
+  let low = 0.2, high = 6;
+  if (at(high).breaking < share) return null;
+  for (let i = 0; i < 9; i++) {
+    const height = (low + high) / 2;
+    if (at(height).breaking < share) low = height;
+    else high = height;
+  }
+  return { height: high, power: at(high).power };
 }
 
 // Wind stress over density, in m²/s² (Garratt 1977).
@@ -418,7 +467,8 @@ function bayFlow(grid, { current, wind, wave }, options = {}) {
   // Back to cell centres, with the balance of water left over in each cell.
   const out = { u: new Float32Array(size), v: new Float32Array(size), setup: new Float32Array(size),
     pushX: Float32Array.from(waves.pushX), pushY: Float32Array.from(waves.pushY),
-    hrms: Float32Array.from(waves.hrms), broken: Float32Array.from(waves.broken),
+    hrms: Float32Array.from(waves.hrms), white: Float32Array.from(waves.white),
+    power: Float32Array.from(waves.power), over: Float32Array.from(waves.over),
     phase: Float32Array.from(waves.phase), breaking: Float32Array.from(waves.breaking), leak: 0,
     unsteady: 0, steps };
   for (let j = 0; j < ny; j++)
@@ -441,6 +491,8 @@ function bayCurrents(chart, conditions) {
   const rough = bayGrid(chart, 20), grid = bayGrid(chart, 10);
   const start = { ...bayFlow(rough, conditions), grid: rough };
   const flow = bayFlow(grid, conditions, { start, seconds: 5400 });
-  const { nx, ny, step, x0, y0 } = grid;
-  return { ...flow, nx, ny, step, x0, y0, wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
+  const { nx, ny, step, x0, y0 } = grid, { line, wave } = conditions;
+  const barrier = line && { ...wavesOnLine(grid, flow, line),
+    first: seaThatBreaks(grid, wave, line, 0.001), often: seaThatBreaks(grid, wave, line, 0.01) };
+  return { ...flow, ...(barrier && { barrier }), nx, ny, step, x0, y0, wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
 }

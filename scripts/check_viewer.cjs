@@ -187,7 +187,7 @@ async function net(page) {
   console.log("The net stands out from the water by", gains.map(Math.round));
 }
 
-// Sargassum drifts west, slides down the barrier and enters only by the north gap.
+// Sargassum drifts south-west, slides down the barrier and enters only by the north gap.
 async function drift(page) {
   await page.click("[data-barrier=main]");
   await ready(page);
@@ -244,7 +244,8 @@ async function drift(page) {
   assert.equal(seen.crossed, 0, "Sargassum passed through the net");
   assert.equal(seen.wrong, 0, "Sargassum moved north");
   assert(seen.held > 500 && seen.entered > 100, JSON.stringify(seen));
-  assert(seen.east < -0.1 && Math.abs(seen.northward) < 0.1);
+  // 0.2 m/s to 215° and 3% of a 4 m/s east wind.
+  assert(Math.abs(seen.east + 0.235) < 0.01 && Math.abs(seen.northward + 0.164) < 0.01);
   assert(await page.isVisible("#drift"));
   const start = await page.evaluate(() => (play(true), driftS));
   // Real speed by default: the drift clock keeps pace with the wall clock.
@@ -314,7 +315,7 @@ async function roses(page) {
   await page.click('#current-rose [data-nudge="1"]');
   await ready(page);
   const after = await now();
-  assert(Math.abs(after.current_mps - 0.4) < 1e-9 && after.wind_mps === 9);
+  assert(Math.abs(after.current_mps - 0.4) < 1e-9 && after.wind_mps === before.wind_mps + 1);
   assert(after.current_to !== before.current_to && after.current_to % 5 === 0);
   assert.notEqual(after.solvedKey, before.solvedKey);
   const shown = await page.evaluate(() => {
@@ -402,8 +403,8 @@ async function clearPanels(page) {
 
 // The reader sets the current and wind. Mats follow them past either face of the net.
 async function flow(page) {
-  assert.match(await page.innerText("#current-rose"), /0\.20 m\/s\s+to S/);
-  assert.match(await page.innerText("#wind-rose"), /8 m\/s\s+from SE/);
+  assert.match(await page.innerText("#current-rose"), /0\.20 m\/s\s+to SW/);
+  assert.match(await page.innerText("#wind-rose"), /4 m\/s\s+from E/);
   assert.doesNotMatch(await page.evaluate(() => viewLink()), /[?&](wind|current)=/);
   await roses(page);
   await page.click("#wind-rose .face");
@@ -524,7 +525,8 @@ async function currents(page) {
       south: at(-280, -200, 200, (x, y) => sargassum.current(x, y)[1]),
       middle: at(0, 80, 260, (x, y) => sargassum.current(x, y)[1]),
       north: at(380, 420, 250, (x, y) => sargassum.current(x, y)[1]),
-      reefs: [at(-300, -160, 210, white), at(260, 420, 225, white)],
+      reefs: [[-300, -200, 130], [260, 420, 195]].map(([x0, x1, y0]) =>
+        [0, 10, 20, 30].reduce((sum, y) => sum + at(x0, x1, y0 + y, white) / 4, 0)),
       deep: at(-40, 100, 260, white),
       arrows: scene.getObjectByName("Bay currents").visible,
       leak: bay.flow().leak,
@@ -681,6 +683,20 @@ async function piles(page, calm) {
   assert(some.pull > none.pull && most.pull > some.pull);
   for (const r of results) assert(Math.abs(r.met - r.rest) < 1e-6 * (1 + r.met));
   assert.match(await page.evaluate(() => viewLink()), /influx=9000&sea=1%2C48%2C0\.5%2C20/);
+  // Longer waves break harder on the north reef, and leave the loads' own waves alone.
+  const reef = () => page.evaluate(() => {
+    const f = bay.flow(), n = Math.floor((215 - f.y0) / f.step) * f.nx + Math.floor((330 - f.x0) / f.step);
+    return { white: f.white[n], period: run.assumptions.period_s };
+  });
+  const short = await reef();
+  await page.evaluate(() => {
+    el("sea-period").value = seaSteps.period.steps.indexOf(8);
+    el("sea-period").dispatchEvent(new Event("input"));
+  });
+  await ready(page);
+  const long = await reef();
+  assert.equal(await page.textContent("#sea-period-now"), "8 s");
+  assert(long.white > short.white + 0.02 && long.period === short.period);
   await page.click("#usual-flow");
   await ready(page);
   assert(Object.keys(calm).length === Object.keys(await peakRopes(page)).length);
@@ -826,7 +842,7 @@ async function gone(page) {
   assert.deepEqual(none.drawn, [false, false, false]);
   assert(none.met === 0 && none.packed === 0 && none.stranded > 10 * before.stranded);
   assert.equal(none.share, "100% enters bay");
-  assert.match(none.landed, /^≈ (9\d|100) m³ .*in 24 h$/);
+  assert.match(none.landed, /^≈ ([89]\d|100) m³ .*in 24 h$/);
   for (const id of ["#end-tensions", "#leg-tension", "#station"])
     assert(await page.isHidden(id), id + " still shows with no barrier");
   assert(await page.isVisible("#bare-note"));
@@ -845,7 +861,8 @@ async function gone(page) {
 async function whole(page) {
   await open(
     page,
-    url.replace("case=case1", "case=route-case1").replace("surface", "bay"),
+    url.replace("case=case1", "case=route-case1").replace("surface", "bay") +
+      "&current=0.2,180&wind=8,135&sea=1,24,0.5,20,0.35,5&ext=-25",
   );
   const state = await page.evaluate(() => {
     const leg = frame.lines.find((l) => l.id === "O3") || frame.lines[0];
@@ -885,12 +902,41 @@ async function whole(page) {
   console.log("Verified the whole-route case, its bed and the section seam.");
 }
 
-async function conditions(page) {
-  await open(
-    page,
-    url.replace("case=case1", "case=route-case1").replace("surface", "bay"),
-  );
+async function opening(page) {
+  // It opens as in the photograph of 15 April 2026.
+  await open(page, url.split("?")[0]);
+  const start = await page.evaluate(() => ({
+    preset, height: 2 * run.wave.amplitude_m, ...driftWeather, period: seaState.period,
+    extension: !layers.hidden.has("extension"), landed: approach.ashore,
+  }));
+  console.log("Opens with", start);
+  assert.equal([start.height, start.period, start.wind_mps, start.wind_from,
+    start.current_mps, start.current_to].join(), "1,6.5,4,90,0.2,215");
+  assert(!start.extension);
+  const power = () => page.evaluate(() => ({
+    shown: el("wave-power").textContent, note: el("power-now").textContent,
+    limits: el("power-limits").textContent, watts: bay.flow().barrier.power,
+  }));
+  const calm = await power();
+  console.log(calm);
+  assert.match(calm.shown, /^3\.\d kW\/m$/);
+  assert.match(calm.note, /None break on it/);
+  assert.match(calm.limits, /from 1\.\d m .* 1 in 100 from 2\.\d m/);
+  await open(page, url.split("?")[0] + "?case=route-case1-h3&view=bay");
+  const rough = await power();
+  console.log(rough);
+  assert.match(rough.shown, /breaking/);
+  assert.match(rough.note, /breaks on the south end/);
+  assert(rough.watts > 6 * calm.watts);
+}
+
+const wholeBay = url.replace("case=case1", "case=route-case1").replace("surface", "bay");
+async function drifting(page) {
+  await open(page, wholeBay);
   await drift(page);
+}
+async function flowing(page) {
+  await open(page, wholeBay);
   await flow(page);
 }
 
@@ -1051,6 +1097,8 @@ async function clean(page) {
     assert(box.y < 40 && (name === "wind" ? box.x > 300 : box.x < 20));
   }
   // The extension slider and the share that enters the bay lie between them.
+  await page.tap('[data-barrier="both"]');
+  await ready(page);
   const [left, middle, right] = await Promise.all(
     ["#current-rose", "#extension", "#wind-rose"].map((id) =>
       page.locator(id).boundingBox(),
@@ -1143,7 +1191,8 @@ async function release(page) {
 const parts = {
   desktop: { mobile: false, run: [desktop, bay, net, release] },
   whole: { mobile: false, run: [whole] },
-  conditions: { mobile: false, run: [conditions] },
+  conditions: { mobile: false, run: [opening, drifting] },
+  flow: { mobile: false, run: [flowing] },
   phone: { mobile: true, run: [touch, closeup, open, reach] },
   clean: { mobile: true, run: [clearPanels, open, clean] },
 };

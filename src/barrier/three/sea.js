@@ -194,7 +194,7 @@ function ocean() {
       varying vec3 world;
       varying vec3 waveNormal;
       // The waves here: height over the open sea's, lag of the crests in radians, share
-      // that is breaking, and whitewater at the shore.
+      // of the sea that is white, and whitewater at the shore.
       attribute vec4 surf;
       varying vec4 surfHere;
       #ifdef FAR
@@ -306,9 +306,10 @@ function ocean() {
           float at = world.x/30.+17.3*crest;
           float luck = .72*noise(vec2(at,crest*1.37+.5))+.28*noise(vec2(at*4.3,crest*2.9));
           luck = smoothstep(.12,.88,luck);
-          // Foam outlives the crest that made it, so more of the sea is white than breaks.
-          float foamy = 1.-pow(1.-sat(surfHere.z-.02),6.);
-          float breaks = smoothstep(-.1,.3,foamy-luck)*step(.01,foamy);
+          // White fronts and trails fill under half of the water between two crests, so a
+          // larger share of the crests has to break.
+          float foamy = sat(2.2*surfHere.z);
+          float breaks = smoothstep(0.,.2,foamy-luck)*step(.004,foamy);
           float front = smoothstep(.4+1.2*breaks,.8*breaks,ahead)*smoothstep(-1.4,-.3,ahead);
           float trail = .75*smoothstep(-3.1,-.6,ahead)*step(ahead,0.);
           float white = max(breaks*max(front*(.6+.4*lace),trail*lace),.55*foamy*foamy*lace);
