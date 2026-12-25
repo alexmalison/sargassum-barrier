@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half Moon Bay • 200 m extension scenarios</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#102f3a;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:40px 4%}header{border-top:5px solid #00756f;padding:20px 0 8px}
+nav{display:flex;gap:8px 20px;flex-wrap:wrap;margin-bottom:18px;font-size:14px}
+section{padding:24px 0;border-top:1px solid #bcd3d2}h1,h2,h3{line-height:1.15;letter-spacing:-.025em;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px);max-width:780px}h2{font-size:26px}h3{font-size:18px;margin-top:24px}
+p{margin:10px 0 17px;max-width:84ch}b,strong,a{color:#006761}.tag{font-size:12px;letter-spacing:.13em;font-weight:750;text-transform:uppercase;color:#056763;margin-bottom:15px}
+.intro{font-size:19px;max-width:72ch}.fig{padding:20px;background:white;border:1px solid #d3e2df;border-radius:12px;margin:20px 0}
+select,button{font:inherit;padding:6px 10px;background:white;color:#13404d;border:1px solid #a6c1c1;border-radius:6px;max-width:100%}
+button{cursor:pointer}button:hover{background:#e0efea}label{display:block;font-size:14px;font-weight:600}
+.tools,.stats,.slider{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.stats{margin:15px 0}.stats div{flex:1 0 125px}.stats span{display:block;font-size:26px;font-weight:700;color:#006761}
+input{accent-color:#00756f;flex:1;min-width:115px}svg{display:block;width:100%;height:265px;cursor:crosshair}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+td,th{text-align:right;border-bottom:1px solid #d6e2df;padding:9px 10px}td:first-child,th:first-child{text-align:left}
+thead{color:#536a72}tr.key{background:#dceee8;font-weight:600}.small,small{color:#49636b;font-size:14px}
+summary{cursor:pointer;font-weight:650}details{padding:14px 0}output{width:45px;font-size:20px;font-weight:750}
+@media(max-width:520px){main{padding:20px 14px}.fig{padding:13px}.stats div{flex-basis:110px}.stats span{font-size:23px}.slider{gap:7px}button{font-size:13px}}
+@media print{body{background:white}main{padding:0}.fig,table,tr,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}.table{overflow:visible}td,th{padding:5px;font-size:12px}.slider{display:none}section{padding:12px 0}}
+</style>
+<main>
+<nav aria-label="Project and downloads">
+<a href="../../index.html#reports">← All reports</a>
+<a href="../../reports/three.html?case=route-case1-h1&amp;view=bay&amp;ext=-25">View −25° in 3D</a>
+<a href="angles.csv" download>Angle summary (CSV)</a>
+<a href="scenarios.csv" download>All scenarios (CSV)</a>
+</nav>
+<header>
+<div class="tag">Half Moon Bay &nbsp; / &nbsp; Sargassum barrier &nbsp; / &nbsp; 200 m extension</div>
+<h1>Keep −25° as the field reference</h1>
+<p class="intro" id="lead"></p>
+<p>Zero continues the last 50 m of the main barrier. Negative angles turn toward shore. Moving from −25° to −22° would swing the tip 10.5 m seaward along its arc, about one cell of the bay model. The April map shows a 197.58 m line. Every extension tested here is 200 m.</p>
+</header>
+<section>
+<div class="tag">01 &nbsp; / &nbsp; Transport</div>
+<h2>How much reaches the beach?</h2>
+<p>Each comparison starts with an empty barrier and follows 24 hours of steady conditions. The 60 core cases have equal weight. Local current frequencies are unknown, so these averages describe the experiment.</p>
+<div class="fig">
+<div class="tools"><label for="flow">Imposed current</label><select id="flow"></select></div>
+<div class="stats" id="stats" aria-live="polite"></div>
+<div class="small">Mean beach deposits in m³ over 24 h · lower is better</div>
+<svg id="chart" role="img" aria-label="Beach volume against extension angle"></svg>
+<div class="slider"><output id="angle" for="dial"></output><input type="range" id="dial" min="-59" max="20" value="-22" aria-label="Extension angle"><button id="map">Map −25°</button><button id="opt">Best</button></div>
+<div class="small" id="note"></div>
+</div>
+<div class="table" id="transport"></div>
+<p class="small">All volumes are loose m³. Entry is a crossing count by volume. Weed held on the net can escape later. The last column gives the largest extra beach volume compared with choosing each case’s best extension separately.</p>
+<p id="balance"></p>
+<p id="robust"></p>
+</section>
+<section>
+<div class="tag">02 &nbsp; / &nbsp; Current uncertainty</div>
+<h2>The preferred angle changes with the flow</h2>
+<div class="table" id="groups"></div>
+<p class="small">Each row repeats the same 12 wind and wave combinations. “None” removes the imposed offshore current. Wind and breaking waves still drive local circulation. Bearings are true and point in the direction of flow.</p>
+<p id="influence"></p><p id="grid"></p>
+<p><b>Field priority.</b> Record current speed and direction near the hinge and proposed tip through rising and falling water, synchronized with water level, wind, waves and tracks of real mats. Note what slips beneath the net, what passes around the end and what remains after reversal. These observations can replace equal weights and test the leakage model.</p>
+</section>
+<section>
+<div class="tag">03 &nbsp; / &nbsp; Structural comparison</div>
+<h2>Peak forces on assumed moorings</h2>
+<p>Each value is the largest force in kN across the 60 cases for that layout. The maxima can come from different cases, lines and instants. Each calculation uses the final buildup, at least 60 s of settling and one regular wave cycle at 240 Hz matched to local mean wave energy.</p>
+<div class="table" id="loads"></div>
+<p id="peak"></p>
+<p class="small">22 selected extension angles plus the main barrier alone. Mooring positions are assumed and extension ropes are sized for each angle using the viewer’s optimized tension setting. The forces cannot establish a removal threshold. That requires verified rigging, capacities, anchor holding tests, measured tensions and storm response. This screen omits extreme irregular waves, progressive failures and fatigue.</p>
+</section>
+<section>
+<div class="tag">04 &nbsp; / &nbsp; Sensitivity</div>
+<h2>What changes when assumptions change?</h2>
+<p>Each row uses the same six cases, one change at a time. Read against the first row only. The subset contains two southwest currents and omits the influential April 15 northeast case. The final row covers six hours. Volumes are per run.</p>
+<div class="table" id="checks"></div>
+<p id="level"></p>
+<p class="small">The six cases are April 15 with southwest flow, the viewer opening with no imposed flow, April 20 southwest, June 21 west, June 18 shoreward and December 12 northeast. The windrow test redistributes half the input according to the April 26 drone image.</p>
+</section>
+<section>
+<div class="tag">05 &nbsp; / &nbsp; Inputs and interpretation</div>
+<h2>Wind and offshore waves</h2>
+<div class="table" id="weather"></div>
+<p class="small">Wind at 10 m and wave directions indicate where they come from. Hs is significant wave height. The April 15 fit uses rounded inputs and the opening case is illustrative. Other hours are regional model samples held constant, independent of the imposed currents. Regional data from Open-Meteo, ECMWF ERA5, Météo-France and Copernicus Marine, adapted under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. See the project data catalogue for source grids and dates.</p>
+<h3>How to read the calculations</h3>
+<p>The bay solver uses a 10 m grid, the 2025 survey where available, filled and offshore depths elsewhere, mapped bottom cover and a north reef crest inferred at 1.2 m depth. It traces 1,500 incoming lanes, then routes weed along the net and tracks releases without a second capture. Afloat tracks are capped at six hours in the bay.</p>
+<p>Base settings use a nominal 100 m³/day entering the unprotected bay, 1% surface cover, 300 kg/m³ loose density, 3% windage, 20% background blockage, grip 0.50 and an assumed 0.35 m/s leakage midpoint. Supply across the whole front stays fixed across layouts within a case. It can exceed the bay target, especially when very few paths enter. Some cases have zero entry.</p>
+<p id="outlier"></p>
+<details><summary>CSV column guide</summary>
+<p><a href="angles.csv">angles.csv</a> contains core means and component maxima. <a href="scenarios.csv">scenarios.csv</a> contains all 156 inputs crossed with 80 angles and two controls. Blank force fields mean no solve. “open” has no barrier and “main” has no extension.</p>
+<p>Angle, wind_from, from and current_to use degrees. Wave from = 0 selects shore-normal waves here. Height and level use metres, period uses seconds, windage is percent and escape is m/s. Influx is the nominal daily volume. The group column identifies the changed input. Front equals beach + rocks + held + afloat + outside. Under, overflow and ends are intermediate transfers. South, middle and north divide the beach. Tip depth samples the display grid at the endpoint. Force columns include the leg ID at the maximum where applicable. Cycle drift is the solver’s endpoint displacement in metres.</p>
+</details>
+</section>
+</main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id), num=(v,d=2)=>v.toFixed(d);
+const deg=a=>typeof a==="number"?String(a).replace("-","−")+"°":a==="main"?"Main only":"No barrier";
+const best=y=>y.indexOf(Math.min(...y))-59;
+const row=a=>data.summaryRows.find(r=>r.angle===a);
+const avg=a=>row(a).mean_beach_m3;
+const win=best(data.summaryRows.slice(2).map(r=>r.mean_beach_m3));
+const robust=best(data.summaryRows.slice(2).map(r=>r.worst_excess_m3));
+const flowNames=["All 60 cases","None","0.20 m/s southwest · 215°","0.20 m/s northeast · 035°","0.20 m/s west · 270°","0.35 m/s shoreward · "+num(data.example,1)+"°"];
+flowNames.forEach((s,i)=>el("flow").add(new Option(s,i)));
+const table=(id,head,rows)=>el(id).innerHTML="<table><thead><tr>"+head.map(t=>"<th>"+t+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>'<tr class="'+(r[0]===deg(win)?"key":"")+'">'+r.map(v=>"<td>"+v+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+const say=(id,text)=>el(id).textContent=text;
+const pct=(v,ref)=>num(100*(1-v/ref),1)+"%";
+say("lead",deg(win)+" gives the lowest mean beach volume, "+num(avg(win))+" m³ compared with "+num(avg("main"))+" m³ for the main barrier alone. The extension cuts modeled landings by "+pct(avg(win),avg("main"))+". Its advantage over the mapped angle is just "+num(avg(-25)-avg(win))+" m³ in 24 hours.");
+const pick=["open","main",-35,-30,-25,-24,-23,-22,-20,0];
+table("transport",["Layout","Beach","Bay entry","Held","Worst extra"],pick.map(a=>{
+  const r=row(a);return [deg(a),num(avg(a)),num(r.mean_entry_m3),num(r.mean_held_m3),typeof a==="number"?num(r.worst_excess_m3):"—"];
+}));
+const delta=k=>num(row(win)[k]-row("main")[k]);
+say("balance","Compared with the main alone, "+deg(win)+" leaves "+delta("mean_held_m3")+" m³ more on the net and "+delta("mean_rocks_m3")+" m³ more on rocky shores on average. A reduction in beach landings includes storage and redistribution. It does not measure permanent offshore diversion.");
+say("robust",deg(robust)+" minimizes the worst extra beach volume at "+num(row(robust).worst_excess_m3)+" m³. Every angle from −27° to −21° is within 0.10 m³ of the lowest mean. This band describes the computed curve and carries no statistical confidence level.");
+table("groups",["Flow","Best angle","At best","At −25°","At −22°","Main only"],data.curves.slice(1).map((c,i)=>{
+  const y=c.slice(2).map(a=>a[0]);return [flowNames[i+1],deg(best(y)),... [Math.min(...y),y[34],y[37],c[1][0]].map(v=>num(v))];
+}));
+say("influence","April 15 weather with an imposed 0.20 m/s northeast current gives "+num(data.reef[34])+" m³ on the beach at −25° and "+num(data.reef[37])+" m³ at −22°. The drone image was fitted with southwest flow. This northeast reversal is hypothetical. Dropping this single combination changes the overall minimum to "+deg(data.omitted)+".");
+say("grid","Replacing just that case with the mean of 25 combinations (0.10–0.30 m/s in 0.05 steps, toward 015°–055° in 10° steps) shifts the minimum to "+deg(data.probe)+". The revised 60-case means are "+num(data.probe25)+" m³ at −25° and "+num(data.probe22)+" m³ at −22°. The grid keeps the original case’s total weight of 1/60.");
+const keys=["tension","anchor","bridle_upper","bridle_lower","net"];
+table("loads",["Layout","Rope at eye","Bed","Upper bridle","Lower bridle","Net axial","Bed contact flags"],pick.slice(1).map(a=>{
+  const r=row(a);return [deg(a),...keys.map(k=>num(r["max_"+k+"_kN"])),r.grounding_flags+"/60"];
+}));
+const peakText=a=>deg(a)+" peaks at "+num(row(a).max_tension_kN)+" kN on leg "+row(a).tension_kN_leg+" ("+row(a).tension_kN_case+")";
+say("peak","Rope tension at the buoy eye for "+peakText(-25)+". The corresponding maximum for "+peakText(win)+". A bed contact flag means the skirt may reach bottom during a trough. No contact force is calculated.");
+const tags={core:"Six reference cases",low:"Water level −0.30 m",high:"Water level +0.30 m",survey:"Chart without inferred crest",streaks:"April 26 windrows",light:"Windage 2%",heavy:"Windage 4%",loose:"Grip 0.25",tight:"Grip 0.75",leaky:"Leakage midpoint 0.25 m/s",firm:"Leakage midpoint 0.45 m/s",surge:"Nominal 1,000 m³/day",short:"Duration 6 h"};
+table("checks",["Setting","Best angle","At best (m³)","At −25°","At −22°"],data.sensitivity.map(([k,a,...r])=>[tags[k],deg(a),...r.map(v=>num(v))]));
+const change=k=>num(data.sensitivity.find(r=>r[0]===k)[3]);
+say("level","At −25°, water level alone moves the six-case mean from "+change("low")+" to "+change("high")+" m³. This tests a fixed level offset. The model does not simulate tidal currents or their phase. Changing the assumed leakage midpoint produces a wider spread of "+change("firm")+" to "+change("leaky")+" m³.");
+table("weather",["Profile","Source hour or preset","Wind m/s","From","Hs (m)","Period (s)","From"],data.profiles.map(s=>[s.id.split("-")[0],s.source,num(s.wind_mps),s.wind_from+"°",num(s.height),num(s.period),s.from?s.from+"°":"Shore-normal"]));
+say("outlier","The December 11 northerly wind produces no beach deposits in any of the five baseline current settings. Scaling the full offshore supply to a narrow entrance gives up to 66,385 m³ across the front. Treat those stocks as a numerical sensitivity. Excluding all five December 11 cases leaves the same best beach angle.");
+const chart=el("chart"),dial=el("dial");
+function draw(){
+  const g=+el("flow").value,c=data.curves[g],a=+dial.value,v=c[a+61],y=c.slice(2).map(r=>r[0]),b=best(y);
+  say("angle",deg(a));say("opt","Best "+deg(b));
+  el("stats").innerHTML=["Beach (m³)","Bay entry (m³)","Held at end (m³)"].map((label,i)=>"<div><small>"+label+"</small><span>"+num(v[i])+"</span></div>").join("");
+  say("note","Main only "+num(c[1][0])+" m³ on the beach · Selected extension "+pct(v[0],c[1][0])+" reduction · Best "+num(y[b+59])+" m³.");
+  const w=chart.clientWidth,h=265,x=t=>40+(w-60)*(t+59)/79;
+  const step=Math.ceil(Math.max(...y)/4),top=4*step,Y=t=>h-38-(h-55)*t/top;
+  const line=(x1,y1,x2,y2,color="#d8e4e3")=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+color+'"/>';
+  const text=(x,y,t,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="12" fill="#435e67">'+t+'</text>';
+  let html="";
+  for(let i=0;i<=4;i++) html+=line(40,Y(i*step),w-19,Y(i*step))+text(33,Y(i*step)+4,i*step,"end");
+  for(const k of (w<470?[-59,-40,-20,0,20]:[-59,-50,-40,-30,-20,-10,0,10,20]))html+=text(x(k),h-15,deg(k));
+  html+='<path fill="none" stroke="#00756f" stroke-width="2.8" stroke-linejoin="round" d="'+y.map((d,i)=>(i?"L":"M")+x(i-59)+" "+Y(d)).join(" ")+'"/>';
+  html+=line(x(a),17,x(a),Y(0),"#a65620")+'<circle cx="'+x(a)+'" cy="'+Y(v[0])+'" r="5" stroke="white" stroke-width="1.5" fill="#a65620"/>';
+  chart.innerHTML=html;
+}
+chart.onclick=e=>{dial.value=Math.round(-59+79*(e.clientX-chart.getBoundingClientRect().left-40)/(chart.clientWidth-60));draw()};
+dial.oninput=el("flow").onchange=draw;
+el("map").onclick=()=>{dial.value=-25;draw()};
+el("opt").onclick=()=>{dial.value=best(data.curves[+el("flow").value].slice(2).map(r=>r[0]));draw()};
+window.onresize=draw;draw();
+</script>
+</html>

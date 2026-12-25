@@ -284,7 +284,10 @@
         position: relative;
         padding: 20px 0;
       }
-      .report:nth-child(n + 3) {
+      .report.extension {
+        grid-column: 1 / -1;
+      }
+      .report + .report {
         border-top: 1px solid var(--rule);
       }
       .report > svg:first-child {
@@ -559,9 +562,6 @@
         .groups {
           grid-template-columns: 1fr;
         }
-        .reports .report + .report {
-          border-top: 1px solid var(--rule);
-        }
         .report {
           padding: 17px 0;
           gap: 16px;
@@ -798,6 +798,19 @@
       <section id="reports" aria-labelledby="reports-title">
         <h2 id="reports-title">Interactive reports</h2>
         <div class="reports">
+          <a class="report extension" href="reports/angle-study/extension.html">
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <path d="M4 34h17L37 9" />
+              <path d="M21 34h20" stroke-dasharray="3 4" />
+              <path d="M32 34a11 11 0 0 0-5-9" stroke="#ff9467" />
+              <circle cx="21" cy="34" r="3" fill="#ff9467" stroke="none" />
+            </svg>
+            <div>
+              <strong>200 m extension scenarios</strong>
+              <small>Compare 80 angles across wind, wave and current conditions. Explore beach landings and mooring loads.</small>
+            </div>
+            <svg aria-hidden="true"><use href="#next" /></svg>
+          </a>
           <a class="report" href="reports/limits.html">
             <svg viewBox="0 0 44 44" aria-hidden="true">
               <path d="M5 5v32h35M5 31l9-1 8-5 8-8 9-12" />

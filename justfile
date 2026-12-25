@@ -45,6 +45,10 @@ irregular jobs="1":
     OPENBLAS_NUM_THREADS=1 python -m barrier.irregular --jobs {{ quote(jobs) }}
     just replay
 
+# Compare 200 m extension angles using the bay viewer and its assumed moorings.
+angle-study jobs="5":
+    bash scripts/angle_study.sh {{ quote(jobs) }}
+
 # Track six mooring ropes, anchors, bridle branches and the screen for 30 minutes per seed.
 longrun jobs="1":
     OPENBLAS_NUM_THREADS=1 python -m barrier.longrun --jobs {{ quote(jobs) }}
@@ -148,6 +152,9 @@ verify-three:
     node --check src/barrier/three/bay.js
     node --check src/barrier/three/transport.js
     node --check src/barrier/three/sargassum.js
+    node --check scripts/extension_study.cjs
+    node --check scripts/angle_report.cjs
+    bash -n scripts/angle_study.sh
     node scripts/check_three.cjs
     node scripts/check_transport.cjs
 
