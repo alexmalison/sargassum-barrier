@@ -257,22 +257,20 @@ async function drift(page) {
     return (driftS - a) / ((lastTick - t) / 1000);
   });
   assert(Math.abs(pace - 1) < 0.01, "Sargassum pace " + pace);
-  const slide = await page.evaluate(() => {
-    const mat = sargassum.mats.find((m) => m.path.exit - m.path.hit > 200);
-    const [a, b] = [10, 110].map((t) =>
-      sargassum.locate({ ...mat, phase: 0 }, mat.path.hit + t),
-    );
-    return Math.hypot(b.x - a.x, b.y - a.y) / 100;
+  const { slide, due } = await page.evaluate(() => {
+    for (const mat of sargassum.mats) {
+      const part = mat.path.parts.find(p => p.kind === "main" && Math.abs(p.speed) > 0.04 &&
+        p.until - p.since > 10 && p.until < mat.path.end);
+      if (!part) continue;
+      const [a, b] = [1, 9].map(t => sargassum.locate({ ...mat, phase: 0 }, part.since + t));
+      const { x0, x1 } = sargassum.survey();
+      const cell = approach.grid[Math.floor(75 * ((a.x + b.x) / 2 - x0) / (x1 - x0))];
+      return { slide: Math.abs(b.x - a.x) / 8,
+        due: (Math.abs(cell.along) - seaState.grip * Math.abs(cell.press)) *
+          (x1 - x0) / (75 * cell.length) };
+    }
   });
-  // Drift speed along the net, less the grip times the drift speed square to it.
-  const due = await page.evaluate(() => {
-    const [a, b] = [frame.route.boom[0], frame.route.boom.at(-1)];
-    const size = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const [tx, ty] = [(b[0] - a[0]) / size, (b[1] - a[1]) / size];
-    const [vx, vy] = sargassum.velocity();
-    return Math.abs(vx * tx + vy * ty) - seaState.grip * Math.abs(vy * tx - vx * ty);
-  });
-  assert(due > 0.04 && Math.abs(slide / due - 1) < 0.15, "Speed along the net " + slide + ", due " + due);
+  assert(due > 0.04 && Math.abs(slide / due - 1) < 1e-5, "Speed along the net " + slide + ", due " + due);
   console.log("Real-speed drift:", pace, "× clock,", slide, "m/s along the net");
   await page.click("#drift-rate");
   await page.click("#drift-rate");
@@ -503,6 +501,40 @@ async function flow(page) {
   assert(await page.isHidden("#flow-panel"));
 }
 
+// Exposure, the source of the crest estimate and stock between intervals.
+async function field(page) {
+  await open(page, wholeBay);
+  await page.click("#wind-rose .face");
+  await page.selectOption("#april-day", "4");
+  await page.selectOption("#front-pattern", "april");
+  await ready(page);
+  assert.match(await page.innerText("#april-weather"), /0.7 m from 124°/);
+  assert.match(await page.innerText("#scenario-peaks"), /Upper bridle/);
+  const held = await page.evaluate(() => approach.balance.held);
+  assert(held > 0);
+  await page.click("#keep-stock");
+  await ready(page);
+  assert(Math.abs(await page.evaluate(() => approach.balance.initial) - held) < 0.05);
+  assert.match(await page.evaluate(() => viewLink()), /april=4&rows=april&stock=/);
+  await page.evaluate(() => {
+    el("sea-level").value = seaSteps.level.steps.indexOf(0.15);
+    el("sea-level").dispatchEvent(new Event("input"));
+  });
+  await ready(page);
+  assert.equal(await page.textContent("#sea-level-now"), "+0.15 m");
+  await page.selectOption("#north-reef", "chart");
+  await ready(page);
+  assert.match(await page.evaluate(() => viewLink()), /reef=chart/);
+  assert(await page.evaluate(() => !seaState.inferredCrest && extension.result().scenario.net > 0));
+  await page.click("#clear-stock");
+  await ready(page);
+  assert.equal(await page.evaluate(() => approach.balance.initial), 0);
+  await page.click("#usual-flow");
+  await ready(page);
+  assert.equal(await page.inputValue("#north-reef"), "photo");
+  console.log("Verified April forcing, held stock, level, crest and load comparison.");
+}
+
 // The current set is the one at the barrier. Behind it water comes in over the shallow ends
 // and leaves through the deeper middle, and more waves break on the reefs than there.
 async function currents(page) {
@@ -638,7 +670,7 @@ async function escapes(page) {
     rows.push({ current, escape, pull, ...(await page.evaluate(() => {
       const { arrived_t, held_t, off_t, under_t, past_t } = extension.result();
       return { met: arrived_t, rest: held_t + off_t + under_t + past_t, under: under_t,
-        held: held_t, share: approach.share, ashore: approach.ashore, landed: landed(approach.ashore) };
+        held: held_t, share: approach.share, ashore: approach.ashore, landed: approach.balance.beach / matWeight().loose_kg_m3 };
     })) });
   }
   console.table(rows);
@@ -647,7 +679,8 @@ async function escapes(page) {
     assert(Math.abs(row.met - row.rest) < 1e-6 * (1 + row.met));
     assert(Math.abs(row.landed - 1000 * row.ashore) < 1);
   }
-  assert(slow.under === 0 && never.under === 0 && slow.share < 0.2 && never.share < 0.2);
+  assert(slow.under > 0 && slow.under < slow.met && never.under === 0 && never.share < 0.2);
+  assert(never.share < slow.share && slow.share < fast.share);
   assert(fast.under > 0.99 * fast.met && fast.share > 0.95 && fast.held === 0);
   assert(fast.pull < never.pull);
   await page.click("#usual-flow");
@@ -692,7 +725,8 @@ async function piles(page, calm) {
   // Longer waves break harder on the north reef, and leave the loads' own waves alone.
   const reef = () => page.evaluate(() => {
     const f = bay.flow(), n = Math.floor((215 - f.y0) / f.step) * f.nx + Math.floor((330 - f.x0) / f.step);
-    return { white: f.white[n], period: run.assumptions.period_s };
+    const r = extension.result().scenario;
+    return { white: f.white[n], period: run.assumptions.period_s, scenario: r.period, net: r.net };
   });
   const short = await reef();
   await page.evaluate(() => {
@@ -703,6 +737,7 @@ async function piles(page, calm) {
   const long = await reef();
   assert.equal(await page.textContent("#sea-period-now"), "8 s");
   assert(long.white > short.white + 0.02 && long.period === short.period);
+  assert(long.scenario === 8 && long.net > 0 && short.net > 0 && short.net !== long.net);
   await page.click("#usual-flow");
   await ready(page);
   assert(Object.keys(calm).length === Object.keys(await peakRopes(page)).length);
@@ -714,6 +749,8 @@ async function extends200(page) {
   const seen = await page.evaluate(async () => {
     const out = [];
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    // Isolate geometric crossings from physical leakage in the reef current.
+    seaState.escape = 0;
     for (const deg of [extension.least, -40, -25, -12, 0, 8, extension.most]) {
       el("extension-angle").value = deg;
       el("extension-angle").dispatchEvent(new Event("input"));
@@ -760,7 +797,7 @@ async function extends200(page) {
         return scenery.surveyed(x, y) - z;
       });
       out.push({
-        deg: extension.angle(),
+        deg: extension.angle(), length,
         shown: ((straight - turn) * 180) / Math.PI,
         reach: Math.hypot(tip[0] - hinge[0], tip[1] - hinge[1]),
         crossed,
@@ -784,7 +821,11 @@ async function extends200(page) {
     // Near the beach a buried anchor is taken to lie at least 1 m down.
     assert(s.bed < 1, "Extension anchors left the bed by " + s.bed);
   }
-  assert(seen.every((s) => s.share < 0.05));
+  assert(seen.every(s => s.length === 200 && s.share >= 0));
+  assert(seen.slice(1).every(s => s.share < 0.05));
+  assert(seen[0].share > 0, "The shallow end must not seal the gap to shore");
+  await page.evaluate(() => { seaState.escape = usualSea.escape; paint(); });
+  await ready(page);
   // An east wind finds the gap that opens as the extension swings out to sea.
   const gap = await page.evaluate(async () => {
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -828,7 +869,7 @@ async function extends200(page) {
   await gone(page);
 }
 
-// With the barrier out of the water everything lands on the beach, and it comes back whole.
+// With the barrier out, some weed is still in transit and the rest is accounted for.
 async function gone(page) {
   const read = () =>
     page.evaluate(() => ({
@@ -848,7 +889,14 @@ async function gone(page) {
   assert.deepEqual(none.drawn, [false, false, false]);
   assert(none.met === 0 && none.packed === 0 && none.stranded > 10 * before.stranded);
   assert.equal(none.share, "100% enters bay");
-  assert.match(none.landed, /^≈ ([89]\d|100) m³ .*in 24 h$/);
+  const budget = await page.evaluate(() => {
+    const { beach, afloat, rocks, outside, supplied } = approach.balance;
+    return { volume: beach / matWeight().loose_kg_m3, afloat, supplied,
+      error: beach + afloat + rocks + outside - supplied };
+  });
+  assert(budget.volume > 0 && budget.volume < 100 && budget.afloat > 0);
+  assert(Math.abs(budget.error) < 1e-7 * budget.supplied);
+  assert.equal(none.landed, "≈ " + Math.round(budget.volume) + " m³ lands in 24 h");
   for (const id of ["#end-tensions", "#leg-tension", "#station"])
     assert(await page.isHidden(id), id + " still shows with no barrier");
   assert(await page.isVisible("#bare-note"));
@@ -1200,6 +1248,7 @@ const parts = {
   whole: { mobile: false, run: [whole] },
   conditions: { mobile: false, run: [opening, drifting] },
   flow: { mobile: false, run: [flowing] },
+  field: { mobile: false, run: [field] },
   phone: { mobile: true, run: [touch, closeup, open, reach] },
   clean: { mobile: true, run: [clearPanels, open, clean] },
 };
@@ -1230,6 +1279,13 @@ async function main() {
       });
       page.setDefaultTimeout(90000);
       page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (message) => {
+        if (
+          message.type() === "error" &&
+          message.text().startsWith("THREE.WebGLProgram: Shader Error")
+        )
+          errors.push(message.text());
+      });
       for (const check of run) await check(page);
       await page.close();
     }

@@ -21,15 +21,41 @@ const heldMat = {
 };
 const buildCell = 4; // solver nodes in one cell
 
-// Which cells of the net meet the current too squarely to hold anything. There the mats
-// go under the net. `limit` is the current square to the net in m/s, or 0 for no limit.
-function escaping({ posts }, current, limit) {
-  return Array.from({ length: (posts.length - 1) / buildCell }, (_, c) => {
-    const a = posts[c * buildCell], b = posts[(c + 1) * buildCell];
-    const tx = b[0] - a[0], ty = b[1] - a[1];
-    const square = Math.abs(current[1] * tx - current[0] * ty) / Math.hypot(tx, ty);
-    return limit > 0 && square > limit;
-  });
+// Resolve flow on the same 10 m stretches for transport, animation and net loads.
+// The extension reaches into the bay, where current can vary along its length.
+function netCells(layout, sea) {
+  const { posts, depth } = layout;
+  const cells = [];
+  for (let i = 0; i < posts.length - 1; i += buildCell) {
+    const a = posts[i], b = posts[i + buildCell];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const tx = (b[0] - a[0]) / length, ty = (b[1] - a[1]) / length;
+    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    const current = sea.currentAt ? sea.currentAt(x, y) : sea.current;
+    const [dx, dy] = sea.currentAt
+      ? current.map((u, k) => u + sea.drift[k] - sea.current[k])
+      : sea.drift;
+    const along = dx * tx + dy * ty, press = dy * tx - dx * ty;
+    const slide = Math.sign(along) * Math.max(0, Math.abs(along) - sea.grip * Math.abs(press));
+    const square = current ? Math.abs(current[1] * tx - current[0] * ty) : 0;
+    cells.push({ x, y, tx, ty, length, along, press, slide, square,
+      height: sea.heightAt?.(x, y) ?? sea.height ?? 0,
+      depth: Math.max(0.05, (depth?.[i + buildCell / 2] ?? Infinity) + (sea.level ?? 0)) });
+  }
+  return cells;
+}
+
+// Fraction of arriving weed passing a cell. The setting is the midpoint in
+// calm water. A deeper pile and more wave exposure lower it. All are assumptions.
+function leakage(cell, sea, spec, deep) {
+  if (!sea.escape) return 0;
+  const draft = Math.min(spec.draft_m, cell.depth);
+  const height = Math.min(cell.height, 0.78 * cell.depth);
+  const exposure = height / (height + 2 * spec.freeboard_m || 1) * 5 / (sea.period || 5);
+  const loading = Math.min(1, deep / draft);
+  const threshold = sea.escape * (1 - 0.15 * exposure - 0.2 * loading);
+  const u = Math.min(1, Math.max(0, (cell.square / threshold - 0.75) / 0.5));
+  return u * u * (3 - 2 * u);
 }
 
 // Depth at the net and breadth of a mat holding `mass` kilograms per metre of net.
@@ -40,92 +66,100 @@ function matShape(mass, draft) {
   return [deep, deep < draft ? k * deep : area / draft + (k * draft) / 2];
 }
 
-// `sea`: `drift` as [along, shoreward] m/s of a free mat, `cover` as the share of the sea under
-// mats, `weight` as their kg/m² where it differs from the usual one, `hours` of steady drift, `grip` as friction over pressing force between mats and net,
-// and `caught` as metres of approaching front that first meet each cell of the net.
-// `escapes` marks the cells whose mats go under the net.
-// `closed` marks an outer end against the shore, where nothing slides off.
+// Uniform inputs in kg/s begin when each upstream lane first reaches its cell.
+// A release retains its source cell and time interval for the trip to shore.
 function buildUp(spec, layout, sea) {
   const { posts, main } = layout;
-  const cells = (posts.length - 1) / buildCell,
-    mainCells = (main - 1) / buildCell;
-  const speed = Math.hypot(...sea.drift);
-  const length = new Float64Array(cells),
-    along = new Float64Array(cells),
-    press = new Float64Array(cells),
-    slide = new Float64Array(cells),
-    mass = new Float64Array(cells);
-  let fastest = 0;
-  for (let c = 0; c < cells; c++) {
-    const a = posts[c * buildCell],
-      b = posts[(c + 1) * buildCell];
-    length[c] = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const tx = (b[0] - a[0]) / length[c],
-      ty = (b[1] - a[1]) / length[c];
-    along[c] = sea.drift[0] * tx + sea.drift[1] * ty;
-    press[c] = sea.drift[1] * tx - sea.drift[0] * ty;
-    // The flow drags the mat along the net until friction with the net balances it.
-    slide[c] = Math.sign(along[c]) *
-      Math.max(0, Math.abs(along[c]) - sea.grip * Math.abs(press[c]));
-    fastest = Math.max(fastest, Math.abs(slide[c]));
-  }
-  // What arrives is held, slides off an end, goes under in a fast current or gets past a
-  // band that is too wide. All wet sargassum.
-  let arrived = 0, off = 0, under = 0, past = 0;
-  const seconds = 3600 * sea.hours,
-    inflow = sea.cover * (sea.weight ?? heldMat.cover_kg_m2) * speed; // kg/s per metre of front
-  if (seconds > 0 && inflow > 0) {
-    const steps = Math.ceil(Math.max(seconds / 600, (seconds * fastest) / (0.8 * length[0])));
-    const dt = seconds / steps;
-    const full = heldMat.loose_kg_m3 * spec.draft_m *
-      (heldMat.widest_m - (heldMat.spread * spec.draft_m) / 2); // kg per metre of net
-    const move = new Float64Array(cells);
-    const same = (a, b) => press[a] * press[b] > 0;
-    const breadth = (m) => matShape(m, spec.draft_m)[1];
-    for (let n = 0; n < steps; n++) {
-      move.fill(0);
-      for (let c = 0; c < cells; c++) {
-        const gain = inflow * sea.caught[c] * dt;
-        move[c] += gain;
-        arrived += gain;
-        const out = (mass[c] * Math.abs(slide[c]) * dt) / length[c];
-        if (!out) continue;
-        const next = c + Math.sign(slide[c]);
-        if (next >= 0 && next < cells && same(c, next)) {
-          move[c] -= out;
-          move[next] += out;
-        } else if (!(next === cells && sea.closed)) {
-          move[c] -= out;
-          off += out;
-        }
-      }
-      for (let c = 0; c < cells; c++) {
-        mass[c] += move[c];
-        if (!sea.escapes?.[c]) continue;
-        under += mass[c];
+  const grid = sea.grid ?? netCells(layout, sea);
+  const cells = grid.length, mainCells = (main - 1) / buildCell;
+  const length = grid.map(c => c.length), along = grid.map(c => c.along),
+    press = grid.map(c => c.press), slide = grid.map(c => c.slide);
+  const mass = Float64Array.from(grid, (_, i) => Math.abs(sea.initial?.[i] ?? 0));
+  const stock = mass.reduce((sum, m) => sum + m, 0);
+  const seconds = 3600 * sea.hours, speed = Math.hypot(...sea.drift);
+  const inflow = sea.cover * (sea.weight ?? heldMat.cover_kg_m2) * speed;
+  const rate = new Float64Array(cells), move = new Float64Array(cells);
+  const same = (a, b) => press[a] * press[b] > 0;
+  const breadth = (m) => matShape(m, spec.draft_m)[1];
+  const full = heldMat.loose_kg_m3 * spec.draft_m *
+    (heldMat.widest_m - heldMat.spread * spec.draft_m / 2);
+  const contacts = sea.contacts ?? sea.caught.map((width, cell) => ({ cell, width, time: 0 }));
+  const fastest = Math.max(...grid.map(c => Math.abs(c.slide) / c.length));
+  const steps = Math.ceil(seconds * Math.max(1 / 120, fastest / 0.8));
+  const dt = steps ? seconds / steps : 0;
+  let arrived = 0, off = 0, under = 0, past = 0, next = 0;
+  const chance = new Float64Array(cells);
+  const fraction = (c) => leakage(grid[c], sea, spec, matShape(mass[c] / length[c], spec.draft_m)[0]);
+  for (let n = 0; n < steps; n++) {
+    const start = n * dt, end = start + dt;
+    move.fill(0);
+    // Contacts are sorted by travel time. Prorate the first interval exactly.
+    while (next < contacts.length && contacts[next].time < end) {
+      const { cell, width, time } = contacts[next++];
+      rate[cell] += width * inflow;
+      move[cell] -= width * inflow * (time - start);
+    }
+    for (let c = 0; c < cells; c++) {
+      const gain = Math.max(0, rate[c] * dt + move[c]);
+      arrived += gain;
+      move[c] = gain;
+      chance[c] = fraction(c);
+      if (!gain && !mass[c]) continue;
+      // Previously retained weed is exposed once on a weather change. A
+      // reversal peels the old band away from its original face.
+      if (!n && mass[c] && sea.initial[c] * press[c] < 0) {
+        off += mass[c];
+        sea.release?.(c, "lift", mass[c], 0, 0);
         mass[c] = 0;
       }
-      // Piles spread sideways along the net.
-      for (let c = 0; c < cells - 1; c++) {
-        if (!same(c, c + 1) || sea.escapes?.[c] || sea.escapes?.[c + 1]) continue;
-        const a = mass[c] / length[c], b = mass[c + 1] / length[c + 1];
-        const excess = Math.abs(breadth(a) - breadth(b)) - heldMat.edge * length[c];
-        if (excess <= 0) continue;
-        const shift = 0.25 * (mass[c] - mass[c + 1]) * Math.min(1, excess / (heldMat.edge * length[c]));
-        mass[c] -= shift;
-        mass[c + 1] += shift;
+      const through = (gain + (n ? 0 : mass[c])) * chance[c];
+      if (through) {
+        under += through;
+        const old = n ? 0 : mass[c] * chance[c];
+        if (old) sea.release?.(c, "through", old, 0, 0);
+        mass[c] -= old;
+        move[c] -= through - old;
+        if (through > old) sea.release?.(c, "through", through - old, Math.max(start, end - gain / rate[c]), end);
       }
-      for (let c = 0; c < cells; c++) {
-        const spare = mass[c] - full * length[c];
-        if (spare <= 0) continue;
-        mass[c] -= spare;
-        past += spare;
+    }
+    for (let c = 0; c < cells; c++) {
+      const out = mass[c] * Math.abs(slide[c]) * dt / length[c];
+      if (!out) continue;
+      const to = c + Math.sign(slide[c]);
+      move[c] -= out;
+      if (to < 0 || to >= cells || !same(c, to)) {
+        off += out;
+        sea.release?.(c, "end", out, start, end);
+      } else {
+        // Only the increase in escape probability applies to a survivor.
+        const before = chance[c], after = chance[to];
+        const lost = after > before ? out * (after - before) / (1 - before) : 0;
+        move[to] += out - lost;
+        under += lost;
+        if (lost) sea.release?.(to, "through", lost, start, end);
       }
+    }
+    for (let c = 0; c < cells; c++) mass[c] += move[c];
+    for (let c = 0; c < cells - 1; c++) {
+      if (!same(c, c + 1) || chance[c] === 1 || chance[c + 1] === 1) continue;
+      const a = mass[c] / length[c], b = mass[c + 1] / length[c + 1];
+      const excess = Math.abs(breadth(a) - breadth(b)) - heldMat.edge * length[c];
+      if (excess <= 0) continue;
+      const shift = 0.25 * (mass[c] - mass[c + 1]) * Math.min(1, excess / (heldMat.edge * length[c]));
+      mass[c] -= shift;
+      mass[c + 1] += shift;
+    }
+    for (let c = 0; c < cells; c++) {
+      const spare = mass[c] - full * length[c];
+      if (spare <= 0) continue;
+      mass[c] -= spare;
+      past += spare;
+      sea.release?.(c, "through", spare, start, end);
     }
   }
   // Read the cells at the solver's nodes.
   const blocked = [], mat = [], held = [], face = [];
-  const drag = 0.5 * spec.seawater_kg_m3 * heldMat.friction * speed;
+  const drag = 0.5 * spec.seawater_kg_m3 * heldMat.friction;
   for (let i = 0; i < posts.length; i++) {
     const u = Math.min(cells - 1, Math.max(0, i / buildCell - 0.5));
     let a = Math.floor(u), b = Math.min(cells - 1, a + 1);
@@ -142,15 +176,18 @@ function buildUp(spec, layout, sea) {
     const p = posts[Math.max(0, i - 1)], q = posts[Math.min(posts.length - 1, i + 1)];
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]),
       tx = (q[0] - p[0]) / l, ty = (q[1] - p[1]) / l;
-    const square = drag * read(press) * broad;
+    const force = drag * Math.hypot(read(along), read(press)) * broad;
+    const square = force * read(press);
     // A sliding mat passes on only its friction. A held one passes on the whole push.
-    const pull = drag * read(along) * broad;
+    const pull = force * read(along);
     const most = sea.grip * Math.abs(square);
     const line = Math.sign(pull) * Math.min(Math.abs(pull), most);
     mat.push([line * tx - square * ty, line * ty + square * tx]);
   }
   const stays = mass.reduce((a, b) => a + b, 0);
-  return { blocked, mat, held, face, slide: [...slide], arrived_t: arrived / 1000, held_t: stays / 1000,
+  const inventory = Array.from(mass, (m, c) => m * (Math.sign(press[c]) || Math.sign(sea.initial?.[c]) || 1));
+  return { blocked, mat, held, face, slide, inventory, leakage: grid.map((_, c) => fraction(c)),
+    initial_t: stock / 1000, arrived_t: arrived / 1000, held_t: stays / 1000,
     off_t: off / 1000, under_t: under / 1000, past_t: past / 1000 };
 }
 
@@ -190,9 +227,9 @@ function lineShape(spec, leg, eye, force, out, at) {
 }
 
 // Everything the page draws and plots for one wave period, packed frame by frame.
-function liveRun({ saved, spec, wave, tension, angle, sea, current, wind }) {
+function liveRun({ saved, spec, wave, tension, angle, sea, build, current, wind, forcing }) {
   const layout = liveLayout(saved, tension, angle);
-  const build = buildUp(spec, layout, { ...sea, escapes: escaping(layout, current, sea.escape) });
+  build ??= buildUp(spec, layout, { ...sea, current });
   const result = solveLoads(spec, wave, layout, { current, wind, ...build });
   const { legs } = layout, n = layout.posts.length, m = legs.length, count = result.frames.length;
   const net = new Float32Array(count * n * 3),
@@ -209,8 +246,15 @@ function liveRun({ saved, spec, wave, tension, angle, sea, current, wind }) {
         3 * lineNodes * at);
     });
   });
-  return { legs, main: layout.main, count, net, lines, loads, top, drift_m: result.drift_m,
-    peak: result.peak, held: build.held, face: build.face, blocked: build.blocked, breadth:
-      build.held.map((mass) => matShape(mass, spec.draft_m)[1]), arrived_t: build.arrived_t,
-    held_t: build.held_t, off_t: build.off_t, under_t: build.under_t, past_t: build.past_t };
+  let scenario;
+  if (forcing) {
+    try {
+      scenario = scenarioPeaks(spec, layout, { current, wind, ...build }, forcing);
+    } catch (error) {
+      scenario = { error: error.message };
+    }
+  }
+  return { legs, scenario, main: layout.main, count, net, lines, loads, top, drift_m: result.drift_m,
+    peak: result.peak, ...build, breadth:
+      build.held.map((mass) => matShape(mass, spec.draft_m)[1]) };
 }

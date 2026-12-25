@@ -44,14 +44,20 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   const n = posts.length, m = legs.length, dt = 1 / hz;
   const F = (k) => new Float64Array(k);
 
-  // Waves run shoreward and never exceed 0.39 times the local depth.
+  // The reference replay has one shoreward wave. In the scenario comparison
+  // each post samples its own depth, orbital velocity, current and phase.
+  const local = load.local;
+  const angle = (i, x, y, t) => local
+    ? local[i].phase + local[i].kx * (x - x0[i]) + local[i].ky * (y - y0[i]) - w * t
+    : k * y - w * t;
   const k = wave.k_rad_m, w = wave.omega_rad_s;
-  const swell = (d) => {
-    const a = Math.min(wave.amplitude_m, 0.39 * d);
+  const swell = (d, i) => {
+    const k = local ? local[i].k : wave.k_rad_m;
+    const a = Math.min(local ? local[i].rms / 2 : wave.amplitude_m, 0.39 * d);
     return [a, (a * w * Math.cosh(k * (d - Math.min(spec.draft_m, d) / 2))) / Math.sinh(k * d)];
   };
   const amp = F(n), orb = F(n), bAmp = F(m), bOrb = F(m);
-  depth.forEach((d, i) => ([amp[i], orb[i]] = swell(d)));
+  depth.forEach((d, i) => ([amp[i], orb[i]] = swell(d, i)));
 
   const x0 = F(n), y0 = F(n), rest = F(n - 1), width = F(n);
   posts.forEach(([x, y], i) => ((x0[i] = x), (y0[i] = y)));
@@ -63,7 +69,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   const wet = F(n), side = F(n), dry = F(n), matX = F(n), matY = F(n);
   for (let i = 0; i < n; i++) {
     const b = load.blocked[i];
-    wet[i] = 0.5 * rho * width[i] * spec.draft_m * ((1 - b) * net.clean_cd + b * net.blocked_cd);
+    wet[i] = 0.5 * rho * width[i] * (local ? Math.min(depth[i], spec.draft_m) : spec.draft_m) * ((1 - b) * net.clean_cd + b * net.blocked_cd);
     side[i] = 0.5 * rho * width[i] * layout.along;
     dry[i] = 0.5 * air * width[i] * spec.freeboard_m * net.air_cd;
     if (load.mat) {
@@ -90,7 +96,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
     sag[i] = (square(0, a, c) + square(b, e, r)) / 2;
     damp[i] = (spec.rope.damping_ratio * Math.sqrt(spec.rope.ea_N * spec.rope.mass_kg_m)) /
       spec.rope.elements;
-    [bAmp[i], bOrb[i]] = swell(leg.depth_m);
+    [bAmp[i], bOrb[i]] = swell(local ? depth[leg.node] : leg.depth_m, leg.node);
   });
 
   const s = from?.state;
@@ -197,8 +203,9 @@ function solveLoads(spec, wave, layout, load, options = {}) {
       const over = (bs[j] - ez[j] - rig.eye_below_center_m) / rig.float_height_m;
       const l1 = Math.min(1, Math.max(0, 1 + over)), l2 = Math.min(1, Math.max(0, over));
       const sunk = (l1 * l1 * (3 - 2 * l1) + l2 * l2 * (3 - 2 * l2)) / 2;
-      const phase = Math.cos(k * ey[j] - w * t);
-      const sx = ramp * cx - ux[j], sy = ramp * (cy + bOrb[j] * phase) - uy[j],
+      const swing = bOrb[j] * Math.cos(angle(i, ex[j], ey[j], t));
+      const sx = ramp * (local ? local[i].current[0] + local[i].dx * swing : cx) - ux[j],
+        sy = ramp * (local ? local[i].current[1] + local[i].dy * swing : cy + swing) - uy[j],
         sz = bv[j] - uz[j];
       const drag = buoyDrag * sunk * Math.sqrt(sx * sx + sy * sy + sz * sz);
       const go = dt / allBuoy;
@@ -238,8 +245,9 @@ function solveLoads(spec, wave, layout, load, options = {}) {
     for (let i = 0; i < n; i++) {
       const l = Math.sqrt(tx[i] * tx[i] + ty[i] * ty[i]);
       const ax = tx[i] / l, ay = ty[i] / l;
-      const swing = orb[i] * Math.cos(k * (y0[i] + qy[i]) - w * t);
-      const rx = ramp * cx - vx[i], ry = ramp * (cy + swing) - vy[i];
+      const swing = orb[i] * Math.cos(angle(i, x0[i] + qx[i], y0[i] + qy[i], t));
+      const rx = ramp * (local ? local[i].current[0] + local[i].dx * swing : cx) - vx[i],
+        ry = ramp * (local ? local[i].current[1] + local[i].dy * swing : cy + swing) - vy[i];
       const square = -rx * ay + ry * ax, along = rx * ax + ry * ay;
       const blow = -(ramp * wx - vx[i]) * ay + (ramp * wy - vy[i]) * ax;
       const press = wet[i] * square * Math.abs(square) + dry[i] * blow * Math.abs(blow);
@@ -250,13 +258,13 @@ function solveLoads(spec, wave, layout, load, options = {}) {
       if (!(Math.abs(vx[i]) + Math.abs(vy[i]) < 50)) throw new Error("The live loads did not settle.");
       qx[i] += dt * vx[i];
       qy[i] += dt * vy[i];
-      const high = nextRamp * amp[i] * Math.cos(k * (y0[i] + qy[i]) - w * (t + dt));
+      const high = nextRamp * amp[i] * Math.cos(angle(i, x0[i] + qx[i], y0[i] + qy[i], t + dt));
       vz[i] = (high - z[i]) / dt;
       z[i] = high;
     }
     for (let j = 0; j < m; j++) {
       ex[j] += dt * ux[j]; ey[j] += dt * uy[j]; ez[j] += dt * uz[j];
-      const high = nextRamp * bAmp[j] * Math.cos(k * ey[j] - w * (t + dt));
+      const high = nextRamp * bAmp[j] * Math.cos(angle(node[j], ex[j], ey[j], t + dt));
       bv[j] = (high - bs[j]) / dt;
       bs[j] = high;
     }
@@ -269,4 +277,38 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   return { frames, peak, peak_net_N: peakNet, drift_m: drift,
     pull_N: [sumX / count, sumY / count],
     state: { qx, qy, vx, vy, z, ex, ey, ez, ux, uy, uz, bs } };
+}
+
+// A second solve, independent of the 5 s animation. Keep the installed lengths
+// fixed as the water rises. Integrate the local wave vector along the net to
+// avoid artificial jumps in phase at changes of depth or at the hinge.
+function scenarioPeaks(spec, layout, load, { nodes, period, level }) {
+  const depth = layout.depth.map(d => d + level);
+  const legs = layout.legs.map(leg => ({ ...leg, depth_m: leg.depth_m + level }));
+  if (depth.some(d => d <= 0) || legs.some(l => l.depth_m <= 0))
+    return { error: "Exposed bed. The floating model does not apply." };
+  const omega = 2 * Math.PI / period, deep = omega ** 2 / spec.g_m_s2;
+  const local = [];
+  nodes.forEach((p, i) => {
+    const d = depth[i];
+    let k = deep / Math.sqrt(Math.tanh(deep * d));
+    for (let j = 0; j < 6; j++) {
+      const t = Math.tanh(k * d);
+      k -= (k * t - deep) / (t + k * d * (1 - t * t));
+    }
+    const kx = k * p.dx, ky = k * p.dy;
+    const a = layout.posts[i - 1], b = layout.posts[i], prev = local[i - 1];
+    const phase = i ? prev.phase + ((kx + prev.kx) * (b[0] - a[0]) +
+      (ky + prev.ky) * (b[1] - a[1])) / 2 : 0;
+    local.push({ ...p, k, kx, ky, phase });
+  });
+  const r = solveLoads(spec, { omega_rad_s: omega }, { ...layout, legs, depth },
+    { ...load, local }, { period, settle: Math.ceil(60 / period) * period });
+  const peaks = {};
+  for (const key of ["tension_N", "anchor_N", "bridle_upper_N", "bridle_lower_N"]) {
+    const force = Math.max(...r.peak[key]);
+    peaks[key] = { force, id: legs[r.peak[key].indexOf(force)].id };
+  }
+  return { peaks, period, net: r.peak_net_N, drift: r.drift_m,
+    grounding: depth.some((d, i) => d - Math.min(0.39 * d, local[i].rms / 2) <= spec.draft_m) };
 }

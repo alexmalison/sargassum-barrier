@@ -1984,6 +1984,25 @@
         align-items: center;
         gap: 8px;
       }
+      #flow-panel select {
+        width: 100%;
+        padding: 5px;
+        margin: 3px 0;
+        color: inherit;
+        background: #102934;
+        border: 1px solid #54727c;
+        border-radius: 4px;
+        font: inherit;
+      }
+      #keep-stock {
+        color: var(--sea);
+        padding: 4px 0;
+      }
+      #scenario-peaks {
+        white-space: pre-line;
+        font-variant-numeric: tabular-nums;
+      }
+      #app.solving #scenario-peaks { opacity: 0.5; }
       #flow-panel input {
         width: 100%;
         min-width: 0;
@@ -2692,6 +2711,42 @@
               <span id="landed-where"></span>
               <span id="landed-rocks"></span>
             </p>
+            <p id="compare-main"></p>
+            <details>
+              <summary>Where the weed went</summary>
+              <p id="mass-budget"></p>
+            </details>
+          </fieldset>
+          <fieldset>
+            <legend>Approach and weather</legend>
+            <select id="april-day" aria-label="Regional wind and waves">
+              <option value="0">Manual weather</option>
+              <option value="1">20 April 2026 · 15:00</option>
+              <option value="2">23 April 2026 · 13:00</option>
+              <option value="3">25 April 2026 · 14:00</option>
+              <option value="4">26 April 2026 · 14:00</option>
+            </select>
+            <select id="front-pattern" aria-label="Incoming sargassum distribution">
+              <option value="uniform">Uniform approach</option>
+              <option value="april">26 April windrows · assumed weights</option>
+            </select>
+            <p id="april-weather"></p>
+            <label><span>Drift</span><input id="sea-windage" type="range" min="0"
+              step="1" aria-label="Percentage of wind speed added to mat drift"
+              /><output id="sea-windage-now"></output></label>
+          </fieldset>
+          <fieldset>
+            <legend>Water level</legend>
+            <label><span>Offset</span><input id="sea-level" type="range" min="0"
+              step="1" aria-label="Water level above chart reference in metres"
+              /><output id="sea-level-now"></output></label>
+            <select id="north-reef" aria-label="North reef bathymetry">
+              <option value="photo">North reef · inferred 1.2 m crest</option>
+              <option value="chart">North reef · chart depths alone</option>
+            </select>
+            <p id="tip-depth"></p>
+            <p>Fixed level for this interval. Set total current below, including any tidal flow.
+              The replay keeps its reference level.</p>
           </fieldset>
           <fieldset>
             <legend>Current at the barrier</legend>
@@ -2702,7 +2757,7 @@
                 type="range"
                 min="0"
                 max="2"
-                step="0.05"
+                step="0.01"
                 aria-label="Current speed in metres per second"
               /><output id="current-speed-now"></output
             ></label>
@@ -2745,6 +2800,9 @@
           </fieldset>
           <fieldset>
             <legend>Waves in the bay</legend>
+            <label><span>From</span><input id="sea-from" type="range" min="0"
+              step="1" aria-label="Wave direction from north in degrees"
+              /><output id="sea-from-now"></output></label>
             <label
               ><span>Period</span
               ><input
@@ -2767,7 +2825,18 @@
             </p>
           </fieldset>
           <fieldset>
+            <legend>Scenario peaks · assumed moorings</legend>
+            <p id="scenario-peaks" aria-live="polite"></p>
+            <p>Highest force and leg ID for each component. One regular wave
+              with the local mean wave energy, at the selected period
+              and level. The 5 s replay is separate. Breaking impacts, damage and
+              fatigue are omitted. These forces cannot establish a removal limit.</p>
+          </fieldset>
+          <fieldset>
             <legend>Sargassum on the net</legend>
+            <button id="keep-stock">Keep this build-up</button>
+            <button id="clear-stock" hidden>Start empty</button>
+            <p id="stock-note"></p>
             <p id="held" aria-live="polite"></p>
             <label
               ><span>Arriving</span
@@ -2810,25 +2879,24 @@
               /><output id="sea-clogged-now"></output
             ></label>
             <label
-              title="Current square to the net above which sargassum goes under it. 0.35 m/s is assumed from oil booms"
+              title="Current normal to the net at half leakage in calm water. 0.35 m/s is assumed from oil booms"
               ><span>Escapes</span
               ><input
                 id="sea-escape"
                 type="range"
                 min="0"
                 step="1"
-                aria-label="Current square to the net above which sargassum goes under it"
+                aria-label="Current normal to the net at half leakage in calm water"
               /><output id="sea-escape-now"></output
             ></label>
             <p>
-              <b>Escapes</b> is the current, straight at the net, above which
-              sargassum goes under it. 0.35 m/s is borrowed from oil booms until
-              it has been watched here.
+              <b>Escapes</b> sets half leakage for an empty net in calm water.
+              The default comes from oil booms. Waves and a thicker mat lower
+              this assumed midpoint. Surplus can always spill over.
             </p>
           </fieldset>
           <p>
-            Every mooring load follows these settings. Waves stay straight
-            towards the shore. The arrows show the currents worked out for the
+            The replay uses shoreward waves. The arrows show the currents worked out for the
             bay, up to 0.4 m/s in full orange. They have been checked against one
             drone photograph and not yet against measurements.
             <button id="storm-flow">Use the Case 1 storm</button>
@@ -3355,8 +3423,7 @@
       </p>
       <p>
         The drifting sargassum is illustrative. The wind pushes it everywhere,
-        at an assumed 3% of the wind speed. The current moves it only outside the
-        bay. Turn an arrow by dragging round its rose, and change its speed with − and +.
+        at an assumed 3% of the wind speed. Inside the bay the solved local currents take over. Turn an arrow by dragging round its rose, and change its speed with − and +.
         <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
         screen. It opens with 1 m waves 6.5 s apart, as in a drone photograph
@@ -3382,8 +3449,8 @@
         change the current, wind, sargassum, waves, tension or extension.
         <b>Conditions</b> opens at everyday values, so the loads are well below
         the Case 1 storm, which has a 1.5 m/s current and a 15 m/s wind straight
-        at the shore. <b>Use the Case 1 storm</b> sets those. Waves always travel
-        straight towards the shore.
+        at the shore. <b>Use the Case 1 storm</b> sets those. The replay wave travels shoreward.
+        Scenario peaks use the bay wave direction, height, period and level.
       </p>
       <p>
         Sargassum on the net closes its openings and is pushed by the current and
@@ -3397,11 +3464,11 @@
         assumed to lose the rest under or over the net.
       </p>
       <p>
-        <b>Escapes</b> sets how fast a current the net can hold sargassum against.
-        Where the current straight at the net is faster, sargassum goes under and
-        carries on to the bay. It opens at 0.35 m/s, the usual figure for floating
-        oil booms. No figure for sargassum was found, so this is assumed. In
-        reality some would start to escape below the limit and some would stay above it.
+        <b>Escapes</b> sets the normal current at which half the arriving weed
+        passes an empty net in calm water. The transition and the effect of
+        waves and pile depth need field calibration. Keep this build-up
+        starts another interval with the held weed only. Removing the extension
+        also removes its initial load of weed from that comparison.
       </p>
       <h3>With no barrier</h3>
       <p>
@@ -3428,15 +3495,11 @@
           </tr>
         </table>
         <p>
-          This follows evenly spaced sargassum on the current and wind you set and
-          counts what crosses the bay mouth, the line between the inner corners of
-          the two rocky headlands. It assumes that sargassum passes the net only
-          where the current beats the <b>Escapes</b> limit, so real shares will be
-          higher at times.
-          Sargassum turned away still lands somewhere: with the
-          extension bent toward shore, much of it ends on the rocky headland, where
-          the surf breaks it up. <b>Conditions</b> gives that amount. Use
-          the figure to compare angles, not as a forecast.
+          Entry compares the volume crossing the bay mouth in the selected hours
+          with what crosses without a barrier. Each run starts upstream with
+          the same supply. A delayed arrival may still be afloat when the interval
+          ends. Released stock or redirection can raise the ratio above 100%.
+          Beach totals count only weed that has reached the beach by then.
         </p>
       </div>
       <p>

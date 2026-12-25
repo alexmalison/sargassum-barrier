@@ -12,26 +12,25 @@ const usualSea = {
   hours: 24, // how long the present drift has lasted
   grip: 0.5, // friction over pressing force between mats and net
   clogged: 20, // per cent of the draft closed before any sargassum arrives
-  // Current square to the net, in m/s, above which mats go under it. 0 holds them always.
+  // Midpoint of the escape transition for an empty net in calm water, m/s.
   // Assumed: the usual figure for oil booms. None was found for sargassum.
   escape: 0.35,
-  period: 6.5, // s between waves, for the surf and currents in the bay. The loads keep 5 s.
+  windage: 3, // per cent of 10 m wind added to drift
+  from: 0, // wave bearing from north, 0 selects shore-normal
+  level: 0, // m above chart reference, held steady for this interval
+  initial: null, // signed kg on each 10 m of net at the start of this interval
+  pattern: false,
+  inferredCrest: true, // compare with chart alone if the photo interpretation is uncertain
+  drone: 0,
+  period: 6.5, // seconds for the bay and scenario peaks. Replay keeps 5 s.
 };
 const seaState = { ...usualSea };
 
 const liveSource = () => document.getElementById("live-source").textContent;
-// The assumed weights of the mats, which buildup.js holds.
-let matWeights;
-const matWeight = () =>
-  (matWeights ??= new Function(liveSource() + ";return heldMat")());
-// The parts of the net that this current carries mats under, one for every 10 m.
-let findEscapes;
-function escapesAt(saved, tension, angle, current, limit) {
-  findEscapes ??= new Function(liveSource() +
-    ";return (saved, tension, angle, current, limit) => " +
-    "escaping(liveLayout(saved, tension, angle), current, limit)")();
-  return findEscapes(saved, tension, angle, current, limit);
-}
+// The transport calculation and worker use the same net cells and force law.
+const matSolver = new Function(liveSource() +
+  ";return {heldMat, netCells, buildUp, liveLayout}")();
+const matWeight = () => matSolver.heldMat;
 let liveWorker;
 function startWorker() {
   const source = liveSource() + ";onmessage=({data})=>{try{const r=liveRun(data.job);" +
@@ -72,8 +71,6 @@ function solveLive(job) {
     liveWorker.postMessage({ n, job });
   });
 }
-
-
 
 const lineKnots = 16; // points along each drawn mooring, from the anchor up
 
@@ -158,21 +155,11 @@ function createLive(scene, run, saved) {
   drawn.root.name = "Extension";
   drawn.root.visible = false;
 
-  // At the shoreward limit the net rests on the bed, and the last shallow metres to the
-  // beach count as closed.
+  // A shallow tip does not make an extra length of net to the shore.
   function obstacle(deg, surveyed) {
-    const dir = direction(deg), closed = deg <= least;
-    let end = saved.posts.at(-1);
-    if (result) {
-      const shown = run.frames.filter((_, i) => i % 24 === 0 && i < result.count);
-      end = [0, 1].map((c) =>
-        shown.reduce((sum, f) => sum + f.route.boom.at(-1)[c], 0) / shown.length);
-    }
-    let length = armPosts - 1;
-    if (closed)
-      while (length < armPosts + 39 &&
-        surveyed(end[0] + dir[0] * length, end[1] + dir[1] * length) < -0.1) length++;
-    return { end, dir, normal: [-dir[1], dir[0]], length, closed };
+    const dir = direction(deg), end = saved.posts.at(-1), length = armPosts - 1;
+    const tipDepth = seaState.level - surveyed(end[0] + dir[0] * length, end[1] + dir[1] * length);
+    return { end, dir, normal: [-dir[1], dir[0]], length, tipDepth, angle: deg };
   }
 
   return {
@@ -184,10 +171,10 @@ function createLive(scene, run, saved) {
     result: () => result,
     line: saved.posts.map(([x, y]) => [x, y]),
     obstacle,
-    escapes: (angle, current, limit) => escapesAt(saved, tension, angle, current, limit),
-    async solve({ on, angle, sea, current, wind }) {
+    layout: (angle) => matSolver.liveLayout(saved, tension, angle),
+    async solve({ on, angle, build, current, wind, forcing }) {
       const next = await solveLive({ saved, spec, wave, tension, angle: on ? angle : null,
-        sea, current, wind });
+        build, current, wind, forcing });
       next.nodes = next.net.length / 3 / next.count;
       return () => {
         state = { on, angle };

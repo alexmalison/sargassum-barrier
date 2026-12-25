@@ -1984,6 +1984,25 @@
         align-items: center;
         gap: 8px;
       }
+      #flow-panel select {
+        width: 100%;
+        padding: 5px;
+        margin: 3px 0;
+        color: inherit;
+        background: #102934;
+        border: 1px solid #54727c;
+        border-radius: 4px;
+        font: inherit;
+      }
+      #keep-stock {
+        color: var(--sea);
+        padding: 4px 0;
+      }
+      #scenario-peaks {
+        white-space: pre-line;
+        font-variant-numeric: tabular-nums;
+      }
+      #app.solving #scenario-peaks { opacity: 0.5; }
       #flow-panel input {
         width: 100%;
         min-width: 0;
@@ -2692,6 +2711,42 @@
               <span id="landed-where"></span>
               <span id="landed-rocks"></span>
             </p>
+            <p id="compare-main"></p>
+            <details>
+              <summary>Where the weed went</summary>
+              <p id="mass-budget"></p>
+            </details>
+          </fieldset>
+          <fieldset>
+            <legend>Approach and weather</legend>
+            <select id="april-day" aria-label="Regional wind and waves">
+              <option value="0">Manual weather</option>
+              <option value="1">20 April 2026 · 15:00</option>
+              <option value="2">23 April 2026 · 13:00</option>
+              <option value="3">25 April 2026 · 14:00</option>
+              <option value="4">26 April 2026 · 14:00</option>
+            </select>
+            <select id="front-pattern" aria-label="Incoming sargassum distribution">
+              <option value="uniform">Uniform approach</option>
+              <option value="april">26 April windrows · assumed weights</option>
+            </select>
+            <p id="april-weather"></p>
+            <label><span>Drift</span><input id="sea-windage" type="range" min="0"
+              step="1" aria-label="Percentage of wind speed added to mat drift"
+              /><output id="sea-windage-now"></output></label>
+          </fieldset>
+          <fieldset>
+            <legend>Water level</legend>
+            <label><span>Offset</span><input id="sea-level" type="range" min="0"
+              step="1" aria-label="Water level above chart reference in metres"
+              /><output id="sea-level-now"></output></label>
+            <select id="north-reef" aria-label="North reef bathymetry">
+              <option value="photo">North reef · inferred 1.2 m crest</option>
+              <option value="chart">North reef · chart depths alone</option>
+            </select>
+            <p id="tip-depth"></p>
+            <p>Fixed level for this interval. Set total current below, including any tidal flow.
+              The replay keeps its reference level.</p>
           </fieldset>
           <fieldset>
             <legend>Current at the barrier</legend>
@@ -2702,7 +2757,7 @@
                 type="range"
                 min="0"
                 max="2"
-                step="0.05"
+                step="0.01"
                 aria-label="Current speed in metres per second"
               /><output id="current-speed-now"></output
             ></label>
@@ -2745,6 +2800,9 @@
           </fieldset>
           <fieldset>
             <legend>Waves in the bay</legend>
+            <label><span>From</span><input id="sea-from" type="range" min="0"
+              step="1" aria-label="Wave direction from north in degrees"
+              /><output id="sea-from-now"></output></label>
             <label
               ><span>Period</span
               ><input
@@ -2767,7 +2825,18 @@
             </p>
           </fieldset>
           <fieldset>
+            <legend>Scenario peaks · assumed moorings</legend>
+            <p id="scenario-peaks" aria-live="polite"></p>
+            <p>Highest force and leg ID for each component. One regular wave
+              with the local mean wave energy, at the selected period
+              and level. The 5 s replay is separate. Breaking impacts, damage and
+              fatigue are omitted. These forces cannot establish a removal limit.</p>
+          </fieldset>
+          <fieldset>
             <legend>Sargassum on the net</legend>
+            <button id="keep-stock">Keep this build-up</button>
+            <button id="clear-stock" hidden>Start empty</button>
+            <p id="stock-note"></p>
             <p id="held" aria-live="polite"></p>
             <label
               ><span>Arriving</span
@@ -2810,25 +2879,24 @@
               /><output id="sea-clogged-now"></output
             ></label>
             <label
-              title="Current square to the net above which sargassum goes under it. 0.35 m/s is assumed from oil booms"
+              title="Current normal to the net at half leakage in calm water. 0.35 m/s is assumed from oil booms"
               ><span>Escapes</span
               ><input
                 id="sea-escape"
                 type="range"
                 min="0"
                 step="1"
-                aria-label="Current square to the net above which sargassum goes under it"
+                aria-label="Current normal to the net at half leakage in calm water"
               /><output id="sea-escape-now"></output
             ></label>
             <p>
-              <b>Escapes</b> is the current, straight at the net, above which
-              sargassum goes under it. 0.35 m/s is borrowed from oil booms until
-              it has been watched here.
+              <b>Escapes</b> sets half leakage for an empty net in calm water.
+              The default comes from oil booms. Waves and a thicker mat lower
+              this assumed midpoint. Surplus can always spill over.
             </p>
           </fieldset>
           <p>
-            Every mooring load follows these settings. Waves stay straight
-            towards the shore. The arrows show the currents worked out for the
+            The replay uses shoreward waves. The arrows show the currents worked out for the
             bay, up to 0.4 m/s in full orange. They have been checked against one
             drone photograph and not yet against measurements.
             <button id="storm-flow">Use the Case 1 storm</button>
@@ -3355,8 +3423,7 @@
       </p>
       <p>
         The drifting sargassum is illustrative. The wind pushes it everywhere,
-        at an assumed 3% of the wind speed. The current moves it only outside the
-        bay. Turn an arrow by dragging round its rose, and change its speed with − and +.
+        at an assumed 3% of the wind speed. Inside the bay the solved local currents take over. Turn an arrow by dragging round its rose, and change its speed with − and +.
         <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
         screen. It opens with 1 m waves 6.5 s apart, as in a drone photograph
@@ -3382,8 +3449,8 @@
         change the current, wind, sargassum, waves, tension or extension.
         <b>Conditions</b> opens at everyday values, so the loads are well below
         the Case 1 storm, which has a 1.5 m/s current and a 15 m/s wind straight
-        at the shore. <b>Use the Case 1 storm</b> sets those. Waves always travel
-        straight towards the shore.
+        at the shore. <b>Use the Case 1 storm</b> sets those. The replay wave travels shoreward.
+        Scenario peaks use the bay wave direction, height, period and level.
       </p>
       <p>
         Sargassum on the net closes its openings and is pushed by the current and
@@ -3397,11 +3464,11 @@
         assumed to lose the rest under or over the net.
       </p>
       <p>
-        <b>Escapes</b> sets how fast a current the net can hold sargassum against.
-        Where the current straight at the net is faster, sargassum goes under and
-        carries on to the bay. It opens at 0.35 m/s, the usual figure for floating
-        oil booms. No figure for sargassum was found, so this is assumed. In
-        reality some would start to escape below the limit and some would stay above it.
+        <b>Escapes</b> sets the normal current at which half the arriving weed
+        passes an empty net in calm water. The transition and the effect of
+        waves and pile depth need field calibration. Keep this build-up
+        starts another interval with the held weed only. Removing the extension
+        also removes its initial load of weed from that comparison.
       </p>
       <h3>With no barrier</h3>
       <p>
@@ -3428,15 +3495,11 @@
           </tr>
         </table>
         <p>
-          This follows evenly spaced sargassum on the current and wind you set and
-          counts what crosses the bay mouth, the line between the inner corners of
-          the two rocky headlands. It assumes that sargassum passes the net only
-          where the current beats the <b>Escapes</b> limit, so real shares will be
-          higher at times.
-          Sargassum turned away still lands somewhere: with the
-          extension bent toward shore, much of it ends on the rocky headland, where
-          the surf breaks it up. <b>Conditions</b> gives that amount. Use
-          the figure to compare angles, not as a forecast.
+          Entry compares the volume crossing the bay mouth in the selected hours
+          with what crosses without a barrier. Each run starts upstream with
+          the same supply. A delayed arrival may still be afloat when the interval
+          ends. Released stock or redirection can raise the ratio above 100%.
+          Beach totals count only weed that has reached the beach by then.
         </p>
       </div>
       <p>
@@ -3590,14 +3653,20 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   const n = posts.length, m = legs.length, dt = 1 / hz;
   const F = (k) => new Float64Array(k);
 
-  // Waves run shoreward and never exceed 0.39 times the local depth.
+  // The reference replay has one shoreward wave. In the scenario comparison
+  // each post samples its own depth, orbital velocity, current and phase.
+  const local = load.local;
+  const angle = (i, x, y, t) => local
+    ? local[i].phase + local[i].kx * (x - x0[i]) + local[i].ky * (y - y0[i]) - w * t
+    : k * y - w * t;
   const k = wave.k_rad_m, w = wave.omega_rad_s;
-  const swell = (d) => {
-    const a = Math.min(wave.amplitude_m, 0.39 * d);
+  const swell = (d, i) => {
+    const k = local ? local[i].k : wave.k_rad_m;
+    const a = Math.min(local ? local[i].rms / 2 : wave.amplitude_m, 0.39 * d);
     return [a, (a * w * Math.cosh(k * (d - Math.min(spec.draft_m, d) / 2))) / Math.sinh(k * d)];
   };
   const amp = F(n), orb = F(n), bAmp = F(m), bOrb = F(m);
-  depth.forEach((d, i) => ([amp[i], orb[i]] = swell(d)));
+  depth.forEach((d, i) => ([amp[i], orb[i]] = swell(d, i)));
 
   const x0 = F(n), y0 = F(n), rest = F(n - 1), width = F(n);
   posts.forEach(([x, y], i) => ((x0[i] = x), (y0[i] = y)));
@@ -3609,7 +3678,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   const wet = F(n), side = F(n), dry = F(n), matX = F(n), matY = F(n);
   for (let i = 0; i < n; i++) {
     const b = load.blocked[i];
-    wet[i] = 0.5 * rho * width[i] * spec.draft_m * ((1 - b) * net.clean_cd + b * net.blocked_cd);
+    wet[i] = 0.5 * rho * width[i] * (local ? Math.min(depth[i], spec.draft_m) : spec.draft_m) * ((1 - b) * net.clean_cd + b * net.blocked_cd);
     side[i] = 0.5 * rho * width[i] * layout.along;
     dry[i] = 0.5 * air * width[i] * spec.freeboard_m * net.air_cd;
     if (load.mat) {
@@ -3636,7 +3705,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
     sag[i] = (square(0, a, c) + square(b, e, r)) / 2;
     damp[i] = (spec.rope.damping_ratio * Math.sqrt(spec.rope.ea_N * spec.rope.mass_kg_m)) /
       spec.rope.elements;
-    [bAmp[i], bOrb[i]] = swell(leg.depth_m);
+    [bAmp[i], bOrb[i]] = swell(local ? depth[leg.node] : leg.depth_m, leg.node);
   });
 
   const s = from?.state;
@@ -3743,8 +3812,9 @@ function solveLoads(spec, wave, layout, load, options = {}) {
       const over = (bs[j] - ez[j] - rig.eye_below_center_m) / rig.float_height_m;
       const l1 = Math.min(1, Math.max(0, 1 + over)), l2 = Math.min(1, Math.max(0, over));
       const sunk = (l1 * l1 * (3 - 2 * l1) + l2 * l2 * (3 - 2 * l2)) / 2;
-      const phase = Math.cos(k * ey[j] - w * t);
-      const sx = ramp * cx - ux[j], sy = ramp * (cy + bOrb[j] * phase) - uy[j],
+      const swing = bOrb[j] * Math.cos(angle(i, ex[j], ey[j], t));
+      const sx = ramp * (local ? local[i].current[0] + local[i].dx * swing : cx) - ux[j],
+        sy = ramp * (local ? local[i].current[1] + local[i].dy * swing : cy + swing) - uy[j],
         sz = bv[j] - uz[j];
       const drag = buoyDrag * sunk * Math.sqrt(sx * sx + sy * sy + sz * sz);
       const go = dt / allBuoy;
@@ -3784,8 +3854,9 @@ function solveLoads(spec, wave, layout, load, options = {}) {
     for (let i = 0; i < n; i++) {
       const l = Math.sqrt(tx[i] * tx[i] + ty[i] * ty[i]);
       const ax = tx[i] / l, ay = ty[i] / l;
-      const swing = orb[i] * Math.cos(k * (y0[i] + qy[i]) - w * t);
-      const rx = ramp * cx - vx[i], ry = ramp * (cy + swing) - vy[i];
+      const swing = orb[i] * Math.cos(angle(i, x0[i] + qx[i], y0[i] + qy[i], t));
+      const rx = ramp * (local ? local[i].current[0] + local[i].dx * swing : cx) - vx[i],
+        ry = ramp * (local ? local[i].current[1] + local[i].dy * swing : cy + swing) - vy[i];
       const square = -rx * ay + ry * ax, along = rx * ax + ry * ay;
       const blow = -(ramp * wx - vx[i]) * ay + (ramp * wy - vy[i]) * ax;
       const press = wet[i] * square * Math.abs(square) + dry[i] * blow * Math.abs(blow);
@@ -3796,13 +3867,13 @@ function solveLoads(spec, wave, layout, load, options = {}) {
       if (!(Math.abs(vx[i]) + Math.abs(vy[i]) < 50)) throw new Error("The live loads did not settle.");
       qx[i] += dt * vx[i];
       qy[i] += dt * vy[i];
-      const high = nextRamp * amp[i] * Math.cos(k * (y0[i] + qy[i]) - w * (t + dt));
+      const high = nextRamp * amp[i] * Math.cos(angle(i, x0[i] + qx[i], y0[i] + qy[i], t + dt));
       vz[i] = (high - z[i]) / dt;
       z[i] = high;
     }
     for (let j = 0; j < m; j++) {
       ex[j] += dt * ux[j]; ey[j] += dt * uy[j]; ez[j] += dt * uz[j];
-      const high = nextRamp * bAmp[j] * Math.cos(k * ey[j] - w * (t + dt));
+      const high = nextRamp * bAmp[j] * Math.cos(angle(node[j], ex[j], ey[j], t + dt));
       bv[j] = (high - bs[j]) / dt;
       bs[j] = high;
     }
@@ -3815,6 +3886,40 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   return { frames, peak, peak_net_N: peakNet, drift_m: drift,
     pull_N: [sumX / count, sumY / count],
     state: { qx, qy, vx, vy, z, ex, ey, ez, ux, uy, uz, bs } };
+}
+
+// A second solve, independent of the 5 s animation. Keep the installed lengths
+// fixed as the water rises. Integrate the local wave vector along the net to
+// avoid artificial jumps in phase at changes of depth or at the hinge.
+function scenarioPeaks(spec, layout, load, { nodes, period, level }) {
+  const depth = layout.depth.map(d => d + level);
+  const legs = layout.legs.map(leg => ({ ...leg, depth_m: leg.depth_m + level }));
+  if (depth.some(d => d <= 0) || legs.some(l => l.depth_m <= 0))
+    return { error: "Exposed bed. The floating model does not apply." };
+  const omega = 2 * Math.PI / period, deep = omega ** 2 / spec.g_m_s2;
+  const local = [];
+  nodes.forEach((p, i) => {
+    const d = depth[i];
+    let k = deep / Math.sqrt(Math.tanh(deep * d));
+    for (let j = 0; j < 6; j++) {
+      const t = Math.tanh(k * d);
+      k -= (k * t - deep) / (t + k * d * (1 - t * t));
+    }
+    const kx = k * p.dx, ky = k * p.dy;
+    const a = layout.posts[i - 1], b = layout.posts[i], prev = local[i - 1];
+    const phase = i ? prev.phase + ((kx + prev.kx) * (b[0] - a[0]) +
+      (ky + prev.ky) * (b[1] - a[1])) / 2 : 0;
+    local.push({ ...p, k, kx, ky, phase });
+  });
+  const r = solveLoads(spec, { omega_rad_s: omega }, { ...layout, legs, depth },
+    { ...load, local }, { period, settle: Math.ceil(60 / period) * period });
+  const peaks = {};
+  for (const key of ["tension_N", "anchor_N", "bridle_upper_N", "bridle_lower_N"]) {
+    const force = Math.max(...r.peak[key]);
+    peaks[key] = { force, id: legs[r.peak[key].indexOf(force)].id };
+  }
+  return { peaks, period, net: r.peak_net_N, drift: r.drift_m,
+    grounding: depth.some((d, i) => d - Math.min(0.39 * d, local[i].rms / 2) <= spec.draft_m) };
 }
 // How much sargassum the net holds after some hours of steady drift, and how it loads the net.
 // It runs in the same worker as loads.js, so it must not touch the page.
@@ -3839,15 +3944,41 @@ const heldMat = {
 };
 const buildCell = 4; // solver nodes in one cell
 
-// Which cells of the net meet the current too squarely to hold anything. There the mats
-// go under the net. `limit` is the current square to the net in m/s, or 0 for no limit.
-function escaping({ posts }, current, limit) {
-  return Array.from({ length: (posts.length - 1) / buildCell }, (_, c) => {
-    const a = posts[c * buildCell], b = posts[(c + 1) * buildCell];
-    const tx = b[0] - a[0], ty = b[1] - a[1];
-    const square = Math.abs(current[1] * tx - current[0] * ty) / Math.hypot(tx, ty);
-    return limit > 0 && square > limit;
-  });
+// Resolve flow on the same 10 m stretches for transport, animation and net loads.
+// The extension reaches into the bay, where current can vary along its length.
+function netCells(layout, sea) {
+  const { posts, depth } = layout;
+  const cells = [];
+  for (let i = 0; i < posts.length - 1; i += buildCell) {
+    const a = posts[i], b = posts[i + buildCell];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const tx = (b[0] - a[0]) / length, ty = (b[1] - a[1]) / length;
+    const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+    const current = sea.currentAt ? sea.currentAt(x, y) : sea.current;
+    const [dx, dy] = sea.currentAt
+      ? current.map((u, k) => u + sea.drift[k] - sea.current[k])
+      : sea.drift;
+    const along = dx * tx + dy * ty, press = dy * tx - dx * ty;
+    const slide = Math.sign(along) * Math.max(0, Math.abs(along) - sea.grip * Math.abs(press));
+    const square = current ? Math.abs(current[1] * tx - current[0] * ty) : 0;
+    cells.push({ x, y, tx, ty, length, along, press, slide, square,
+      height: sea.heightAt?.(x, y) ?? sea.height ?? 0,
+      depth: Math.max(0.05, (depth?.[i + buildCell / 2] ?? Infinity) + (sea.level ?? 0)) });
+  }
+  return cells;
+}
+
+// Fraction of arriving weed passing a cell. The setting is the midpoint in
+// calm water. A deeper pile and more wave exposure lower it. All are assumptions.
+function leakage(cell, sea, spec, deep) {
+  if (!sea.escape) return 0;
+  const draft = Math.min(spec.draft_m, cell.depth);
+  const height = Math.min(cell.height, 0.78 * cell.depth);
+  const exposure = height / (height + 2 * spec.freeboard_m || 1) * 5 / (sea.period || 5);
+  const loading = Math.min(1, deep / draft);
+  const threshold = sea.escape * (1 - 0.15 * exposure - 0.2 * loading);
+  const u = Math.min(1, Math.max(0, (cell.square / threshold - 0.75) / 0.5));
+  return u * u * (3 - 2 * u);
 }
 
 // Depth at the net and breadth of a mat holding `mass` kilograms per metre of net.
@@ -3858,92 +3989,100 @@ function matShape(mass, draft) {
   return [deep, deep < draft ? k * deep : area / draft + (k * draft) / 2];
 }
 
-// `sea`: `drift` as [along, shoreward] m/s of a free mat, `cover` as the share of the sea under
-// mats, `weight` as their kg/m² where it differs from the usual one, `hours` of steady drift, `grip` as friction over pressing force between mats and net,
-// and `caught` as metres of approaching front that first meet each cell of the net.
-// `escapes` marks the cells whose mats go under the net.
-// `closed` marks an outer end against the shore, where nothing slides off.
+// Uniform inputs in kg/s begin when each upstream lane first reaches its cell.
+// A release retains its source cell and time interval for the trip to shore.
 function buildUp(spec, layout, sea) {
   const { posts, main } = layout;
-  const cells = (posts.length - 1) / buildCell,
-    mainCells = (main - 1) / buildCell;
-  const speed = Math.hypot(...sea.drift);
-  const length = new Float64Array(cells),
-    along = new Float64Array(cells),
-    press = new Float64Array(cells),
-    slide = new Float64Array(cells),
-    mass = new Float64Array(cells);
-  let fastest = 0;
-  for (let c = 0; c < cells; c++) {
-    const a = posts[c * buildCell],
-      b = posts[(c + 1) * buildCell];
-    length[c] = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const tx = (b[0] - a[0]) / length[c],
-      ty = (b[1] - a[1]) / length[c];
-    along[c] = sea.drift[0] * tx + sea.drift[1] * ty;
-    press[c] = sea.drift[1] * tx - sea.drift[0] * ty;
-    // The flow drags the mat along the net until friction with the net balances it.
-    slide[c] = Math.sign(along[c]) *
-      Math.max(0, Math.abs(along[c]) - sea.grip * Math.abs(press[c]));
-    fastest = Math.max(fastest, Math.abs(slide[c]));
-  }
-  // What arrives is held, slides off an end, goes under in a fast current or gets past a
-  // band that is too wide. All wet sargassum.
-  let arrived = 0, off = 0, under = 0, past = 0;
-  const seconds = 3600 * sea.hours,
-    inflow = sea.cover * (sea.weight ?? heldMat.cover_kg_m2) * speed; // kg/s per metre of front
-  if (seconds > 0 && inflow > 0) {
-    const steps = Math.ceil(Math.max(seconds / 600, (seconds * fastest) / (0.8 * length[0])));
-    const dt = seconds / steps;
-    const full = heldMat.loose_kg_m3 * spec.draft_m *
-      (heldMat.widest_m - (heldMat.spread * spec.draft_m) / 2); // kg per metre of net
-    const move = new Float64Array(cells);
-    const same = (a, b) => press[a] * press[b] > 0;
-    const breadth = (m) => matShape(m, spec.draft_m)[1];
-    for (let n = 0; n < steps; n++) {
-      move.fill(0);
-      for (let c = 0; c < cells; c++) {
-        const gain = inflow * sea.caught[c] * dt;
-        move[c] += gain;
-        arrived += gain;
-        const out = (mass[c] * Math.abs(slide[c]) * dt) / length[c];
-        if (!out) continue;
-        const next = c + Math.sign(slide[c]);
-        if (next >= 0 && next < cells && same(c, next)) {
-          move[c] -= out;
-          move[next] += out;
-        } else if (!(next === cells && sea.closed)) {
-          move[c] -= out;
-          off += out;
-        }
-      }
-      for (let c = 0; c < cells; c++) {
-        mass[c] += move[c];
-        if (!sea.escapes?.[c]) continue;
-        under += mass[c];
+  const grid = sea.grid ?? netCells(layout, sea);
+  const cells = grid.length, mainCells = (main - 1) / buildCell;
+  const length = grid.map(c => c.length), along = grid.map(c => c.along),
+    press = grid.map(c => c.press), slide = grid.map(c => c.slide);
+  const mass = Float64Array.from(grid, (_, i) => Math.abs(sea.initial?.[i] ?? 0));
+  const stock = mass.reduce((sum, m) => sum + m, 0);
+  const seconds = 3600 * sea.hours, speed = Math.hypot(...sea.drift);
+  const inflow = sea.cover * (sea.weight ?? heldMat.cover_kg_m2) * speed;
+  const rate = new Float64Array(cells), move = new Float64Array(cells);
+  const same = (a, b) => press[a] * press[b] > 0;
+  const breadth = (m) => matShape(m, spec.draft_m)[1];
+  const full = heldMat.loose_kg_m3 * spec.draft_m *
+    (heldMat.widest_m - heldMat.spread * spec.draft_m / 2);
+  const contacts = sea.contacts ?? sea.caught.map((width, cell) => ({ cell, width, time: 0 }));
+  const fastest = Math.max(...grid.map(c => Math.abs(c.slide) / c.length));
+  const steps = Math.ceil(seconds * Math.max(1 / 120, fastest / 0.8));
+  const dt = steps ? seconds / steps : 0;
+  let arrived = 0, off = 0, under = 0, past = 0, next = 0;
+  const chance = new Float64Array(cells);
+  const fraction = (c) => leakage(grid[c], sea, spec, matShape(mass[c] / length[c], spec.draft_m)[0]);
+  for (let n = 0; n < steps; n++) {
+    const start = n * dt, end = start + dt;
+    move.fill(0);
+    // Contacts are sorted by travel time. Prorate the first interval exactly.
+    while (next < contacts.length && contacts[next].time < end) {
+      const { cell, width, time } = contacts[next++];
+      rate[cell] += width * inflow;
+      move[cell] -= width * inflow * (time - start);
+    }
+    for (let c = 0; c < cells; c++) {
+      const gain = Math.max(0, rate[c] * dt + move[c]);
+      arrived += gain;
+      move[c] = gain;
+      chance[c] = fraction(c);
+      if (!gain && !mass[c]) continue;
+      // Previously retained weed is exposed once on a weather change. A
+      // reversal peels the old band away from its original face.
+      if (!n && mass[c] && sea.initial[c] * press[c] < 0) {
+        off += mass[c];
+        sea.release?.(c, "lift", mass[c], 0, 0);
         mass[c] = 0;
       }
-      // Piles spread sideways along the net.
-      for (let c = 0; c < cells - 1; c++) {
-        if (!same(c, c + 1) || sea.escapes?.[c] || sea.escapes?.[c + 1]) continue;
-        const a = mass[c] / length[c], b = mass[c + 1] / length[c + 1];
-        const excess = Math.abs(breadth(a) - breadth(b)) - heldMat.edge * length[c];
-        if (excess <= 0) continue;
-        const shift = 0.25 * (mass[c] - mass[c + 1]) * Math.min(1, excess / (heldMat.edge * length[c]));
-        mass[c] -= shift;
-        mass[c + 1] += shift;
+      const through = (gain + (n ? 0 : mass[c])) * chance[c];
+      if (through) {
+        under += through;
+        const old = n ? 0 : mass[c] * chance[c];
+        if (old) sea.release?.(c, "through", old, 0, 0);
+        mass[c] -= old;
+        move[c] -= through - old;
+        if (through > old) sea.release?.(c, "through", through - old, Math.max(start, end - gain / rate[c]), end);
       }
-      for (let c = 0; c < cells; c++) {
-        const spare = mass[c] - full * length[c];
-        if (spare <= 0) continue;
-        mass[c] -= spare;
-        past += spare;
+    }
+    for (let c = 0; c < cells; c++) {
+      const out = mass[c] * Math.abs(slide[c]) * dt / length[c];
+      if (!out) continue;
+      const to = c + Math.sign(slide[c]);
+      move[c] -= out;
+      if (to < 0 || to >= cells || !same(c, to)) {
+        off += out;
+        sea.release?.(c, "end", out, start, end);
+      } else {
+        // Only the increase in escape probability applies to a survivor.
+        const before = chance[c], after = chance[to];
+        const lost = after > before ? out * (after - before) / (1 - before) : 0;
+        move[to] += out - lost;
+        under += lost;
+        if (lost) sea.release?.(to, "through", lost, start, end);
       }
+    }
+    for (let c = 0; c < cells; c++) mass[c] += move[c];
+    for (let c = 0; c < cells - 1; c++) {
+      if (!same(c, c + 1) || chance[c] === 1 || chance[c + 1] === 1) continue;
+      const a = mass[c] / length[c], b = mass[c + 1] / length[c + 1];
+      const excess = Math.abs(breadth(a) - breadth(b)) - heldMat.edge * length[c];
+      if (excess <= 0) continue;
+      const shift = 0.25 * (mass[c] - mass[c + 1]) * Math.min(1, excess / (heldMat.edge * length[c]));
+      mass[c] -= shift;
+      mass[c + 1] += shift;
+    }
+    for (let c = 0; c < cells; c++) {
+      const spare = mass[c] - full * length[c];
+      if (spare <= 0) continue;
+      mass[c] -= spare;
+      past += spare;
+      sea.release?.(c, "through", spare, start, end);
     }
   }
   // Read the cells at the solver's nodes.
   const blocked = [], mat = [], held = [], face = [];
-  const drag = 0.5 * spec.seawater_kg_m3 * heldMat.friction * speed;
+  const drag = 0.5 * spec.seawater_kg_m3 * heldMat.friction;
   for (let i = 0; i < posts.length; i++) {
     const u = Math.min(cells - 1, Math.max(0, i / buildCell - 0.5));
     let a = Math.floor(u), b = Math.min(cells - 1, a + 1);
@@ -3960,15 +4099,18 @@ function buildUp(spec, layout, sea) {
     const p = posts[Math.max(0, i - 1)], q = posts[Math.min(posts.length - 1, i + 1)];
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]),
       tx = (q[0] - p[0]) / l, ty = (q[1] - p[1]) / l;
-    const square = drag * read(press) * broad;
+    const force = drag * Math.hypot(read(along), read(press)) * broad;
+    const square = force * read(press);
     // A sliding mat passes on only its friction. A held one passes on the whole push.
-    const pull = drag * read(along) * broad;
+    const pull = force * read(along);
     const most = sea.grip * Math.abs(square);
     const line = Math.sign(pull) * Math.min(Math.abs(pull), most);
     mat.push([line * tx - square * ty, line * ty + square * tx]);
   }
   const stays = mass.reduce((a, b) => a + b, 0);
-  return { blocked, mat, held, face, slide: [...slide], arrived_t: arrived / 1000, held_t: stays / 1000,
+  const inventory = Array.from(mass, (m, c) => m * (Math.sign(press[c]) || Math.sign(sea.initial?.[c]) || 1));
+  return { blocked, mat, held, face, slide, inventory, leakage: grid.map((_, c) => fraction(c)),
+    initial_t: stock / 1000, arrived_t: arrived / 1000, held_t: stays / 1000,
     off_t: off / 1000, under_t: under / 1000, past_t: past / 1000 };
 }
 
@@ -4008,9 +4150,9 @@ function lineShape(spec, leg, eye, force, out, at) {
 }
 
 // Everything the page draws and plots for one wave period, packed frame by frame.
-function liveRun({ saved, spec, wave, tension, angle, sea, current, wind }) {
+function liveRun({ saved, spec, wave, tension, angle, sea, build, current, wind, forcing }) {
   const layout = liveLayout(saved, tension, angle);
-  const build = buildUp(spec, layout, { ...sea, escapes: escaping(layout, current, sea.escape) });
+  build ??= buildUp(spec, layout, { ...sea, current });
   const result = solveLoads(spec, wave, layout, { current, wind, ...build });
   const { legs } = layout, n = layout.posts.length, m = legs.length, count = result.frames.length;
   const net = new Float32Array(count * n * 3),
@@ -4027,10 +4169,17 @@ function liveRun({ saved, spec, wave, tension, angle, sea, current, wind }) {
         3 * lineNodes * at);
     });
   });
-  return { legs, main: layout.main, count, net, lines, loads, top, drift_m: result.drift_m,
-    peak: result.peak, held: build.held, face: build.face, blocked: build.blocked, breadth:
-      build.held.map((mass) => matShape(mass, spec.draft_m)[1]), arrived_t: build.arrived_t,
-    held_t: build.held_t, off_t: build.off_t, under_t: build.under_t, past_t: build.past_t };
+  let scenario;
+  if (forcing) {
+    try {
+      scenario = scenarioPeaks(spec, layout, { current, wind, ...build }, forcing);
+    } catch (error) {
+      scenario = { error: error.message };
+    }
+  }
+  return { legs, scenario, main: layout.main, count, net, lines, loads, top, drift_m: result.drift_m,
+    peak: result.peak, ...build, breadth:
+      build.held.map((mass) => matShape(mass, spec.draft_m)[1]) };
 }
 
     </script>
@@ -4062,7 +4211,7 @@ const bayRules = {
 };
 
 // Average the charted heights into the solver's cells. Both ends repeat their last column.
-function bayGrid(chart, step = 10) {
+function bayGrid(chart, step = 10, level = 0, inferredCrest = true) {
   const x0 = -800, x1 = 700, y0 = -150, y1 = 610, skirt = Math.round(150 / step);
   const inner = Math.round((x1 - x0) / step),
     nx = inner + 2 * skirt, ny = Math.round((y1 - y0) / step);
@@ -4080,8 +4229,8 @@ function bayGrid(chart, step = 10) {
         for (let b = 0; b < parts; b++) {
           const x = x0 + (i + (a + 0.5) / parts) * step, y = y0 + (j + (b + 0.5) / parts) * step;
           const { crest } = bayRules;
-          const over = x > crest.x[0] && x < crest.x[1] && y > crest.y[0] && y < crest.y[1];
-          const height = Math.max(at(chart.height, x, y), over ? -crest.depth : -Infinity);
+          const over = inferredCrest && x > crest.x[0] && x < crest.x[1] && y > crest.y[0] && y < crest.y[1];
+          const height = Math.max(at(chart.height, x, y), over ? -crest.depth : -Infinity) - level;
           if (at(chart.kind, x, y) === 2 || height > -0.1) continue;
           const cover = at(chart.classes, x, y);
           wet++;
@@ -4132,7 +4281,7 @@ const whiteShare = (lost, breaking) =>
 function bayWaves(grid, { height, period, toward, drawn = period, number: plain }) {
   const { nx, ny, step, depth, fw } = grid, { gravity: g } = bayRules, rho = 1025;
   const size = nx * ny, zeros = () => new Float64Array(size);
-  const out = { hrms: zeros(), orbit: zeros(), breaking: zeros(), fx: zeros(), fy: zeros(),
+  const out = { dirX: zeros(), dirY: zeros(), hrms: zeros(), orbit: zeros(), breaking: zeros(), fx: zeros(), fy: zeros(),
     pushX: zeros(), pushY: zeros(), phase: zeros(), white: zeros(), power: zeros(), over: zeros() };
   if (!(height > 0)) return out;
   const omega = (2 * Math.PI) / period;
@@ -4243,6 +4392,10 @@ function bayWaves(grid, { height, period, toward, drawn = period, number: plain 
         out.white[n] = whiteShare(out.breaking[n], share);
         parts.forEach(({ kx }, c) => {
           const s = Math.max(-steepest, Math.min(steepest, kx[i] / k[n]));
+          if (sub === (j ? inner - 1 : 0)) {
+            out.dirX[n] += s * energy[c][i] / total;
+            out.dirY[n] += Math.sqrt(1 - s * s) * energy[c][i] / total;
+          }
           const f = (dy * breaks * (energy[c][i] / total) * k[n]) / omega / rho;
           roll[0][i] += f * s;
           roll[1][i] += f * Math.sqrt(1 - s * s);
@@ -4504,6 +4657,7 @@ function bayFlow(grid, { current, wind, wave }, options = {}) {
   // Back to cell centres, with the balance of water left over in each cell.
   const out = { u: new Float32Array(size), v: new Float32Array(size), setup: new Float32Array(size),
     pushX: Float32Array.from(waves.pushX), pushY: Float32Array.from(waves.pushY),
+    dirX: Float32Array.from(waves.dirX), dirY: Float32Array.from(waves.dirY),
     hrms: Float32Array.from(waves.hrms), white: Float32Array.from(waves.white),
     power: Float32Array.from(waves.power), over: Float32Array.from(waves.over),
     phase: Float32Array.from(waves.phase), breaking: Float32Array.from(waves.breaking), leak: 0,
@@ -4525,7 +4679,8 @@ function bayFlow(grid, { current, wind, wave }, options = {}) {
 
 // Solve coarsely, then refine that answer.
 function bayCurrents(chart, conditions) {
-  const rough = bayGrid(chart, 20), grid = bayGrid(chart, 10);
+  const { level, inferredCrest } = conditions;
+  const rough = bayGrid(chart, 20, level, inferredCrest), grid = bayGrid(chart, 10, level, inferredCrest);
   const start = { ...bayFlow(rough, conditions), grid: rough };
   const flow = bayFlow(grid, conditions, { start, seconds: 5400 });
   const { nx, ny, step, x0, y0 } = grid, { line, wave } = conditions;
@@ -4993,8 +5148,8 @@ function createAssembly(scene, run, model) {
       /* global THREE, barrierSite */
 
 // Surveyed relief and mapped surroundings in reach metres [along, shoreward, up].
-// The loads come from a uniform depth and never read this terrain. The bay's waves and
-// currents do, through `chart`.
+// The bay solver reads the terrain through `chart`. The load solver also has
+// separate depths at the assumed anchors and barrier nodes.
 async function loadSite() {
   const site = barrierSite;
   async function unpack(text, Type) {
@@ -6057,26 +6212,25 @@ const usualSea = {
   hours: 24, // how long the present drift has lasted
   grip: 0.5, // friction over pressing force between mats and net
   clogged: 20, // per cent of the draft closed before any sargassum arrives
-  // Current square to the net, in m/s, above which mats go under it. 0 holds them always.
+  // Midpoint of the escape transition for an empty net in calm water, m/s.
   // Assumed: the usual figure for oil booms. None was found for sargassum.
   escape: 0.35,
-  period: 6.5, // s between waves, for the surf and currents in the bay. The loads keep 5 s.
+  windage: 3, // per cent of 10 m wind added to drift
+  from: 0, // wave bearing from north, 0 selects shore-normal
+  level: 0, // m above chart reference, held steady for this interval
+  initial: null, // signed kg on each 10 m of net at the start of this interval
+  pattern: false,
+  inferredCrest: true, // compare with chart alone if the photo interpretation is uncertain
+  drone: 0,
+  period: 6.5, // seconds for the bay and scenario peaks. Replay keeps 5 s.
 };
 const seaState = { ...usualSea };
 
 const liveSource = () => document.getElementById("live-source").textContent;
-// The assumed weights of the mats, which buildup.js holds.
-let matWeights;
-const matWeight = () =>
-  (matWeights ??= new Function(liveSource() + ";return heldMat")());
-// The parts of the net that this current carries mats under, one for every 10 m.
-let findEscapes;
-function escapesAt(saved, tension, angle, current, limit) {
-  findEscapes ??= new Function(liveSource() +
-    ";return (saved, tension, angle, current, limit) => " +
-    "escaping(liveLayout(saved, tension, angle), current, limit)")();
-  return findEscapes(saved, tension, angle, current, limit);
-}
+// The transport calculation and worker use the same net cells and force law.
+const matSolver = new Function(liveSource() +
+  ";return {heldMat, netCells, buildUp, liveLayout}")();
+const matWeight = () => matSolver.heldMat;
 let liveWorker;
 function startWorker() {
   const source = liveSource() + ";onmessage=({data})=>{try{const r=liveRun(data.job);" +
@@ -6117,8 +6271,6 @@ function solveLive(job) {
     liveWorker.postMessage({ n, job });
   });
 }
-
-
 
 const lineKnots = 16; // points along each drawn mooring, from the anchor up
 
@@ -6203,21 +6355,11 @@ function createLive(scene, run, saved) {
   drawn.root.name = "Extension";
   drawn.root.visible = false;
 
-  // At the shoreward limit the net rests on the bed, and the last shallow metres to the
-  // beach count as closed.
+  // A shallow tip does not make an extra length of net to the shore.
   function obstacle(deg, surveyed) {
-    const dir = direction(deg), closed = deg <= least;
-    let end = saved.posts.at(-1);
-    if (result) {
-      const shown = run.frames.filter((_, i) => i % 24 === 0 && i < result.count);
-      end = [0, 1].map((c) =>
-        shown.reduce((sum, f) => sum + f.route.boom.at(-1)[c], 0) / shown.length);
-    }
-    let length = armPosts - 1;
-    if (closed)
-      while (length < armPosts + 39 &&
-        surveyed(end[0] + dir[0] * length, end[1] + dir[1] * length) < -0.1) length++;
-    return { end, dir, normal: [-dir[1], dir[0]], length, closed };
+    const dir = direction(deg), end = saved.posts.at(-1), length = armPosts - 1;
+    const tipDepth = seaState.level - surveyed(end[0] + dir[0] * length, end[1] + dir[1] * length);
+    return { end, dir, normal: [-dir[1], dir[0]], length, tipDepth, angle: deg };
   }
 
   return {
@@ -6229,10 +6371,10 @@ function createLive(scene, run, saved) {
     result: () => result,
     line: saved.posts.map(([x, y]) => [x, y]),
     obstacle,
-    escapes: (angle, current, limit) => escapesAt(saved, tension, angle, current, limit),
-    async solve({ on, angle, sea, current, wind }) {
+    layout: (angle) => matSolver.liveLayout(saved, tension, angle),
+    async solve({ on, angle, build, current, wind, forcing }) {
       const next = await solveLive({ saved, spec, wave, tension, angle: on ? angle : null,
-        sea, current, wind });
+        build, current, wind, forcing });
       next.nodes = next.net.length / 3 / next.count;
       return () => {
         state = { on, angle };
@@ -6495,7 +6637,111 @@ function createBay(scene, scenery) {
   };
 }
 ;
-      /* global THREE, seaState, surf */
+      const droneSurvey = {"pattern":{"source":"VIDEO-2026-12-17-17-03-55.mp4","frame_s":55.322,"date":"2026-04-26","width_px":848,"north_tip_px":[72,201],"south_tip_px":[767,284],"offshore_runs_x_px":[[345,395],[449,480],[515,553],[598,694]],"contact_runs_x_px":[[344,368],[448,471],[509,542],[672,695]],"method":"Manual broadside reading. Broken streaks on the offshore side grouped by image column. Contact means visually adjacent within the resolution of the image. Endpoints and runs are approximate."},"weather":{"archive":{"url":"https://archive-api.open-meteo.com/v1/archive?latitude=20.4\u0026longitude=-87.3\u0026start_date=2026-04-20\u0026end_date=2026-04-26\u0026hourly=wind_speed_10m,wind_direction_10m\u0026wind_speed_unit=ms\u0026cell_selection=nearest\u0026timezone=America%2FCancun","latitude":20.421791,"longitude":-87.28369,"timezone":"America/Cancun","utc_offset_seconds":-18000,"hourly_units":{"time":"iso8601","wind_speed_10m":"m/s","wind_direction_10m":"\u00b0"},"hours":[{"time":"2026-04-20T15:00","wind_speed_10m":5.38,"wind_direction_10m":72},{"time":"2026-04-23T13:00","wind_speed_10m":4.73,"wind_direction_10m":147},{"time":"2026-04-25T14:00","wind_speed_10m":4.45,"wind_direction_10m":147},{"time":"2026-04-26T14:00","wind_speed_10m":4.75,"wind_direction_10m":139}]},"marine":{"url":"https://marine-api.open-meteo.com/v1/marine?latitude=20.4\u0026longitude=-87.3\u0026start_date=2026-04-20\u0026end_date=2026-04-26\u0026hourly=wave_height,wave_period,wave_direction\u0026timezone=America%2FCancun","latitude":20.375,"longitude":-87.20833,"timezone":"America/Cancun","utc_offset_seconds":-18000,"hourly_units":{"time":"iso8601","wave_height":"m","wave_period":"s","wave_direction":"\u00b0"},"hours":[{"time":"2026-04-20T15:00","wave_height":0.42,"wave_period":4.7,"wave_direction":94},{"time":"2026-04-23T13:00","wave_height":0.66,"wave_period":5.6,"wave_direction":106},{"time":"2026-04-25T14:00","wave_height":0.58,"wave_period":4.7,"wave_direction":123},{"time":"2026-04-26T14:00","wave_height":0.7,"wave_period":4.7,"wave_direction":124}]}}};
+// A constant flux starts at the upstream boundary at t=0. A path with delay d
+// carries only the part of an injection interval that ends before T-d.
+function arrivedFraction(start, end, delay, horizon) {
+  if (delay > horizon - start) return 0;
+  if (delay <= horizon - end) return 1;
+  return (horizon - delay - start) / (end - start);
+}
+
+// Equal-mass lanes. The optional April pattern puts half the incoming flux in
+// observed streaks, the rest across the full approach. Project the same main
+// barrier transect onto the incoming front for every extension angle.
+function incomingLanes(lanes, across, posts, pattern) {
+  if (!pattern) return (u) => u;
+  const [lo, hi] = lanes;
+  const projection = (pixel) => {
+    const north = pattern.north_tip_px[0], south = pattern.south_tip_px[0];
+    const i = Math.round((posts.length - 1) * (south - pixel) / (south - north));
+    return (posts[i][0] * across[0] + posts[i][1] * across[1] - lo) / (hi - lo);
+  };
+  const runs = pattern.offshore_runs_x_px.map(([a, b]) => {
+    const x = projection(a), y = projection(b);
+    return [Math.min(x, y), Math.max(x, y)];
+  });
+  const bins = 1500, weights = new Float64Array(bins);
+  let sum = 0;
+  for (let i = 0; i < bins; i++) {
+    const u = (i + 0.5) / bins;
+    if (runs.some(([a, b]) => u >= a && u <= b)) {
+      weights[i] = 1;
+      sum++;
+    }
+  }
+  if (!sum) return (u) => u;
+  let total = 0;
+  for (let i = 0; i < bins; i++) {
+    total += 0.5 / bins + 0.5 * weights[i] / sum;
+    weights[i] = total;
+  }
+  return (u) => {
+    let a = 0, b = bins - 1;
+    while (a < b) {
+      const i = (a + b) >> 1;
+      if (weights[i] < u) a = i + 1;
+      else b = i;
+    }
+    const start = a ? weights[a - 1] : 0;
+    return (a + (u - start) / (weights[a] - start)) / bins;
+  };
+}
+
+// Wet kg. Entry is a crossing, separate from the mutually exclusive final fates.
+// Keep the weight of each landing for the beach map and the three beach totals.
+function travelBudget(seconds) {
+  const landed = new Map(), parts = [0, 0, 0];
+  let entered = 0, beach = 0, rocks = 0, outside = 0, afloat = 0;
+  function add(path, mass, start, end) {
+    if (mass <= 0) return;
+    const by = (delay) => mass * arrivedFraction(start, end, delay, seconds);
+    entered += by(path.entry);
+    const finished = by(path.finish);
+    afloat += mass - finished;
+    if (path.met || finished <= 0) return;
+    if (path.ashore) {
+      beach += finished;
+      parts[stretchOf(path.beach)] += finished;
+      landed.set(path.beach, (landed.get(path.beach) ?? 0) + finished);
+    } else if (path.onRocks) rocks += finished;
+    else outside += finished;
+  }
+  function result() {
+    return { entered, beach, rocks, outside, afloat, parts,
+      landed: Array.from(landed, ([point, kg]) => ({ point, kg })) };
+  }
+  return { add, result };
+}
+
+// Record mass leaving each cell, preserving the delay from first contact,
+// sliding, and filling a saturated band. Trace a small fan of downstream paths
+// per outlet once. Weights integrate each release over its actual time window.
+function outletBudget(grid, trace, budget) {
+  const outlets = new Map();
+  function release(c, kind, kg, start, end) {
+    const key = 3 * c + (kind === "end" ? 1 : kind === "lift" ? 2 : 0);
+    let outlet = outlets.get(key);
+    if (!outlet) {
+      const cell = grid[c];
+      const side = Math.sign(cell.press) || 1;
+      const samples = kind === "through" ? 8 : 32;
+      outlet = Array.from({ length: samples }, (_, i) => {
+        const along = kind === "end"
+          ? Math.sign(cell.slide) * (cell.length / 2 + 0.2)
+          : ((i + 0.5) / samples - 0.5) * cell.length;
+        const normal = side * (kind === "end" ? -1 : 1) * (0.5 + (i % 4) * 0.5);
+        const point = [cell.x + along * cell.tx - normal * cell.ty,
+          cell.y + along * cell.ty + normal * cell.tx];
+        return trace(point, 1500 + 32 * key + i);
+      });
+      outlets.set(key, outlet);
+    }
+    for (const path of outlet) budget.add(path, kg / outlet.length, start, end);
+  }
+  return release;
+}
+/* global THREE, seaState, surf */
 
 // Illustrative surface drift past the whole barrier. Where it first meets the net feeds the
 // build-up in buildup.js, and that sets the width of the band drawn along the net.
@@ -6512,7 +6758,6 @@ const usualWeather = {
   current_to: 180, // degrees from north that it flows towards
   wind_mps: 8,
   wind_from: 135, // degrees from north that it blows from
-  windage: 0.03, // share of the wind speed passed to the mats, waves included
 };
 const driftWeather = { ...usualWeather };
 const solid = 1 / 1.7; // share of a drawn mat's disc that is weed
@@ -6538,7 +6783,7 @@ function driftVelocity(north) {
   const to = bearing(w.current_to),
     from = bearing(w.wind_from);
   return reachAxes(
-    [0, 1].map((i) => w.current_mps * to[i] - w.windage * w.wind_mps * from[i]),
+    [0, 1].map((i) => w.current_mps * to[i] - seaState.windage / 100 * w.wind_mps * from[i]),
     north,
   );
 }
@@ -6572,7 +6817,12 @@ function bayWater(flow) {
     const i = Math.floor(a), j = Math.floor(b), n = j * nx + i, p = a - i, q = b - j;
     return (f[n] * (1 - p) + f[n + 1] * p) * (1 - q) + (f[n + nx] * (1 - p) + f[n + nx + 1] * p) * q;
   };
-  return { at: (x, y) => [read(field[0], x, y), read(field[1], x, y)], flow };
+  return { at: (x, y) => [read(field[0], x, y), read(field[1], x, y)],
+    bulk: { at: (x, y) => [read(flow.u, x, y), read(flow.v, x, y)] },
+    wave: (x, y) => {
+      const dx = read(flow.dirX, x, y), dy = read(flow.dirY, x, y), length = Math.hypot(dx, dy);
+      return { rms: read(flow.hrms, x, y), dx: length ? dx / length : 0, dy: length ? dy / length : 1 };
+    } };
 }
 // Metres shoreward of the main barrier's line, carried on past both of its ends.
 const behind = (x, y) => y - 5 - Math.max(0, Math.min(33, 0.132 * (x - 133)));
@@ -6624,26 +6874,12 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
   const south = line ? line.x(0) : 0,
     north = line ? line.x(line.count - 1) : 0;
   const slide = ext ? v[0] * ext.dir[0] + v[1] * ext.dir[1] : 0;
-  const into = ext ? v[0] * ext.normal[0] + v[1] * ext.normal[1] : 0;
-  // Friction with the net slows a sliding mat, and stops one pressed on harder than it is
-  // pushed along.
-  const slowed = (along, across) =>
-    along && along * Math.max(0, 1 - (hold.grip * Math.abs(across)) / Math.abs(along));
-  let crawl = 0; // the same along the main barrier, as metres of `x` per second
-  if (line) {
-    const chord = [north - south, line.y(north) - line.y(south)];
-    crawl = slowed(v[0], (v[0] * v[1] * chord[0] - v[0] * v[0] * chord[1]) /
-      (v[0] * chord[0] + v[1] * chord[1] || 1e-9));
-  }
   // Mats can pass from one net to the other where the two meet.
   const joined = Boolean(ext && line && slide * v[0] > 0);
   const band = (broad) => 0.3 + radius + slack * Math.max(1, broad);
   const gap = (x) =>
     band(hold.breadth("main", (750 * (x - south)) / (north - south)));
   const extGap = (s) => band(hold.breadth("ext", s));
-  const underMain = (x) =>
-    Boolean(hold.under?.("main", (750 * (x - south)) / (north - south)));
-  const underExt = Boolean(ext && hold.under?.("ext", 0));
   const beside = (x, side) => [x, line.y(x) + side * gap(x)];
   function besideExt(s, side) {
     // Ease round the corner between the two nets.
@@ -6668,6 +6904,8 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
     exit: Infinity,
     land: Infinity,
     entered: false,
+    entry: Infinity,
+    finish: Infinity,
     beside,
     besideExt,
   };
@@ -6676,6 +6914,7 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
     steps = 0,
     slides = 0,
     since = Infinity, // when it came into the bay
+    passing = -1,
     shed = 0; // the face of the extension that it has just slid off
   const free = (place, now) =>
     path.parts.push({ kind: "free", since: t, from: place, v: now });
@@ -6683,73 +6922,65 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
     [x, y] = place;
     free(place, drift(x, y, t));
   }
-  function alongMain(x0, side) {
-    if (underMain(x0)) return release(beside(x0, side));
+  // Travel to the next 10 m boundary at the cell's own along-net speed.
+  // At a convergence the two opposing streams come to rest. Cross the
+  // hinge only when the same face continues on the other side.
+  function slideFrom(cell, at, side) {
     slides++;
-    const part = { kind: "main", since: t, x0, side, speed: crawl, until: Infinity };
-    path.parts.push(part);
-    if (path.hit === Infinity) path.hit = t;
-    if (Math.abs(crawl) < 1e-3 * speed) return void (path.land = t);
-    // Follow the net to its end, or to where it turns away from the drift.
-    const stop = v[0] < 0 ? south : north;
-    let x1 = x0;
-    while (x1 !== stop && pressed(x1, side) && !underMain(x1))
-      x1 = v[0] < 0 ? Math.max(stop, x1 - 10) : Math.min(stop, x1 + 10);
-    t = part.until = t + (x1 - x0) / crawl;
-    if (path.exit === Infinity) path.exit = t;
-    if (x1 === north && v[0] > 0 && ext && into * side < 0 && !underExt) {
-      if (slide > 0) return alongExt(0, side);
-      part.until = Infinity;
-      part.rest = north;
-      path.land = t;
-      return;
-    }
-    release(beside(x1, side));
-  }
-  // The flow changes along the extension, which reaches in towards the shore, so follow it
-  // in short stretches.
-  function alongExt(s0, side) {
-    slides++;
-    let s = s0, way = 0;
+    const { grid } = hold;
+    let way = 0;
+    path.hit = Math.min(path.hit, t);
     while (true) {
-      const d = drift(...besideExt(s, side), t);
-      const push = d[0] * ext.normal[0] + d[1] * ext.normal[1],
-        creep = slowed(d[0] * ext.dir[0] + d[1] * ext.dir[1], push);
-      const part = { kind: "ext", since: t, s0: s, side, speed: creep, until: Infinity };
+      const local = grid[cell];
+      const main = cell < 75;
+      const station = main ? south + (north - south) * at / 750 : at - 750;
+      const place = main ? beside(station, side) : besideExt(station, side);
+      const speed = local.slide * 10 / local.length;
+      const part = main
+        ? { kind: "main", x0: station, speed: speed * (north - south) / 750 }
+        : { kind: "ext", s0: station, speed };
+      Object.assign(part, { since: t, side, until: Infinity });
       path.parts.push(part);
-      path.slide ??= part;
-      if (way && push * side >= 0) return release(besideExt(s, side));
-      if (Math.abs(creep) < 1e-3 * speed || creep * way < 0) {
+      const stop = () => {
         part.speed = 0;
-        return void (path.land = t);
-      }
-      way = Math.sign(creep);
-      // Against the shore they pile up in the corner.
-      const last = way < 0 ? 0 : ext.closed ? Math.max(s0, ext.length - 12 - 45 * slack) : ext.length;
-      const next = way < 0 ? Math.max(last, s - 10) : Math.min(last, s + 10);
-      t = part.until = t + (next - s) / creep;
-      s = next;
-      if (s !== last) continue;
-      if (way > 0 && ext.closed) {
-        part.until = Infinity;
-        part.rest = s;
         path.land = t;
+      };
+      if (local.press * side > 0 || hold.through(cell)) {
+        path.exit = Math.min(path.exit, t);
+        if (!main) shed = side;
+        release(place);
+        // Keep moving through the face until clear of its contact band.
+        passing = cell;
         return;
       }
-      if (way < 0 && line && pressed(north, side) && !underMain(north)) {
-        if (v[0] < 0) return alongMain(north, side);
-        part.until = Infinity;
-        part.rest = 0;
-        path.land = t;
-        return;
+      if (!speed || speed * way < 0) return stop();
+      way = Math.sign(speed);
+      const next = cell + way;
+      const edge = (way > 0 ? next : cell) * 10;
+      t = part.until = t + Math.max(0, (edge - at) / speed);
+      if (next < 0 || next === grid.length) {
+        path.exit = Math.min(path.exit, t);
+        if (!main) shed = side;
+        return release(main ? beside(way < 0 ? south : north, side) : besideExt(200, side));
       }
-      shed = side;
-      return release(besideExt(s, side));
+      cell = next;
+      at = edge;
     }
   }
   // Mats come from open water.
-  if (shoal(x, y) || inBay(x, y)) {
+  if (!hold.outlet && (shoal(x, y) || inBay(x, y))) {
     path.end = 0;
+    return path;
+  }
+  if (hold.outlet && inBay(x, y)) {
+    path.entered = true;
+    path.entry = since = 0;
+  }
+  if (hold.outlet && shoal(x, y)) {
+    path.finish = path.land = 0;
+    path.beach = start;
+    path.ashore = path.entered;
+    path.onRocks = !path.entered;
     return path;
   }
   release(start);
@@ -6799,11 +7030,12 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
             : met;
         const on = (at) => at >= 0 && at <= ext.length;
         if (on(met) || on(cut)) {
-          path.met ??= { kind: "ext", at: Math.min(ext.length, Math.max(0, met)) };
-        }
-        if (!underExt && (on(met) || on(cut))) {
+          const at = Math.min(200, Math.max(0, met));
+          const cell = Math.min(94, 75 + Math.floor(at / 10));
           t -= back;
-          alongExt(Math.min(ext.length, Math.max(0, met)), side);
+          path.met ??= { cell, time: t };
+          if (hold.capture) return path;
+          slideFrom(cell, 750 + at, side);
           continue;
         }
       }
@@ -6813,27 +7045,29 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
         after = y - line.y(x);
       const side = before < 0 ? -1 : 1;
       const over = gap(x) - side * after;
-      if (over >= 0 && pressed(x, side)) {
+      if (over < -2) passing = -1;
+      if (over >= 0 && pressed(x, side) && passing < 0) {
         // Step back to the moment the mat first touches the held band.
         const closed = side * (before - after);
         const back =
           closed > 0 ? step * Math.min(1, Math.max(0, over / closed)) : 0;
         const at = Math.min(north, Math.max(south, x - now[0] * back));
-        path.met ??= { kind: "main", at };
-        if (!underMain(at)) {
-          t -= back;
-          alongMain(at, side);
-          continue;
-        }
+        const station = 750 * (at - south) / (north - south);
+        const cell = Math.min(74, Math.floor(station / 10));
+        t -= back;
+        path.met ??= { cell, time: t };
+        if (hold.capture) return path;
+        slideFrom(cell, station, side);
+        continue;
       }
     }
     const bay = inBay(x, y);
     if (bay && !path.entered) {
       path.entered = true;
-      since = t;
+      path.entry = since = t;
     }
     if (shoal(x, y)) {
-      path.land = t;
+      path.finish = path.land = t;
       path.beach = [x, y];
       path.ashore = bay;
       path.onRocks = !bay && Math.abs(x) < 700;
@@ -6843,32 +7077,31 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
       break;
     }
     // Past the coast or back out to sea.
-    if (steps > 550 && (x < -750 || x > 700 || y < -150)) break;
+    if (steps > 550 && (x < -750 || x > 700 || y < -150)) {
+      path.finish = t;
+      break;
+    }
   }
-  path.end = path.afloat ? t : Math.min(t, path.land) + 440 / speed;
+  path.end = path.afloat ? t : Math.min(t, path.land) + 440 / Math.max(speed, slowestDrift);
   return path;
 }
 const longestStay = 6 * 3600; // seconds that a mat is followed inside the bay
 
-function createSargassum(scene, run, scenery, breadth, under) {
-  const T = THREE;
+function createDrift(run, scenery, live) {
+  const breadth = live.breadth;
   // Barrier position by distance along the reach, averaged over the saved clip.
   // The extension shifts the main barrier's north end, so read it at every change.
   const count = run.frames[0].route.boom.length;
-  function survey() {
+  function survey(frames = run.frames) {
     const mean = [new Float64Array(count), new Float64Array(count)];
-    const sampled = run.frames.filter((_, i) => i % 12 === 0);
+    const sampled = frames.filter((_, i) => i % 12 === 0);
     mean.forEach((row, k) => {
       for (const f of sampled)
         f.route.boom.forEach((p, i) => (row[i] += p[k] / sampled.length));
     });
     const [x0, x1] = [mean[0][0], mean[0][count - 1]];
     const along = (read, x) => {
-      const u = T.MathUtils.clamp(
-        ((x - x0) / (x1 - x0)) * (count - 1),
-        0,
-        count - 1.001,
-      );
+      const u = Math.min(count - 1.001, Math.max(0, (x - x0) / (x1 - x0) * (count - 1)));
       const i = Math.floor(u);
       return read(i) + (read(i + 1) - read(i)) * (u - i);
     };
@@ -6881,7 +7114,14 @@ function createSargassum(scene, run, scenery, breadth, under) {
       y: (x) => along((i) => mean[1][i], x),
     };
   }
-  let line = survey();
+  const posts = live.line;
+  const boom = Array.from({ length: count }, (_, i) => {
+    const u = i * (posts.length - 1) / (count - 1);
+    const k = Math.min(posts.length - 2, Math.floor(u));
+    return posts[k].map((v, j) => v + (posts[k + 1][j] - v) * (u - k));
+  });
+  const referenceLine = survey([{ route: { boom } }]);
+  let line = referenceLine;
 
   let seed = 20261221;
   const random = () => {
@@ -6908,10 +7148,9 @@ function createSargassum(scene, run, scenery, breadth, under) {
       });
   }
 
-  let v = [0, 0], set = v, speed = 0, cycle = 1, open = 0;
-  let water, heading, across, lanes, begin;
-  let openRocks = 0,
-    openLanded = []; // where that many mats would strand with no barrier
+  let v = [0, 0], set = v, speed = 0, cycle = 1;
+  let water, heading, across, lanes, begin, windrowAngle;
+  let openPaths = [], laneAt;
   let front = 0; // metres of approaching front that would reach the bay with no barrier
   let ext = null,
     bare = false, // no barrier in the water
@@ -6945,8 +7184,8 @@ function createSargassum(scene, run, scenery, breadth, under) {
     set = localFlow(scenery.north).current;
     speed = Math.hypot(...v);
     if (speed < slowestDrift) {
-      open = front = 0;
-      openLanded = [];
+      front = 0;
+      openPaths = [];
       return;
     }
     heading = v.map((c) => c / speed);
@@ -6955,9 +7194,10 @@ function createSargassum(scene, run, scenery, breadth, under) {
       outline.map((p) => p[0] * axis[0] + p[1] * axis[1]);
     lanes = [Math.min(...reach(across)) - 60, Math.max(...reach(across)) + 60];
     begin = Math.min(-650, Math.min(...reach(heading)) - 150);
-    let trips;
-    ({ count: open, landed: openLanded, trips, rocks: openRocks } = arrivals(null, null));
-    front = (open * (lanes[1] - lanes[0])) / 1500;
+    laneAt = incomingLanes(lanes, across, posts, seaState.pattern ? droneSurvey.pattern : null);
+    const { paths, trips } = arrivals(null, null);
+    openPaths = paths;
+    front = (trips.length * (lanes[1] - lanes[0])) / 1500;
     // Leave time for all but the slowest trips inside the bay.
     trips.sort((a, b) => a - b);
     const usual = 1950 / speed;
@@ -6972,12 +7212,13 @@ function createSargassum(scene, run, scenery, breadth, under) {
     // Windrows run along the wind.
     const from = reachAxes(bearing(driftWeather.wind_from), scenery.north);
     const wind = driftWeather.wind_mps > 0 ? from : heading;
+    windrowAngle = Math.atan2(wind[1], wind[0]);
     for (const mat of mats) {
       const [l, w] = mat.off;
       const off = [l * wind[0] - w * wind[1], l * wind[1] + w * wind[0]];
       const side =
         lanes[0] +
-        (lanes[1] - lanes[0]) * mat.lane +
+        (lanes[1] - lanes[0]) * laneAt(mat.lane) +
         off[0] * across[0] +
         off[1] * across[1];
       const ahead = off[0] * heading[0] + off[1] * heading[1];
@@ -6999,78 +7240,118 @@ function createSargassum(scene, run, scenery, breadth, under) {
   }
   const upstream = (side) =>
     [0, 1].map((k) => side * across[k] + begin * heading[k]);
-  const follow = (mat, key, line, ext, broad = breadth) =>
+  const follow = (mat, key, line, ext, hold = surface) =>
     driftPath(
-      mat.start,
-      mat.radius,
-      mat.slack,
-      v,
-      drifter(key),
-      line,
-      ext,
-      (x, y) => scenery.surveyed(x, y) > -mat.shallow,
-      { grip: seaState.grip, breadth: broad, under },
+      mat.start, mat.radius, mat.slack, v, drifter(key), line, ext,
+      (x, y) => scenery.surveyed(x, y) > seaState.level - mat.shallow,
+      { ...hold, through: (cell) => (key * 0.754877666 % 1) < hold.leakage[cell] },
     );
-  function route(next, cover = 0, none = false) {
+  let surface;
+  function route(next, cover = 0, none = false, transport = null) {
     stale = false;
     bare = none;
     stock(cover);
     line = survey();
     ext = next;
+    surface = { breadth, grid: transport?.grid, leakage: transport?.build?.leakage };
     mats.forEach((mat, i) => {
       mat.path =
         mat.radius ? follow(mat, i, bare ? null : line, ext) : { end: 0, parts: [] };
       mat.path.end = Math.min(mat.path.end, cycle);
     });
   }
-  // Evenly spaced mats across the whole approach. Every one that crosses the bay
-  // mouth counts, however long its trip. `caught` adds up the metres of approaching front
-  // that first meet each 10 m of the net, `landed` lists where they strand in the bay and
-  // `trips` how long the ones that entered it took. `rocks` counts those that end on the
-  // headlands on either side, where the surf breaks them up.
-  function arrivals(line, ext) {
-    const caught = new Array(line ? (ext ? 95 : 75) : 0).fill(0);
-    if (speed < slowestDrift) return { count: 0, caught, landed: [], trips: [], rocks: 0 };
-    let count = 0,
-      rocks = 0;
-    const landed = [],
-      trips = [];
-    const lane = (lanes[1] - lanes[0]) / 1500;
+
+  // Sample the whole front, independent of the chosen extension. Stop at
+  // first contact. Only the net transport solver routes that mass onward.
+  function arrivals(main, arm) {
+    const paths = [], trips = [];
+    if (speed < slowestDrift) return { paths, trips };
     for (let i = 0; i < 1500; i++) {
+      const side = lanes[0] + (lanes[1] - lanes[0]) * laneAt((i + 0.5) / 1500);
       const mat = {
-        start: upstream(lanes[0] + ((lanes[1] - lanes[0]) * (i + 0.5)) / 1500),
-        // The same spread of sizes as the drawn mats, in a fixed order.
+        start: upstream(side),
         radius: 0.5 + 2.1 * ((i * 0.618) % 1) ** 1.8,
         slack: ((i * 0.4142) % 1) ** 1.4,
         shallow: 0.2 + 0.3 * ((i * 0.7321) % 1),
       };
-      const path = follow(mat, i, line, ext, () => 1);
-      if (path.entered) count++, trips.push(path.end);
-      if (path.ashore) landed.push(path.beach);
-      if (path.onRocks) rocks++;
-      const { met } = path;
-      if (!met) continue;
-      const cell =
-        met.kind === "ext"
-          ? Math.min(94, 75 + Math.floor(met.at / 10))
-          : Math.min(74, Math.floor((75 * (met.at - line.x0)) / (line.x1 - line.x0)));
-      caught[cell] += lane;
+      const path = follow(mat, i, main, arm, { breadth: () => 1, capture: true });
+      if (!path.parts.length) continue;
+      paths.push({ entry: path.entry, finish: path.finish, beach: path.beach,
+        ashore: path.ashore, onRocks: path.onRocks, met: path.met });
+      if (path.entered) trips.push(path.end);
     }
-    return { count, caught, landed, trips, rocks };
+    return { paths, trips };
   }
-  // Share of the sargassum that would enter with no barrier at all, or null if
-  // this drift would bring none, and where the rest meets the net.
-  // `ashore` is the share that lands on the bay's beach. The rest drifts out again or is
-  // still afloat after some hours.
-  function share(ext, none = false) {
-    const { count, caught, landed, rocks } = none
-      ? { count: open, caught: [], landed: openLanded, rocks: openRocks }
-      : arrivals(survey(), ext);
-    const part = (n) => (open ? Math.min(1, n / open) : null);
-    return { share: part(count), ashore: part(landed.length), caught, landed,
-      rocks: open ? rocks / open : 0 };
+  function supply() {
+    const { loose_kg_m3, cover_kg_m2, heaviest_kg_m2 } = matSolver.heldMat;
+    const cover = seaState.influx ? seaState.cover / 100 : 0;
+    const each = cover * speed * front * 86400 / loose_kg_m3;
+    const weight = each ? Math.min(heaviest_kg_m2, seaState.influx / each) : cover_kg_m2;
+    return { cover, weight, most: each * heaviest_kg_m2 };
   }
-  // Mats packed against the net, spread over the area the build-up gives.
+  // Use the same reference centreline for every comparison. The animation
+  // then follows the displacement solved under the resulting net loads.
+  function share(arm, none = false) {
+    const { cover, weight } = supply(), seconds = 3600 * seaState.hours;
+    const width = speed < slowestDrift ? 0 : (lanes[1] - lanes[0]) / 1500;
+    const perLane = width * speed * cover * weight * seconds;
+    const base = travelBudget(seconds);
+    for (const path of openPaths) base.add(path, perLane, 0, seconds);
+    const reference = base.result();
+    const budget = none ? base : travelBudget(seconds);
+    let build, grid, supplied = openPaths.length * perLane;
+    if (!none) {
+      const layout = live.layout(arm?.angle ?? null);
+      const main = referenceLine;
+      const obstacle = arm && { ...arm, end: layout.posts[layout.main - 1] };
+      const { paths } = arrivals(main, obstacle);
+      const contacts = [];
+      supplied = paths.length * perLane;
+      for (const path of paths) {
+        if (path.met) {
+          contacts.push({ ...path.met, width });
+          budget.add({ ...path, finish: path.met.time }, perLane, 0, seconds);
+        } else budget.add(path, perLane, 0, seconds);
+      }
+      contacts.sort((a, b) => a.time - b.time);
+      const sea = { ...seaState, cover, weight, contacts, current: set, drift: v,
+        heightAt: (x, y) => water.wave(x, y).rms * Math.SQRT2,
+        clogged: seaState.clogged / 100,
+        currentAt: (x, y) => currentAt(water, set, x, y) };
+      grid = matSolver.netCells(layout, sea);
+      const trace = (point, key) => driftPath(point, 0, 0, v, drifter(key), null, null,
+        (x, y) => scenery.surveyed(x, y) > seaState.level - (0.2 + 0.3 * ((key * 0.7321) % 1)),
+        { outlet: true });
+      const release = outletBudget(grid, trace, budget);
+      build = matSolver.buildUp(run.assumptions, layout, { ...sea, grid, release });
+    }
+    const totals = budget.result();
+    const initial = (build?.initial_t ?? 0) * 1000, held = (build?.held_t ?? 0) * 1000;
+    const balance = { ...totals, supplied, initial, held };
+    const share = reference.entered ? totals.entered / reference.entered : null;
+    const daily = front * speed * cover * weight * seconds;
+    return { share, grid, build, balance, reference, landed: totals.landed,
+      ashore: daily ? totals.beach / daily : 0, rocks: daily ? totals.rocks / daily : 0 };
+  }
+  function forcing(angle) {
+    const layout = live.layout(angle);
+    return { level: seaState.level, period: seaState.period,
+      nodes: layout.posts.map(([x, y]) => ({
+        ...water.wave(x, y), current: currentAt(water.bulk, set, x, y),
+      })) };
+  }
+  return { mats, random, survey, weather, supply, follow, route, share, forcing,
+    speed: () => speed, cycle: () => cycle, velocity: () => v, front: () => front,
+    current: (x, y) => currentAt(water, set, x, y),
+    get line() { return line; }, get bare() { return bare; }, get ext() { return ext; },
+    get stale() { return stale; }, get windrowAngle() { return windrowAngle; } };
+}
+
+function createSargassum(scene, run, scenery, live) {
+  const T = THREE;
+  const drift = createDrift(run, scenery, live);
+  const { mats, random } = drift;
+  // Draw a dense core and a broken fringe inside the width the build-up gives.
   const mostPacked = 2600;
   let packed = [];
   function pack(live, ext) {
@@ -7081,12 +7362,12 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const area = total.reduce((a, b) => a + b, 0);
     const radius = Math.min(2.4, Math.max(0.4, Math.sqrt((area / solid) / (Math.PI * mostPacked))));
     const count = Math.min(mostPacked, Math.round((area / solid) / (Math.PI * radius ** 2)));
-    const { x0, x1 } = line;
+    const { x0, x1 } = drift.line;
     let i = 0, sum = total[0];
     for (let k = 0; k < count; k++) {
       while (sum < ((k + 0.5) / count) * area) sum += total[++i];
       const s = (i + random() - 0.5) * step,
-        off = live.face[i] * (0.2 + live.breadth[i] * random());
+        off = live.face[i] * (0.2 + live.breadth[i] * random() ** 1.5);
       if (i < live.main)
         packed.push({ x: x0 + ((x1 - x0) * s) / (step * (live.main - 1)), off, radius });
       else {
@@ -7109,29 +7390,32 @@ function createSargassum(scene, run, scenery, breadth, under) {
       Math.cos((k * Math.PI) / 8),
       Math.sin((k * Math.PI) / 8),
     ]);
-    const shore = landed.map(([x, y]) => {
+    const shore = landed.map(({ point: [x, y], kg }) => {
       for (let far = 0; far < 80; far += 2)
         for (const [a, b] of ways)
-          if (scenery.surveyed(x + a * far, y + b * far) >= -0.05)
-            return [x + a * far, y + b * far, a, b];
-      return [x, y, 0, 1];
+          if (scenery.surveyed(x + a * far, y + b * far) >= seaState.level - 0.05)
+            return [x + a * far, y + b * far, a, b, kg];
+      return [x, y, 0, 1, kg];
     });
     const spot = ([x, y]) => Math.round(x / 10) + "," + Math.round(y / 10);
     const crowd = new Map();
-    for (const p of shore) crowd.set(spot(p), (crowd.get(spot(p)) ?? 0) + 1);
-    const each = m3 / landed.length / beachDepth;
-    const width = (p) => Math.min(beachWidth, (crowd.get(spot(p)) * each) / 10);
-    const area =
-      shore.reduce((sum, p) => sum + (10 * width(p)) / crowd.get(spot(p)), 0) / solid;
+    for (const p of shore) crowd.set(spot(p), (crowd.get(spot(p)) ?? 0) + p[4]);
+    const weight = shore.reduce((sum, p) => sum + p[4], 0);
+    const width = (p) => Math.min(beachWidth, crowd.get(spot(p)) * m3 / (weight * beachDepth * 10));
+    const areas = shore.map(p => 10 * width(p) * p[4] / crowd.get(spot(p)) / solid);
+    const area = areas.reduce((a, b) => a + b, 0);
     const radius = Math.min(2.4, Math.max(0.4, Math.sqrt(area / (Math.PI * mostStranded))));
     const count = Math.min(mostStranded, Math.ceil(area / (Math.PI * radius ** 2)));
+    let i = 0, sum = areas[0];
     for (let k = 0; k < count; k++) {
-      const p = shore[Math.floor(((k + 0.5) / count) * shore.length)];
+      while (sum < (k + 0.5) * area / count) sum += areas[++i];
+      const p = shore[i];
       const back = width(p) * random(),
         aside = 6 * (random() - 0.5);
       stranded.push({
         x: p[0] - back * p[2] - aside * p[3],
         y: p[1] - back * p[3] + aside * p[2],
+        angle: Math.atan2(p[2], -p[3]),
         radius,
       });
     }
@@ -7148,6 +7432,9 @@ function createSargassum(scene, run, scenery, breadth, under) {
     4,
   ).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute("placed", placed);
+  const shape = new T.InstancedBufferAttribute(new Float32Array(placed.count * 2), 2)
+    .setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("shape", shape);
   for (let i = 0; i < mats.length + mostPacked + mostStranded; i++) placed.setW(i, random());
   const wave = run.wave;
   const surfed = new T.InstancedBufferAttribute(new Float32Array(placed.count * 2), 2)
@@ -7170,6 +7457,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
     // Same surface as sea.js: the saved wave near the rig, then depth-limited swell.
     vertexShader: `
       attribute vec4 placed;
+      attribute vec2 shape;
       attribute vec2 surfed;
       uniform vec3 swell;
       uniform vec2 centre;
@@ -7182,9 +7470,12 @@ function createSargassum(scene, run, scenery, breadth, under) {
         // Small mats keep a couple of pixels so the drift reads across the whole bay.
         float far = distance(cameraPosition,vec3(placed.x,0.,-placed.y));
         float size = placed.z*max(1.,.0019*far/max(placed.z,.45));
-        weave = local*size + 97.*vec2(key, fract(key*57.31));
-        float a = 6.2832*fract(key*13.7);
-        vec2 p = placed.xy + size*mat2(cos(a),sin(a),-sin(a),cos(a))*(local*vec2(1.25,.8));
+        // Stretch along the row or the net while keeping the footprint area.
+        float stretch = mix(1.,max(1.,shape.y),.3+.7*key);
+        float a = shape.x + .55*(fract(key*13.7)-.5);
+        vec2 footprint = size*local*vec2(stretch,1./stretch);
+        weave = footprint + 97.*vec2(key, fract(key*57.31));
+        vec2 p = placed.xy + mat2(cos(a),sin(a),-sin(a),cos(a))*footprint;
         float limit = surfed.x;
         limit *= 1.-smoothstep(700.,950.,max(abs(p.x-50.),abs(p.y)));
         vec2 rim = 1.-smoothstep(vec2(150.),vec2(205.),abs(p-centre));
@@ -7216,7 +7507,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
         float soft = .035+.12*smoothstep(.05,.6,px);
         float cover = smoothstep(.4-soft,.4+soft,body);
         if (cover < .02) discard;
-        vec3 color = mix(vec3(.27,.19,.055),vec3(.80,.60,.21),clamp(.15+.45*tuft+.75*(frond-.2)+.25*(key-.5),0.,1.));
+        vec3 color = mix(vec3(.27,.19,.055),vec3(.83,.67,.37),clamp(.15+.45*tuft+.75*(frond-.2)+.25*(key-.5),0.,1.));
         color *= mix(.38,1.,above);
         color = mix(color,vec3(.66,.83,.88),.55*smoothstep(500.,4500.,dist));
         gl_FragColor = vec4(color,.95*cover);
@@ -7232,9 +7523,10 @@ function createSargassum(scene, run, scenery, breadth, under) {
   function locate(mat, time, live) {
     const { path } = mat;
     if (!path.end) return null;
+    const cycle = drift.cycle(), speed = drift.speed(), line = drift.line;
     const t = (((time + mat.phase) % cycle) + cycle) % cycle;
     if (t > path.end) return null;
-    const { x0, x1 } = line;
+    const { x0, x1 } = drift.line;
     let low = 0;
     for (let high = path.parts.length; high - low > 1; ) {
       const middle = (low + high) >> 1;
@@ -7245,16 +7537,11 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const beached = t >= path.land;
     let x, y;
     if (part.kind === "ext") {
-      const s =
-        beached && part.rest !== undefined
-          ? part.rest
-          : part.s0 + (beached ? 0 : part.speed * (t - part.since));
+      const s = part.s0 + (beached ? 0 : part.speed * (t - part.since));
       [x, y] = path.besideExt(s, part.side);
       if (live) y += live(x1) - line.y(x1);
     } else if (part.kind === "main") {
-      x = beached
-        ? (part.rest ?? part.x0)
-        : part.x0 + part.speed * (t - part.since);
+      x = part.x0 + (beached ? 0 : part.speed * (t - part.since));
       [x, y] = path.beside(x, part.side);
       if (live) y += live(x) - line.y(x);
     } else if (beached) [x, y] = path.beach;
@@ -7270,26 +7557,19 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const size =
       smooth(speed * t, 0, 70) *
       (1 - smooth(speed * t, speed * path.end - 85, speed * path.end));
-    return { x, y, size, held: part.kind !== "free", beached };
+    return { x, y, size, kind: part.kind, held: part.kind !== "free", beached };
   }
 
   return {
     mesh,
-    mats,
-    speed: () => speed,
-    cycle: () => cycle,
-    velocity: () => v,
-    current: (x, y) => currentAt(water, set, x, y),
-    follow,
-    weather,
+    mats, forcing: drift.forcing, weather: drift.weather, route: drift.route, share: drift.share, current: drift.current,
+    supply: drift.supply, speed: drift.speed, velocity: drift.velocity, front: drift.front,
+    survey: drift.survey, follow: drift.follow, cycle: drift.cycle,
     locate,
-    route,
     pack,
     packed: () => packed.length,
     strand,
     stranded: () => stranded.length,
-    share,
-    front: () => front,
     update(frame, time, { show, wet, centre }) {
       mesh.visible = show;
       if (!show) return;
@@ -7297,21 +7577,39 @@ function createSargassum(scene, run, scenery, breadth, under) {
       mesh.renderOrder = wet ? 2.5 : -2;
       uniforms.clockS.value = frame.t_s;
       uniforms.centre.value.set(...centre);
+      const { stale, line, bare, ext, windrowAngle } = drift;
       if (stale) return;
       const now = frame.route.boom;
       const live = (x) => line.along((i) => now[i][1], x);
+      const netAngle = (x) => {
+        const a = Math.max(line.x0, x - 2.5), b = Math.min(line.x1, x + 2.5);
+        return Math.atan2(live(b) - live(a), b - a);
+      };
+      const extAngle = ext ? Math.atan2(ext.dir[1], ext.dir[0]) : 0;
       mats.forEach((mat, i) => {
         const at = locate(mat, time, bare ? null : live);
-        if (at) placed.setXYZ(i, at.x, at.y, mat.radius * at.size);
-        else placed.setXYZ(i, 0, 0, 0);
+        if (!at) return void placed.setXYZ(i, 0, 0, 0);
+        placed.setXYZ(i, at.x, at.y, mat.radius * at.size);
+        if (at.kind === "main") shape.setXY(i, netAngle(at.x), 2);
+        else if (at.kind === "ext") shape.setXY(i, extAngle, 2);
+        else shape.setXY(i, windrowAngle, 1.8);
       });
+      const endSway = ext ? live(line.x1) - line.y(line.x1) : 0;
       packed.forEach((mat, k) => {
-        const [x, y] = mat.at ?? [mat.x, live(mat.x) + mat.off];
-        placed.setXYZ(mats.length + k, x, y, mat.radius);
+        const i = mats.length + k;
+        if (mat.at) {
+          placed.setXYZ(i, mat.at[0], mat.at[1] + endSway, mat.radius);
+          shape.setXY(i, extAngle, 2);
+        } else {
+          placed.setXYZ(i, mat.x, live(mat.x) + mat.off, mat.radius);
+          shape.setXY(i, netAngle(mat.x), 2);
+        }
       });
-      stranded.forEach((mat, k) =>
-        placed.setXYZ(mats.length + packed.length + k, mat.x, mat.y, mat.radius),
-      );
+      stranded.forEach((mat, k) => {
+        const i = mats.length + packed.length + k;
+        placed.setXYZ(i, mat.x, mat.y, mat.radius);
+        shape.setXY(i, mat.angle, 1.5);
+      });
       geometry.instanceCount = mats.length + packed.length + stranded.length;
       for (let i = 0; i < geometry.instanceCount; i++) {
         surf.read(here, placed.getX(i), placed.getY(i));
@@ -7319,6 +7617,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
       }
       surfed.needsUpdate = true;
       placed.needsUpdate = true;
+      shape.needsUpdate = true;
     },
     dispose() {
       scene.remove(mesh);
@@ -9366,7 +9665,12 @@ const seaSteps = {
     steps: [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.8, 1, 0],
     text: (v) => (v ? v.toFixed(2) + " m/s" : "never"),
   },
-  period: { steps: [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10], text: (v) => v + " s" },
+  windage: { steps: [0, 1, 2, 3, 4, 5], text: v => v + "% of wind" },
+  from: { steps: [0, ...Array.from({ length: 81 }, (_, i) => 87 + i)],
+    text: v => v ? v + "°" : "Shoreward" },
+  level: { steps: [-0.3, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.3],
+    text: (v) => (v > 0 ? "+" : "") + v.toFixed(2) + " m" },
+  period: { steps: [4, 4.5, 4.7, 5, 5.5, 5.6, 6, 6.5, 7, 7.5, 8, 9, 10], text: (v) => v + " s" },
 };
 const mostInflux = 50000; // m³ a day
 if (parseFloat(query.get("influx")) >= 0)
@@ -9403,6 +9707,27 @@ for (const [name, f] of Object.entries(flows)) {
     driftWeather[f.way] = given[1] % 360;
   }
 }
+const archive = droneSurvey.weather;
+seaState.pattern = query.get("rows") === "april";
+seaState.inferredCrest = query.get("reef") !== "chart";
+const carried = (query.get("stock") || "").split(",").map(Number);
+if ([75, 95].includes(carried.length) && carried.every(m => Math.abs(m) <= 50000))
+  seaState.initial = carried;
+function useDrone(day) {
+  seaState.drone = day;
+  if (!day) return;
+  const wind = archive.archive.hours[day - 1];
+  driftWeather.wind_mps = wind.wind_speed_10m;
+  driftWeather.wind_from = wind.wind_direction_10m;
+  const wave = archive.marine.hours[day - 1];
+  seaState.period = wave.wave_period;
+  seaState.from = wave.wave_direction;
+}
+const givenDay = Number(query.get("april"));
+if (Number.isInteger(givenDay) && givenDay >= 1 && givenDay <= archive.marine.hours.length)
+  useDrone(givenDay);
+const bayHeight = () => seaState.drone
+  ? archive.marine.hours[seaState.drone - 1].wave_height : 2 * run.wave.amplitude_m;
 let flowed = "";
 function flowNote() {
   for (const id of ["current-rose", "wind-rose"]) el(id).hidden = !sargassum;
@@ -9410,6 +9735,19 @@ function flowNote() {
   const key = Object.values({ ...driftWeather, ...seaState }).join();
   if (key === flowed) return;
   flowed = key;
+  el("april-day").value = seaState.drone;
+  el("front-pattern").value = seaState.pattern ? "april" : "uniform";
+  const wave = archive.marine.hours[seaState.drone - 1];
+  el("april-weather").textContent = wave
+    ? "Regional wind and waves at " + wave.time.slice(11) + " local time. Bay waves " +
+      wave.wave_height + " m from " + wave.wave_direction + "°. Set the current separately. " +
+      "Source Open-Meteo. The replay uses the case wave."
+    : "The April windrows use the visible offshore patches on 26 April. Their relative weights are assumed.";
+  el("north-reef").value = seaState.inferredCrest ? "photo" : "chart";
+  el("stock-note").textContent = seaState.initial
+    ? "Starting with " + volume(seaState.initial.reduce((s, m) => s + Math.abs(m), 0) /
+      matWeight().loose_kg_m3) + " m³ on the net. Keep again to advance one more interval."
+    : "Begin the next interval with the weed currently on the net. Afloat weed is excluded.";
   for (const [name, { steps, text }] of Object.entries(seaSteps)) {
     el("sea-" + name).value = steps.indexOf(seaState[name]);
     el("sea-" + name + "-now").textContent = text(seaState[name]);
@@ -9420,7 +9758,7 @@ function flowNote() {
   for (const [name, f] of Object.entries(flows)) {
     const speed = driftWeather[f.speed],
       way = driftWeather[f.way];
-    const shown = speed.toFixed(name === "wind" ? 0 : 2) + " m/s";
+    const shown = speed.toFixed(name === "wind" && Number.isInteger(speed) ? 0 : 2) + " m/s";
     const toward = f.word + wayName(way);
     el(name + "-rose").querySelector("b").textContent = shown;
     el(name + "-rose").querySelector("small").textContent = toward;
@@ -9476,6 +9814,7 @@ function bindRose(name, f, changed) {
     // The arrow follows the finger. Wind is named by where it comes from.
     const toward =
       (Math.atan2(x, -y) * 180) / Math.PI - roseTurn - (name === "wind" ? 180 : 0);
+    if (name === "wind") seaState.drone = 0;
     driftWeather[f.way] = (((5 * Math.round(toward / 5)) % 360) + 360) % 360;
     changed();
   });
@@ -9492,6 +9831,7 @@ function bindRose(name, f, changed) {
   );
   for (const button of rose.querySelectorAll("[data-nudge]"))
     button.onclick = () => {
+      if (name === "wind") seaState.drone = 0;
       const next = driftWeather[f.speed] + button.dataset.nudge * f.step;
       driftWeather[f.speed] = +clamp(next, 0, f.most).toFixed(2);
       changed();
@@ -9517,6 +9857,7 @@ function bindFlow() {
       ["way", f.way],
     ])
       el(name + "-" + part).oninput = (e) => {
+        if (name === "wind") seaState.drone = 0;
         driftWeather[key] = +e.target.value;
         changed();
       };
@@ -9524,10 +9865,32 @@ function bindFlow() {
     const input = el("sea-" + name);
     input.max = steps.length - 1;
     input.oninput = () => {
+      if (name === "period" || name === "from") seaState.drone = 0;
       seaState[name] = steps[+input.value];
       changed();
     };
   }
+  el("april-day").onchange = (e) => {
+    useDrone(+e.target.value);
+    changed();
+  };
+  el("front-pattern").onchange = (e) => {
+    seaState.pattern = e.target.value === "april";
+    changed();
+  };
+  el("north-reef").onchange = (e) => {
+    seaState.inferredCrest = e.target.value === "photo";
+    changed();
+  };
+  el("clear-stock").onclick = () => {
+    seaState.initial = null;
+    changed();
+  };
+  el("keep-stock").onclick = () => {
+    if (!loadsReady() || !approach?.build) return;
+    seaState.initial = approach.build.inventory.map(m => +m.toFixed(3));
+    changed();
+  };
   const influx = el("sea-influx");
   influx.max = mostInflux;
   let typing;
@@ -9582,7 +9945,6 @@ const savedMoorings = JSON.parse(el("moorings").textContent);
 let shownKey = "", // conditions the panels were last written for
   solvedKey = "", // conditions of the loads on screen
   shownGrip = null,
-  escapes = [], // the parts of the net that mats go under
   solving = false,
   approach = null; // where the present drift meets the net
 const percent = (share) =>
@@ -9599,7 +9961,7 @@ function conditions() {
   const angle = extension.limit(
     Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
   );
-  const flow = [...Object.values(driftWeather), seaState.period].join(),
+  const flow = [...Object.values(driftWeather), seaState.period, seaState.level, seaState.inferredCrest, seaState.from, seaState.windage, seaState.pattern, seaState.drone].join(),
     sea = Object.values(seaState).join();
   return { barrier, on, angle, flow, key: [barrier && on && angle, flow, sea, barrier].join("|") };
 }
@@ -9609,7 +9971,7 @@ const loadsReady = () =>
 // The bay's waves and currents depend only on the current, the wind and the wave.
 let watering = null;
 const waterKey = () =>
-  [...Object.values(driftWeather), run.wave.amplitude_m, seaState.period].join();
+  [...Object.values(driftWeather), bayHeight(), seaState.period, seaState.level, seaState.inferredCrest, seaState.from, seaState.drone, run.wave.k_rad_m].join();
 function settleWater() {
   return (watering ??= (async () => {
     try {
@@ -9622,12 +9984,16 @@ function settleWater() {
           current,
           wind,
           line: extension.line,
+          level: seaState.level,
+          inferredCrest: seaState.inferredCrest,
           wave: {
-            height: 2 * wave.amplitude_m,
+            height: bayHeight(),
             period: seaState.period,
             drawn: run.assumptions.period_s, // the crests on screen keep the barrier's own
             number: wave.k_rad_m,
-            toward: [0, 1],
+            toward: seaState.from
+              ? reachAxes(bearing(seaState.from + 180), scenery.north)
+              : [0, 1],
           },
         });
         if (extension && key === waterKey()) bay.install(flow, key, wave);
@@ -9662,11 +10028,8 @@ function syncExtension() {
     el("extension-turn").hidden = !now.on;
     el("extension-angle").value = now.angle;
     el("extension-degrees").textContent = signed(now.angle);
-    escapes = extension.escapes(
-      now.on ? now.angle : null,
-      localFlow(scenery.north).current,
-      seaState.escape,
-    );
+    el("keep-stock").hidden = el("stock-note").hidden = !now.barrier;
+    el("clear-stock").hidden = !now.barrier || !seaState.initial;
     approach = shares(
       now,
       now.on ? extension.obstacle(now.angle, scenery.surveyed) : null,
@@ -9676,24 +10039,30 @@ function syncExtension() {
 }
 // Fill in what enters the bay with the net in its present shape.
 function shares(now, obstacle) {
-  el("share-main").textContent = shareText(sargassum.share(null).share);
   const met = sargassum.share(obstacle, !now.barrier);
+  const main = now.on || !now.barrier ? sargassum.share(null) : met;
+  el("share-main").textContent = shareText(main.share);
   const share = shareText(met.share);
   const none = share === "–";
   el("bay-share").innerHTML = none
-    ? "None heads in"
+    ? (met.balance.entered > 0 ? "No baseline" : sargassum.front() && seaState.influx ? "No entry yet" : "None heads in")
     : share.replace("<", "&lt;") + " enters<span> bay</span>";
-  el("share-open").textContent = none ? "None heads in" : "100%";
+  el("share-open").textContent = none ? el("bay-share").textContent : "100%";
   el("share-row").hidden = !now.on;
   el("share-name").textContent =
     "Main barrier and extension at " + signed(now.angle);
   el("share-both").textContent = share;
-  el("influx-note").textContent = influxNote(met.share, now.barrier);
-  const m3 = landed(met.ashore);
+  const { balance } = met;
+  const clearance = obstacle && obstacle.tipDepth - run.assumptions.draft_m;
+  el("tip-depth").textContent = !obstacle ? "" :
+    "Tip depth " + obstacle.tipDepth.toFixed(2) + " m. " +
+    (clearance <= 0 ? "Possible bed contact." : "Still-water clearance " + clearance.toFixed(2) + " m.") +
+    " Survey reference uncertain by about 0.2 m.";
+  const m3 = balance.beach / matWeight().loose_kg_m3;
+  el("influx-note").textContent = influxNote(balance.entered);
   bay.point(sargassum.current);
-  const parts = [0, 0, 0];
-  for (const p of met.landed) parts[stretchOf(p)]++;
-  const onRocks = landed(met.rocks);
+  const parts = balance.parts;
+  const onRocks = balance.rocks / matWeight().loose_kg_m3;
   el("landed-rocks").textContent =
     onRocks >= 0.5
       ? "About " + volume(onRocks) + " m³ in " + seaState.hours +
@@ -9701,58 +10070,48 @@ function shares(now, obstacle) {
       : "";
   el("landed-where").textContent = met.landed.length
     ? "On the bay's beach: " +
-      parts.map((n, i) => stretches[i] + " " + percent(n / met.landed.length)).join(", ") + "."
+      parts.map((n, i) => stretches[i] + " " + percent(n / balance.beach)).join(", ") + "."
     : "";
   el("landed").innerHTML =
     (m3 > 0 && m3 < 1 ? "&lt;1" : "≈ " + volume(m3)) +
     " m³ <span>lands </span>in " + seaState.hours + " h";
-  el("landed").hidden = none || !seaState.hours;
+  el("landed").hidden = (!m3 && none) || !seaState.hours;
+  const amount = (kg) => volume(kg / matWeight().loose_kg_m3);
+  el("mass-budget").textContent = "Over " + seaState.hours + " h, " + amount(balance.supplied) +
+    " m³ supplied across the full front, " + amount(balance.initial) + " m³ initially held. " +
+    amount(balance.held) + " held, " + amount(balance.afloat) + " afloat, " +
+    amount(balance.beach) + " on the beach, " + amount(balance.rocks) + " on headlands, " +
+    amount(balance.outside) + " outside the study area.";
+  el("compare-main").textContent = now.on && !seaState.initial?.slice(75).some(Boolean)
+    ? "Beach with main alone " + amount(main.balance.beach) + " m³. With extension " + amount(balance.beach) +
+      " m³. " + (Math.abs(main.balance.beach - balance.beach) < 150 ? "Within 0.5 m³." :
+      (main.balance.beach > balance.beach ? "Reduction " : "Increase ") +
+      amount(Math.abs(main.balance.beach - balance.beach)) + " m³.")
+    : now.on ? "Clear initial extension stock for a like-for-like comparison." : "";
   return met;
 }
-// The share of the sea under mats stays as set. The influx decides how heavy they are.
-function supply() {
-  const { loose_kg_m3, cover_kg_m2, heaviest_kg_m2 } = matWeight();
-  const cover = seaState.influx ? seaState.cover / 100 : 0;
-  // Cubic metres a day that each kg/m² of mat would bring into the bay.
-  const each = (cover * sargassum.speed() * sargassum.front() * 86400) / loose_kg_m3;
-  return {
-    cover,
-    weight: each ? Math.min(heaviest_kg_m2, seaState.influx / each) : cover_kg_m2,
-    most: each * heaviest_kg_m2,
-  };
-}
-// Loose cubic metres that reach the bay's beach in the hours set.
-const landed = (share) =>
-  (Math.min(seaState.influx, supply().most) * (share ?? 0) * seaState.hours) / 24;
+const supply = () => sargassum.supply();
 const volume = (m3) => (m3 >= 100 ? +m3.toPrecision(2) : Math.round(m3)).toLocaleString("en");
-function influxNote(share, barrier) {
+function influxNote(entered) {
   const { most } = supply();
-  if (!seaState.influx) return "None arrives.";
-  if (!most)
-    return "This current and wind would carry none into the bay. Mats of the usual weight pass by.";
-  const real = Math.min(seaState.influx, most);
-  return (
-    (real < seaState.influx
-      ? "This current and wind can bring at most " + volume(most) + " m³ a day. "
-      : "") +
-    (barrier ? "With the barrier " : "With no barrier ") +
-    (real * share < 1 ? "less than 1" : "about " + volume(real * share)) +
-    " m³ a day " +
-    (barrier ? "still enters." : "enters.")
-  );
+  if (!most && seaState.influx && !entered) return "This drift would carry none into the bay.";
+  const limit = seaState.influx > most
+    ? "This drift can supply at most " + volume(most) + " m³/day to the open bay. " : "";
+  return limit + "About " + volume(entered / matWeight().loose_kg_m3) + " m³ enters in " + seaState.hours + " h.";
 }
 // Work out the loads for the present conditions and put them on screen. Changes made
 // meanwhile are picked up when this one is done.
 async function refresh() {
   const mine = extension,
     now = conditions(),
-    { cover, weight } = supply();
+    { cover } = supply(),
+    met = approach;
   if (!now.barrier) {
     // Nothing to solve. The mats only need their paths to the beach.
     solvedKey = now.key;
     sargassum.route(null, cover, true);
     sargassum.pack(null);
-    sargassum.strand(approach.landed, landed(approach.ashore));
+    sargassum.strand(met.landed, met.balance.beach / matWeight().loose_kg_m3);
     liveNote();
     if (busy) return;
     pose();
@@ -9765,20 +10124,15 @@ async function refresh() {
     const apply = await mine.solve({
       on: now.on,
       angle: now.angle,
-      sea: {
-        drift: sargassum.velocity(),
-        cover,
-        weight,
-        hours: seaState.hours,
-        grip: seaState.grip,
-        clogged: seaState.clogged / 100,
-        escape: seaState.escape,
-        caught: approach.caught,
-        closed: now.on && now.angle <= mine.least,
-      },
+      build: met.build,
+      forcing: sargassum.forcing(now.on ? now.angle : null),
       ...localFlow(scenery.north),
     });
     if (mine !== extension) return;
+    if (conditions().key !== now.key) {
+      requestAnimationFrame(paint);
+      return;
+    }
     const before = frame.lines.map((l) => l.id).join();
     apply();
     solvedKey = now.key;
@@ -9797,11 +10151,9 @@ async function refresh() {
       stations();
     }
     const obstacle = now.on ? mine.obstacle(now.angle, scenery.surveyed) : null;
-    sargassum.route(obstacle, cover);
+    sargassum.route(obstacle, cover, false, met);
     sargassum.pack(mine.result(), obstacle);
-    // Later changes may already be waiting, and their own shares are on screen.
-    if (conditions().key === now.key) approach = shares(now, obstacle);
-    sargassum.strand(approach.landed, landed(approach.ashore));
+    sargassum.strand(met.landed, met.balance.beach / matWeight().loose_kg_m3);
     liveNote();
   } finally {
     if (mine === extension) {
@@ -9815,12 +10167,12 @@ async function refresh() {
   show(index);
 }
 function weatherText(closed) {
-  const w = run.wave;
+  const height = bayHeight();
   return [
-    w.amplitude_m
-      ? +(2 * w.amplitude_m).toFixed(3) + " m · " + seaState.period + " s waves"
+    height
+      ? +height.toFixed(3) + " m · " + seaState.period + " s waves"
       : "No waves",
-    ...(w.amplitude_m ? [kilowatts(bay.flow().barrier.power) + " kW/m at the barrier"] : []),
+    ...(height ? [kilowatts(bay.flow().barrier.power) + " kW/m at the barrier"] : []),
     driftWeather.current_mps.toFixed(2) + " m/s current",
     driftWeather.wind_mps + " m/s wind",
     seaState.influx.toLocaleString("en") + " m³/day influx",
@@ -9855,8 +10207,18 @@ function liveNote() {
     el("blocked").textContent = "No barrier";
     el("weather").textContent = weatherText("no barrier");
     el("held").textContent = "No barrier, so nothing is held.";
+    el("scenario-peaks").textContent = "No barrier.";
     return;
   }
+  const r = live.scenario;
+  const force = (key) => (r.peaks[key].force / 1000).toFixed(1) + " kN · " + r.peaks[key].id;
+  el("scenario-peaks").textContent = r.error ? "Unavailable. " + r.error : [
+    "Rope at eye  " + force("tension_N"), "At bed  " + force("anchor_N"),
+    "Upper bridle  " + force("bridle_upper_N"), "Lower bridle  " + force("bridle_lower_N"),
+    "Combined net  " + (r.net / 1000).toFixed(1) + " kN",
+    "Cycle displacement " + r.drift.toFixed(3) + " m.",
+    ...(r.grounding ? ["Possible bed contact. Load model assumes free motion."] : []),
+  ].join("\n");
   const [low, top] = [Math.min(...live.blocked), Math.max(...live.blocked)].map(
     (share) => Math.round(100 * share),
   );
@@ -9866,6 +10228,7 @@ function liveNote() {
   // Loose cubic metres, as the influx is entered.
   const loose = (t) => volume((1000 * t) / matWeight().loose_kg_m3) + " m³";
   el("held").textContent =
+    (live.initial_t ? loose(live.initial_t) + " initially held, " : "") +
     loose(live.arrived_t) +
     " met the net: " +
     loose(live.held_t) +
@@ -9873,7 +10236,7 @@ function liveNote() {
     tonnes(live.held_t) +
     " t) on it now, " +
     loose(live.off_t) +
-    " slid off" +
+    " released" +
     (live.under_t >= 0.05 ? ", " + loose(live.under_t) + " went under" : "") +
     (live.past_t >= 0.5 ? ", " + loose(live.past_t) + " got past" : "") +
     ".";
@@ -10027,13 +10390,7 @@ async function acceptBarrierCase(id, data) {
     frame = run.frames[0];
     if (run.route) {
       extension = createLive(scene, run, savedMoorings);
-      sargassum = createSargassum(scene, run, scenery, extension.breadth, (kind, metres) =>
-        Boolean(
-          kind === "ext"
-            ? escapes[75]
-            : escapes[clamp(Math.floor(metres / 10), 0, 74)],
-        ),
-      );
+      sargassum = createSargassum(scene, run, scenery, extension);
       el("extension-angle").min = extension.least;
       el("extension-angle").max = extension.most;
       // The file holds a saved storm. Replace it before anything is shown.
@@ -10210,6 +10567,10 @@ function viewLink() {
           driftWeather[f.speed] + "," + driftWeather[f.way],
         ]),
       )),
+    ...(sargassum && !seaState.inferredCrest && { reef: "chart" }),
+    ...(sargassum && seaState.drone && { april: seaState.drone }),
+    ...(sargassum && seaState.pattern && { rows: "april" }),
+    ...(sargassum && seaState.initial && { stock: seaState.initial.join() }),
     ...(sargassum && seaState.influx !== usualSea.influx && { influx: seaState.influx }),
     ...(sargassum &&
       Object.keys(seaSteps).some((k) => seaState[k] !== usualSea[k]) && {

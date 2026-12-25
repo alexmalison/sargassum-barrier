@@ -242,7 +242,18 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
             (VIEW / name).read_text(encoding="utf-8") for name in ("loads.js", "buildup.js")
         ),
         "__THREE_MOORINGS__": _json(json.loads(MOORINGS.read_text(encoding="utf-8"))),
-        "__THREE_SARGASSUM__": (VIEW / "sargassum.js").read_text(encoding="utf-8"),
+        "__THREE_SARGASSUM__": (
+            "const droneSurvey = "
+            + _json(
+                {
+                    "pattern": json.loads(Path("data/site/april-2026-windrows.json").read_text()),
+                    "weather": json.loads(Path("data/metocean/april-2026-drone.json").read_text()),
+                }
+            )
+            + ";\n"
+            + (VIEW / "transport.js").read_text(encoding="utf-8")
+            + (VIEW / "sargassum.js").read_text(encoding="utf-8")
+        ),
         "__THREE_SEA__": (VIEW / "sea.js").read_text(encoding="utf-8"),
         "__THREE_VIEWER__": (VIEW / "viewer.js").read_text(encoding="utf-8"),
     }

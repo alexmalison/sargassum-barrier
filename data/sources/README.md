@@ -18,3 +18,20 @@ The input files are regional extracts, small enough to use offline. Keep the ori
 [DataCite records](datacite.json) retain the DOI, publication year, title and rights entries for the satellite bathymetry, the echo soundings and the [patch drag workbook](../laboratory/README.md). The DOI-specific records can be retrieved from `https://api.datacite.org/dois/<DOI>`.
 
 Release metadata is limited to public fields. The source [checksums](checksums.sha256) cover the site, regional, metocean and historical extracts, acquisition metadata, metadata PDFs, the archived boom study, laboratory references and source index. `python scripts/fetch_geography.py` refreshes the benthic cover, land relief and mapped features. Run `just verify-data` from the project root. The linked project documents have a [separate download manifest](../../references/manifest.json).
+
+## April 2026 drone montage
+
+Supplied via WhatsApp as `VIDEO-2026-12-17-17-03-55.mp4`. The unmodified 57 s attachment is kept in the ignored `data/incoming` directory. SHA-256 `404430aea9c49738c3614977a5102795c4527458174fb61e571184aaecb9ab93`. Capture dates and times below are taken from the video titles. The time zone and camera positions are unspecified.
+
+| Offset in file | Title | What is visible |
+| --- | --- | --- |
+| 00:02–00:13 | April 20, 2026, 3:00 pm | Broken offshore windrows and a close view of dense weed against the net. |
+| 00:18–00:38 | April 23, 2026, 1:00 pm | Weed builds up along some reaches of the net. A long floating streak is visible between the barrier and shore. |
+| 00:41–00:51 | April 25, 2026, 2:00 pm | Offshore streaks sit apart from patches held against the net. Smaller patches are visible shoreward. |
+| 00:53–00:57 | April 26, 2026, 2:00 pm | Seaward streaks lie near the barrier and its visible end. |
+
+The montage is a visual reference for [how the viewer draws mats](../../docs/model.md#sargassum-held-by-the-net). The cuts and moving camera leave the route taken by weed visible inside the bay undetermined.
+
+[Frame observations](../site/april-2026-windrows.json) retain the image coordinates of the visible ends and approximate offshore and contact intervals at 55.322 s on 26 April. The optional approach pattern assumes the left end is north and the two visible ends span the main barrier. These are image readings with perspective error. No geographical control or measured mass accompanies the clip.
+
+[Regional weather samples](../metocean/april-2026-drone.json) contain the four matching hours from [Open-Meteo Historical Weather](https://open-meteo.com/en/docs/historical-weather-api) and [Open-Meteo Marine](https://open-meteo.com/en/docs/marine-weather-api), with marine data from Copernicus Marine via Open-Meteo. Attribution under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The extract keeps hourly values and units, source URLs, returned grid points and the assumed local time zone America/Cancun (UTC−5). Regional gridded 10 m winds and wave height, period and direction are scenario inputs. The montage provides neither a measured local current nor a history of the previous day's weather.

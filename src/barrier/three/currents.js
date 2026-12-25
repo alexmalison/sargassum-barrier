@@ -25,7 +25,7 @@ const bayRules = {
 };
 
 // Average the charted heights into the solver's cells. Both ends repeat their last column.
-function bayGrid(chart, step = 10) {
+function bayGrid(chart, step = 10, level = 0, inferredCrest = true) {
   const x0 = -800, x1 = 700, y0 = -150, y1 = 610, skirt = Math.round(150 / step);
   const inner = Math.round((x1 - x0) / step),
     nx = inner + 2 * skirt, ny = Math.round((y1 - y0) / step);
@@ -43,8 +43,8 @@ function bayGrid(chart, step = 10) {
         for (let b = 0; b < parts; b++) {
           const x = x0 + (i + (a + 0.5) / parts) * step, y = y0 + (j + (b + 0.5) / parts) * step;
           const { crest } = bayRules;
-          const over = x > crest.x[0] && x < crest.x[1] && y > crest.y[0] && y < crest.y[1];
-          const height = Math.max(at(chart.height, x, y), over ? -crest.depth : -Infinity);
+          const over = inferredCrest && x > crest.x[0] && x < crest.x[1] && y > crest.y[0] && y < crest.y[1];
+          const height = Math.max(at(chart.height, x, y), over ? -crest.depth : -Infinity) - level;
           if (at(chart.kind, x, y) === 2 || height > -0.1) continue;
           const cover = at(chart.classes, x, y);
           wet++;
@@ -95,7 +95,7 @@ const whiteShare = (lost, breaking) =>
 function bayWaves(grid, { height, period, toward, drawn = period, number: plain }) {
   const { nx, ny, step, depth, fw } = grid, { gravity: g } = bayRules, rho = 1025;
   const size = nx * ny, zeros = () => new Float64Array(size);
-  const out = { hrms: zeros(), orbit: zeros(), breaking: zeros(), fx: zeros(), fy: zeros(),
+  const out = { dirX: zeros(), dirY: zeros(), hrms: zeros(), orbit: zeros(), breaking: zeros(), fx: zeros(), fy: zeros(),
     pushX: zeros(), pushY: zeros(), phase: zeros(), white: zeros(), power: zeros(), over: zeros() };
   if (!(height > 0)) return out;
   const omega = (2 * Math.PI) / period;
@@ -206,6 +206,10 @@ function bayWaves(grid, { height, period, toward, drawn = period, number: plain 
         out.white[n] = whiteShare(out.breaking[n], share);
         parts.forEach(({ kx }, c) => {
           const s = Math.max(-steepest, Math.min(steepest, kx[i] / k[n]));
+          if (sub === (j ? inner - 1 : 0)) {
+            out.dirX[n] += s * energy[c][i] / total;
+            out.dirY[n] += Math.sqrt(1 - s * s) * energy[c][i] / total;
+          }
           const f = (dy * breaks * (energy[c][i] / total) * k[n]) / omega / rho;
           roll[0][i] += f * s;
           roll[1][i] += f * Math.sqrt(1 - s * s);
@@ -467,6 +471,7 @@ function bayFlow(grid, { current, wind, wave }, options = {}) {
   // Back to cell centres, with the balance of water left over in each cell.
   const out = { u: new Float32Array(size), v: new Float32Array(size), setup: new Float32Array(size),
     pushX: Float32Array.from(waves.pushX), pushY: Float32Array.from(waves.pushY),
+    dirX: Float32Array.from(waves.dirX), dirY: Float32Array.from(waves.dirY),
     hrms: Float32Array.from(waves.hrms), white: Float32Array.from(waves.white),
     power: Float32Array.from(waves.power), over: Float32Array.from(waves.over),
     phase: Float32Array.from(waves.phase), breaking: Float32Array.from(waves.breaking), leak: 0,
@@ -488,7 +493,8 @@ function bayFlow(grid, { current, wind, wave }, options = {}) {
 
 // Solve coarsely, then refine that answer.
 function bayCurrents(chart, conditions) {
-  const rough = bayGrid(chart, 20), grid = bayGrid(chart, 10);
+  const { level, inferredCrest } = conditions;
+  const rough = bayGrid(chart, 20, level, inferredCrest), grid = bayGrid(chart, 10, level, inferredCrest);
   const start = { ...bayFlow(rough, conditions), grid: rough };
   const flow = bayFlow(grid, conditions, { start, seconds: 5400 });
   const { nx, ny, step, x0, y0 } = grid, { line, wave } = conditions;

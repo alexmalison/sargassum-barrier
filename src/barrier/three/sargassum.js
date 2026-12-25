@@ -15,7 +15,6 @@ const usualWeather = {
   current_to: 180, // degrees from north that it flows towards
   wind_mps: 8,
   wind_from: 135, // degrees from north that it blows from
-  windage: 0.03, // share of the wind speed passed to the mats, waves included
 };
 const driftWeather = { ...usualWeather };
 const solid = 1 / 1.7; // share of a drawn mat's disc that is weed
@@ -41,7 +40,7 @@ function driftVelocity(north) {
   const to = bearing(w.current_to),
     from = bearing(w.wind_from);
   return reachAxes(
-    [0, 1].map((i) => w.current_mps * to[i] - w.windage * w.wind_mps * from[i]),
+    [0, 1].map((i) => w.current_mps * to[i] - seaState.windage / 100 * w.wind_mps * from[i]),
     north,
   );
 }
@@ -75,7 +74,12 @@ function bayWater(flow) {
     const i = Math.floor(a), j = Math.floor(b), n = j * nx + i, p = a - i, q = b - j;
     return (f[n] * (1 - p) + f[n + 1] * p) * (1 - q) + (f[n + nx] * (1 - p) + f[n + nx + 1] * p) * q;
   };
-  return { at: (x, y) => [read(field[0], x, y), read(field[1], x, y)], flow };
+  return { at: (x, y) => [read(field[0], x, y), read(field[1], x, y)],
+    bulk: { at: (x, y) => [read(flow.u, x, y), read(flow.v, x, y)] },
+    wave: (x, y) => {
+      const dx = read(flow.dirX, x, y), dy = read(flow.dirY, x, y), length = Math.hypot(dx, dy);
+      return { rms: read(flow.hrms, x, y), dx: length ? dx / length : 0, dy: length ? dy / length : 1 };
+    } };
 }
 // Metres shoreward of the main barrier's line, carried on past both of its ends.
 const behind = (x, y) => y - 5 - Math.max(0, Math.min(33, 0.132 * (x - 133)));
@@ -127,26 +131,12 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
   const south = line ? line.x(0) : 0,
     north = line ? line.x(line.count - 1) : 0;
   const slide = ext ? v[0] * ext.dir[0] + v[1] * ext.dir[1] : 0;
-  const into = ext ? v[0] * ext.normal[0] + v[1] * ext.normal[1] : 0;
-  // Friction with the net slows a sliding mat, and stops one pressed on harder than it is
-  // pushed along.
-  const slowed = (along, across) =>
-    along && along * Math.max(0, 1 - (hold.grip * Math.abs(across)) / Math.abs(along));
-  let crawl = 0; // the same along the main barrier, as metres of `x` per second
-  if (line) {
-    const chord = [north - south, line.y(north) - line.y(south)];
-    crawl = slowed(v[0], (v[0] * v[1] * chord[0] - v[0] * v[0] * chord[1]) /
-      (v[0] * chord[0] + v[1] * chord[1] || 1e-9));
-  }
   // Mats can pass from one net to the other where the two meet.
   const joined = Boolean(ext && line && slide * v[0] > 0);
   const band = (broad) => 0.3 + radius + slack * Math.max(1, broad);
   const gap = (x) =>
     band(hold.breadth("main", (750 * (x - south)) / (north - south)));
   const extGap = (s) => band(hold.breadth("ext", s));
-  const underMain = (x) =>
-    Boolean(hold.under?.("main", (750 * (x - south)) / (north - south)));
-  const underExt = Boolean(ext && hold.under?.("ext", 0));
   const beside = (x, side) => [x, line.y(x) + side * gap(x)];
   function besideExt(s, side) {
     // Ease round the corner between the two nets.
@@ -171,6 +161,8 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
     exit: Infinity,
     land: Infinity,
     entered: false,
+    entry: Infinity,
+    finish: Infinity,
     beside,
     besideExt,
   };
@@ -179,6 +171,7 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
     steps = 0,
     slides = 0,
     since = Infinity, // when it came into the bay
+    passing = -1,
     shed = 0; // the face of the extension that it has just slid off
   const free = (place, now) =>
     path.parts.push({ kind: "free", since: t, from: place, v: now });
@@ -186,73 +179,65 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
     [x, y] = place;
     free(place, drift(x, y, t));
   }
-  function alongMain(x0, side) {
-    if (underMain(x0)) return release(beside(x0, side));
+  // Travel to the next 10 m boundary at the cell's own along-net speed.
+  // At a convergence the two opposing streams come to rest. Cross the
+  // hinge only when the same face continues on the other side.
+  function slideFrom(cell, at, side) {
     slides++;
-    const part = { kind: "main", since: t, x0, side, speed: crawl, until: Infinity };
-    path.parts.push(part);
-    if (path.hit === Infinity) path.hit = t;
-    if (Math.abs(crawl) < 1e-3 * speed) return void (path.land = t);
-    // Follow the net to its end, or to where it turns away from the drift.
-    const stop = v[0] < 0 ? south : north;
-    let x1 = x0;
-    while (x1 !== stop && pressed(x1, side) && !underMain(x1))
-      x1 = v[0] < 0 ? Math.max(stop, x1 - 10) : Math.min(stop, x1 + 10);
-    t = part.until = t + (x1 - x0) / crawl;
-    if (path.exit === Infinity) path.exit = t;
-    if (x1 === north && v[0] > 0 && ext && into * side < 0 && !underExt) {
-      if (slide > 0) return alongExt(0, side);
-      part.until = Infinity;
-      part.rest = north;
-      path.land = t;
-      return;
-    }
-    release(beside(x1, side));
-  }
-  // The flow changes along the extension, which reaches in towards the shore, so follow it
-  // in short stretches.
-  function alongExt(s0, side) {
-    slides++;
-    let s = s0, way = 0;
+    const { grid } = hold;
+    let way = 0;
+    path.hit = Math.min(path.hit, t);
     while (true) {
-      const d = drift(...besideExt(s, side), t);
-      const push = d[0] * ext.normal[0] + d[1] * ext.normal[1],
-        creep = slowed(d[0] * ext.dir[0] + d[1] * ext.dir[1], push);
-      const part = { kind: "ext", since: t, s0: s, side, speed: creep, until: Infinity };
+      const local = grid[cell];
+      const main = cell < 75;
+      const station = main ? south + (north - south) * at / 750 : at - 750;
+      const place = main ? beside(station, side) : besideExt(station, side);
+      const speed = local.slide * 10 / local.length;
+      const part = main
+        ? { kind: "main", x0: station, speed: speed * (north - south) / 750 }
+        : { kind: "ext", s0: station, speed };
+      Object.assign(part, { since: t, side, until: Infinity });
       path.parts.push(part);
-      path.slide ??= part;
-      if (way && push * side >= 0) return release(besideExt(s, side));
-      if (Math.abs(creep) < 1e-3 * speed || creep * way < 0) {
+      const stop = () => {
         part.speed = 0;
-        return void (path.land = t);
-      }
-      way = Math.sign(creep);
-      // Against the shore they pile up in the corner.
-      const last = way < 0 ? 0 : ext.closed ? Math.max(s0, ext.length - 12 - 45 * slack) : ext.length;
-      const next = way < 0 ? Math.max(last, s - 10) : Math.min(last, s + 10);
-      t = part.until = t + (next - s) / creep;
-      s = next;
-      if (s !== last) continue;
-      if (way > 0 && ext.closed) {
-        part.until = Infinity;
-        part.rest = s;
         path.land = t;
+      };
+      if (local.press * side > 0 || hold.through(cell)) {
+        path.exit = Math.min(path.exit, t);
+        if (!main) shed = side;
+        release(place);
+        // Keep moving through the face until clear of its contact band.
+        passing = cell;
         return;
       }
-      if (way < 0 && line && pressed(north, side) && !underMain(north)) {
-        if (v[0] < 0) return alongMain(north, side);
-        part.until = Infinity;
-        part.rest = 0;
-        path.land = t;
-        return;
+      if (!speed || speed * way < 0) return stop();
+      way = Math.sign(speed);
+      const next = cell + way;
+      const edge = (way > 0 ? next : cell) * 10;
+      t = part.until = t + Math.max(0, (edge - at) / speed);
+      if (next < 0 || next === grid.length) {
+        path.exit = Math.min(path.exit, t);
+        if (!main) shed = side;
+        return release(main ? beside(way < 0 ? south : north, side) : besideExt(200, side));
       }
-      shed = side;
-      return release(besideExt(s, side));
+      cell = next;
+      at = edge;
     }
   }
   // Mats come from open water.
-  if (shoal(x, y) || inBay(x, y)) {
+  if (!hold.outlet && (shoal(x, y) || inBay(x, y))) {
     path.end = 0;
+    return path;
+  }
+  if (hold.outlet && inBay(x, y)) {
+    path.entered = true;
+    path.entry = since = 0;
+  }
+  if (hold.outlet && shoal(x, y)) {
+    path.finish = path.land = 0;
+    path.beach = start;
+    path.ashore = path.entered;
+    path.onRocks = !path.entered;
     return path;
   }
   release(start);
@@ -302,11 +287,12 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
             : met;
         const on = (at) => at >= 0 && at <= ext.length;
         if (on(met) || on(cut)) {
-          path.met ??= { kind: "ext", at: Math.min(ext.length, Math.max(0, met)) };
-        }
-        if (!underExt && (on(met) || on(cut))) {
+          const at = Math.min(200, Math.max(0, met));
+          const cell = Math.min(94, 75 + Math.floor(at / 10));
           t -= back;
-          alongExt(Math.min(ext.length, Math.max(0, met)), side);
+          path.met ??= { cell, time: t };
+          if (hold.capture) return path;
+          slideFrom(cell, 750 + at, side);
           continue;
         }
       }
@@ -316,27 +302,29 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
         after = y - line.y(x);
       const side = before < 0 ? -1 : 1;
       const over = gap(x) - side * after;
-      if (over >= 0 && pressed(x, side)) {
+      if (over < -2) passing = -1;
+      if (over >= 0 && pressed(x, side) && passing < 0) {
         // Step back to the moment the mat first touches the held band.
         const closed = side * (before - after);
         const back =
           closed > 0 ? step * Math.min(1, Math.max(0, over / closed)) : 0;
         const at = Math.min(north, Math.max(south, x - now[0] * back));
-        path.met ??= { kind: "main", at };
-        if (!underMain(at)) {
-          t -= back;
-          alongMain(at, side);
-          continue;
-        }
+        const station = 750 * (at - south) / (north - south);
+        const cell = Math.min(74, Math.floor(station / 10));
+        t -= back;
+        path.met ??= { cell, time: t };
+        if (hold.capture) return path;
+        slideFrom(cell, station, side);
+        continue;
       }
     }
     const bay = inBay(x, y);
     if (bay && !path.entered) {
       path.entered = true;
-      since = t;
+      path.entry = since = t;
     }
     if (shoal(x, y)) {
-      path.land = t;
+      path.finish = path.land = t;
       path.beach = [x, y];
       path.ashore = bay;
       path.onRocks = !bay && Math.abs(x) < 700;
@@ -346,32 +334,31 @@ function driftPath(start, radius, slack, v, drift, line, ext, shoal, hold) {
       break;
     }
     // Past the coast or back out to sea.
-    if (steps > 550 && (x < -750 || x > 700 || y < -150)) break;
+    if (steps > 550 && (x < -750 || x > 700 || y < -150)) {
+      path.finish = t;
+      break;
+    }
   }
-  path.end = path.afloat ? t : Math.min(t, path.land) + 440 / speed;
+  path.end = path.afloat ? t : Math.min(t, path.land) + 440 / Math.max(speed, slowestDrift);
   return path;
 }
 const longestStay = 6 * 3600; // seconds that a mat is followed inside the bay
 
-function createSargassum(scene, run, scenery, breadth, under) {
-  const T = THREE;
+function createDrift(run, scenery, live) {
+  const breadth = live.breadth;
   // Barrier position by distance along the reach, averaged over the saved clip.
   // The extension shifts the main barrier's north end, so read it at every change.
   const count = run.frames[0].route.boom.length;
-  function survey() {
+  function survey(frames = run.frames) {
     const mean = [new Float64Array(count), new Float64Array(count)];
-    const sampled = run.frames.filter((_, i) => i % 12 === 0);
+    const sampled = frames.filter((_, i) => i % 12 === 0);
     mean.forEach((row, k) => {
       for (const f of sampled)
         f.route.boom.forEach((p, i) => (row[i] += p[k] / sampled.length));
     });
     const [x0, x1] = [mean[0][0], mean[0][count - 1]];
     const along = (read, x) => {
-      const u = T.MathUtils.clamp(
-        ((x - x0) / (x1 - x0)) * (count - 1),
-        0,
-        count - 1.001,
-      );
+      const u = Math.min(count - 1.001, Math.max(0, (x - x0) / (x1 - x0) * (count - 1)));
       const i = Math.floor(u);
       return read(i) + (read(i + 1) - read(i)) * (u - i);
     };
@@ -384,7 +371,14 @@ function createSargassum(scene, run, scenery, breadth, under) {
       y: (x) => along((i) => mean[1][i], x),
     };
   }
-  let line = survey();
+  const posts = live.line;
+  const boom = Array.from({ length: count }, (_, i) => {
+    const u = i * (posts.length - 1) / (count - 1);
+    const k = Math.min(posts.length - 2, Math.floor(u));
+    return posts[k].map((v, j) => v + (posts[k + 1][j] - v) * (u - k));
+  });
+  const referenceLine = survey([{ route: { boom } }]);
+  let line = referenceLine;
 
   let seed = 20261221;
   const random = () => {
@@ -411,10 +405,9 @@ function createSargassum(scene, run, scenery, breadth, under) {
       });
   }
 
-  let v = [0, 0], set = v, speed = 0, cycle = 1, open = 0;
-  let water, heading, across, lanes, begin;
-  let openRocks = 0,
-    openLanded = []; // where that many mats would strand with no barrier
+  let v = [0, 0], set = v, speed = 0, cycle = 1;
+  let water, heading, across, lanes, begin, windrowAngle;
+  let openPaths = [], laneAt;
   let front = 0; // metres of approaching front that would reach the bay with no barrier
   let ext = null,
     bare = false, // no barrier in the water
@@ -448,8 +441,8 @@ function createSargassum(scene, run, scenery, breadth, under) {
     set = localFlow(scenery.north).current;
     speed = Math.hypot(...v);
     if (speed < slowestDrift) {
-      open = front = 0;
-      openLanded = [];
+      front = 0;
+      openPaths = [];
       return;
     }
     heading = v.map((c) => c / speed);
@@ -458,9 +451,10 @@ function createSargassum(scene, run, scenery, breadth, under) {
       outline.map((p) => p[0] * axis[0] + p[1] * axis[1]);
     lanes = [Math.min(...reach(across)) - 60, Math.max(...reach(across)) + 60];
     begin = Math.min(-650, Math.min(...reach(heading)) - 150);
-    let trips;
-    ({ count: open, landed: openLanded, trips, rocks: openRocks } = arrivals(null, null));
-    front = (open * (lanes[1] - lanes[0])) / 1500;
+    laneAt = incomingLanes(lanes, across, posts, seaState.pattern ? droneSurvey.pattern : null);
+    const { paths, trips } = arrivals(null, null);
+    openPaths = paths;
+    front = (trips.length * (lanes[1] - lanes[0])) / 1500;
     // Leave time for all but the slowest trips inside the bay.
     trips.sort((a, b) => a - b);
     const usual = 1950 / speed;
@@ -475,12 +469,13 @@ function createSargassum(scene, run, scenery, breadth, under) {
     // Windrows run along the wind.
     const from = reachAxes(bearing(driftWeather.wind_from), scenery.north);
     const wind = driftWeather.wind_mps > 0 ? from : heading;
+    windrowAngle = Math.atan2(wind[1], wind[0]);
     for (const mat of mats) {
       const [l, w] = mat.off;
       const off = [l * wind[0] - w * wind[1], l * wind[1] + w * wind[0]];
       const side =
         lanes[0] +
-        (lanes[1] - lanes[0]) * mat.lane +
+        (lanes[1] - lanes[0]) * laneAt(mat.lane) +
         off[0] * across[0] +
         off[1] * across[1];
       const ahead = off[0] * heading[0] + off[1] * heading[1];
@@ -502,78 +497,118 @@ function createSargassum(scene, run, scenery, breadth, under) {
   }
   const upstream = (side) =>
     [0, 1].map((k) => side * across[k] + begin * heading[k]);
-  const follow = (mat, key, line, ext, broad = breadth) =>
+  const follow = (mat, key, line, ext, hold = surface) =>
     driftPath(
-      mat.start,
-      mat.radius,
-      mat.slack,
-      v,
-      drifter(key),
-      line,
-      ext,
-      (x, y) => scenery.surveyed(x, y) > -mat.shallow,
-      { grip: seaState.grip, breadth: broad, under },
+      mat.start, mat.radius, mat.slack, v, drifter(key), line, ext,
+      (x, y) => scenery.surveyed(x, y) > seaState.level - mat.shallow,
+      { ...hold, through: (cell) => (key * 0.754877666 % 1) < hold.leakage[cell] },
     );
-  function route(next, cover = 0, none = false) {
+  let surface;
+  function route(next, cover = 0, none = false, transport = null) {
     stale = false;
     bare = none;
     stock(cover);
     line = survey();
     ext = next;
+    surface = { breadth, grid: transport?.grid, leakage: transport?.build?.leakage };
     mats.forEach((mat, i) => {
       mat.path =
         mat.radius ? follow(mat, i, bare ? null : line, ext) : { end: 0, parts: [] };
       mat.path.end = Math.min(mat.path.end, cycle);
     });
   }
-  // Evenly spaced mats across the whole approach. Every one that crosses the bay
-  // mouth counts, however long its trip. `caught` adds up the metres of approaching front
-  // that first meet each 10 m of the net, `landed` lists where they strand in the bay and
-  // `trips` how long the ones that entered it took. `rocks` counts those that end on the
-  // headlands on either side, where the surf breaks them up.
-  function arrivals(line, ext) {
-    const caught = new Array(line ? (ext ? 95 : 75) : 0).fill(0);
-    if (speed < slowestDrift) return { count: 0, caught, landed: [], trips: [], rocks: 0 };
-    let count = 0,
-      rocks = 0;
-    const landed = [],
-      trips = [];
-    const lane = (lanes[1] - lanes[0]) / 1500;
+
+  // Sample the whole front, independent of the chosen extension. Stop at
+  // first contact. Only the net transport solver routes that mass onward.
+  function arrivals(main, arm) {
+    const paths = [], trips = [];
+    if (speed < slowestDrift) return { paths, trips };
     for (let i = 0; i < 1500; i++) {
+      const side = lanes[0] + (lanes[1] - lanes[0]) * laneAt((i + 0.5) / 1500);
       const mat = {
-        start: upstream(lanes[0] + ((lanes[1] - lanes[0]) * (i + 0.5)) / 1500),
-        // The same spread of sizes as the drawn mats, in a fixed order.
+        start: upstream(side),
         radius: 0.5 + 2.1 * ((i * 0.618) % 1) ** 1.8,
         slack: ((i * 0.4142) % 1) ** 1.4,
         shallow: 0.2 + 0.3 * ((i * 0.7321) % 1),
       };
-      const path = follow(mat, i, line, ext, () => 1);
-      if (path.entered) count++, trips.push(path.end);
-      if (path.ashore) landed.push(path.beach);
-      if (path.onRocks) rocks++;
-      const { met } = path;
-      if (!met) continue;
-      const cell =
-        met.kind === "ext"
-          ? Math.min(94, 75 + Math.floor(met.at / 10))
-          : Math.min(74, Math.floor((75 * (met.at - line.x0)) / (line.x1 - line.x0)));
-      caught[cell] += lane;
+      const path = follow(mat, i, main, arm, { breadth: () => 1, capture: true });
+      if (!path.parts.length) continue;
+      paths.push({ entry: path.entry, finish: path.finish, beach: path.beach,
+        ashore: path.ashore, onRocks: path.onRocks, met: path.met });
+      if (path.entered) trips.push(path.end);
     }
-    return { count, caught, landed, trips, rocks };
+    return { paths, trips };
   }
-  // Share of the sargassum that would enter with no barrier at all, or null if
-  // this drift would bring none, and where the rest meets the net.
-  // `ashore` is the share that lands on the bay's beach. The rest drifts out again or is
-  // still afloat after some hours.
-  function share(ext, none = false) {
-    const { count, caught, landed, rocks } = none
-      ? { count: open, caught: [], landed: openLanded, rocks: openRocks }
-      : arrivals(survey(), ext);
-    const part = (n) => (open ? Math.min(1, n / open) : null);
-    return { share: part(count), ashore: part(landed.length), caught, landed,
-      rocks: open ? rocks / open : 0 };
+  function supply() {
+    const { loose_kg_m3, cover_kg_m2, heaviest_kg_m2 } = matSolver.heldMat;
+    const cover = seaState.influx ? seaState.cover / 100 : 0;
+    const each = cover * speed * front * 86400 / loose_kg_m3;
+    const weight = each ? Math.min(heaviest_kg_m2, seaState.influx / each) : cover_kg_m2;
+    return { cover, weight, most: each * heaviest_kg_m2 };
   }
-  // Mats packed against the net, spread over the area the build-up gives.
+  // Use the same reference centreline for every comparison. The animation
+  // then follows the displacement solved under the resulting net loads.
+  function share(arm, none = false) {
+    const { cover, weight } = supply(), seconds = 3600 * seaState.hours;
+    const width = speed < slowestDrift ? 0 : (lanes[1] - lanes[0]) / 1500;
+    const perLane = width * speed * cover * weight * seconds;
+    const base = travelBudget(seconds);
+    for (const path of openPaths) base.add(path, perLane, 0, seconds);
+    const reference = base.result();
+    const budget = none ? base : travelBudget(seconds);
+    let build, grid, supplied = openPaths.length * perLane;
+    if (!none) {
+      const layout = live.layout(arm?.angle ?? null);
+      const main = referenceLine;
+      const obstacle = arm && { ...arm, end: layout.posts[layout.main - 1] };
+      const { paths } = arrivals(main, obstacle);
+      const contacts = [];
+      supplied = paths.length * perLane;
+      for (const path of paths) {
+        if (path.met) {
+          contacts.push({ ...path.met, width });
+          budget.add({ ...path, finish: path.met.time }, perLane, 0, seconds);
+        } else budget.add(path, perLane, 0, seconds);
+      }
+      contacts.sort((a, b) => a.time - b.time);
+      const sea = { ...seaState, cover, weight, contacts, current: set, drift: v,
+        heightAt: (x, y) => water.wave(x, y).rms * Math.SQRT2,
+        clogged: seaState.clogged / 100,
+        currentAt: (x, y) => currentAt(water, set, x, y) };
+      grid = matSolver.netCells(layout, sea);
+      const trace = (point, key) => driftPath(point, 0, 0, v, drifter(key), null, null,
+        (x, y) => scenery.surveyed(x, y) > seaState.level - (0.2 + 0.3 * ((key * 0.7321) % 1)),
+        { outlet: true });
+      const release = outletBudget(grid, trace, budget);
+      build = matSolver.buildUp(run.assumptions, layout, { ...sea, grid, release });
+    }
+    const totals = budget.result();
+    const initial = (build?.initial_t ?? 0) * 1000, held = (build?.held_t ?? 0) * 1000;
+    const balance = { ...totals, supplied, initial, held };
+    const share = reference.entered ? totals.entered / reference.entered : null;
+    const daily = front * speed * cover * weight * seconds;
+    return { share, grid, build, balance, reference, landed: totals.landed,
+      ashore: daily ? totals.beach / daily : 0, rocks: daily ? totals.rocks / daily : 0 };
+  }
+  function forcing(angle) {
+    const layout = live.layout(angle);
+    return { level: seaState.level, period: seaState.period,
+      nodes: layout.posts.map(([x, y]) => ({
+        ...water.wave(x, y), current: currentAt(water.bulk, set, x, y),
+      })) };
+  }
+  return { mats, random, survey, weather, supply, follow, route, share, forcing,
+    speed: () => speed, cycle: () => cycle, velocity: () => v, front: () => front,
+    current: (x, y) => currentAt(water, set, x, y),
+    get line() { return line; }, get bare() { return bare; }, get ext() { return ext; },
+    get stale() { return stale; }, get windrowAngle() { return windrowAngle; } };
+}
+
+function createSargassum(scene, run, scenery, live) {
+  const T = THREE;
+  const drift = createDrift(run, scenery, live);
+  const { mats, random } = drift;
+  // Draw a dense core and a broken fringe inside the width the build-up gives.
   const mostPacked = 2600;
   let packed = [];
   function pack(live, ext) {
@@ -584,12 +619,12 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const area = total.reduce((a, b) => a + b, 0);
     const radius = Math.min(2.4, Math.max(0.4, Math.sqrt((area / solid) / (Math.PI * mostPacked))));
     const count = Math.min(mostPacked, Math.round((area / solid) / (Math.PI * radius ** 2)));
-    const { x0, x1 } = line;
+    const { x0, x1 } = drift.line;
     let i = 0, sum = total[0];
     for (let k = 0; k < count; k++) {
       while (sum < ((k + 0.5) / count) * area) sum += total[++i];
       const s = (i + random() - 0.5) * step,
-        off = live.face[i] * (0.2 + live.breadth[i] * random());
+        off = live.face[i] * (0.2 + live.breadth[i] * random() ** 1.5);
       if (i < live.main)
         packed.push({ x: x0 + ((x1 - x0) * s) / (step * (live.main - 1)), off, radius });
       else {
@@ -612,29 +647,32 @@ function createSargassum(scene, run, scenery, breadth, under) {
       Math.cos((k * Math.PI) / 8),
       Math.sin((k * Math.PI) / 8),
     ]);
-    const shore = landed.map(([x, y]) => {
+    const shore = landed.map(({ point: [x, y], kg }) => {
       for (let far = 0; far < 80; far += 2)
         for (const [a, b] of ways)
-          if (scenery.surveyed(x + a * far, y + b * far) >= -0.05)
-            return [x + a * far, y + b * far, a, b];
-      return [x, y, 0, 1];
+          if (scenery.surveyed(x + a * far, y + b * far) >= seaState.level - 0.05)
+            return [x + a * far, y + b * far, a, b, kg];
+      return [x, y, 0, 1, kg];
     });
     const spot = ([x, y]) => Math.round(x / 10) + "," + Math.round(y / 10);
     const crowd = new Map();
-    for (const p of shore) crowd.set(spot(p), (crowd.get(spot(p)) ?? 0) + 1);
-    const each = m3 / landed.length / beachDepth;
-    const width = (p) => Math.min(beachWidth, (crowd.get(spot(p)) * each) / 10);
-    const area =
-      shore.reduce((sum, p) => sum + (10 * width(p)) / crowd.get(spot(p)), 0) / solid;
+    for (const p of shore) crowd.set(spot(p), (crowd.get(spot(p)) ?? 0) + p[4]);
+    const weight = shore.reduce((sum, p) => sum + p[4], 0);
+    const width = (p) => Math.min(beachWidth, crowd.get(spot(p)) * m3 / (weight * beachDepth * 10));
+    const areas = shore.map(p => 10 * width(p) * p[4] / crowd.get(spot(p)) / solid);
+    const area = areas.reduce((a, b) => a + b, 0);
     const radius = Math.min(2.4, Math.max(0.4, Math.sqrt(area / (Math.PI * mostStranded))));
     const count = Math.min(mostStranded, Math.ceil(area / (Math.PI * radius ** 2)));
+    let i = 0, sum = areas[0];
     for (let k = 0; k < count; k++) {
-      const p = shore[Math.floor(((k + 0.5) / count) * shore.length)];
+      while (sum < (k + 0.5) * area / count) sum += areas[++i];
+      const p = shore[i];
       const back = width(p) * random(),
         aside = 6 * (random() - 0.5);
       stranded.push({
         x: p[0] - back * p[2] - aside * p[3],
         y: p[1] - back * p[3] + aside * p[2],
+        angle: Math.atan2(p[2], -p[3]),
         radius,
       });
     }
@@ -651,6 +689,9 @@ function createSargassum(scene, run, scenery, breadth, under) {
     4,
   ).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute("placed", placed);
+  const shape = new T.InstancedBufferAttribute(new Float32Array(placed.count * 2), 2)
+    .setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("shape", shape);
   for (let i = 0; i < mats.length + mostPacked + mostStranded; i++) placed.setW(i, random());
   const wave = run.wave;
   const surfed = new T.InstancedBufferAttribute(new Float32Array(placed.count * 2), 2)
@@ -673,6 +714,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
     // Same surface as sea.js: the saved wave near the rig, then depth-limited swell.
     vertexShader: `
       attribute vec4 placed;
+      attribute vec2 shape;
       attribute vec2 surfed;
       uniform vec3 swell;
       uniform vec2 centre;
@@ -685,9 +727,12 @@ function createSargassum(scene, run, scenery, breadth, under) {
         // Small mats keep a couple of pixels so the drift reads across the whole bay.
         float far = distance(cameraPosition,vec3(placed.x,0.,-placed.y));
         float size = placed.z*max(1.,.0019*far/max(placed.z,.45));
-        weave = local*size + 97.*vec2(key, fract(key*57.31));
-        float a = 6.2832*fract(key*13.7);
-        vec2 p = placed.xy + size*mat2(cos(a),sin(a),-sin(a),cos(a))*(local*vec2(1.25,.8));
+        // Stretch along the row or the net while keeping the footprint area.
+        float stretch = mix(1.,max(1.,shape.y),.3+.7*key);
+        float a = shape.x + .55*(fract(key*13.7)-.5);
+        vec2 footprint = size*local*vec2(stretch,1./stretch);
+        weave = footprint + 97.*vec2(key, fract(key*57.31));
+        vec2 p = placed.xy + mat2(cos(a),sin(a),-sin(a),cos(a))*footprint;
         float limit = surfed.x;
         limit *= 1.-smoothstep(700.,950.,max(abs(p.x-50.),abs(p.y)));
         vec2 rim = 1.-smoothstep(vec2(150.),vec2(205.),abs(p-centre));
@@ -719,7 +764,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
         float soft = .035+.12*smoothstep(.05,.6,px);
         float cover = smoothstep(.4-soft,.4+soft,body);
         if (cover < .02) discard;
-        vec3 color = mix(vec3(.27,.19,.055),vec3(.80,.60,.21),clamp(.15+.45*tuft+.75*(frond-.2)+.25*(key-.5),0.,1.));
+        vec3 color = mix(vec3(.27,.19,.055),vec3(.83,.67,.37),clamp(.15+.45*tuft+.75*(frond-.2)+.25*(key-.5),0.,1.));
         color *= mix(.38,1.,above);
         color = mix(color,vec3(.66,.83,.88),.55*smoothstep(500.,4500.,dist));
         gl_FragColor = vec4(color,.95*cover);
@@ -735,9 +780,10 @@ function createSargassum(scene, run, scenery, breadth, under) {
   function locate(mat, time, live) {
     const { path } = mat;
     if (!path.end) return null;
+    const cycle = drift.cycle(), speed = drift.speed(), line = drift.line;
     const t = (((time + mat.phase) % cycle) + cycle) % cycle;
     if (t > path.end) return null;
-    const { x0, x1 } = line;
+    const { x0, x1 } = drift.line;
     let low = 0;
     for (let high = path.parts.length; high - low > 1; ) {
       const middle = (low + high) >> 1;
@@ -748,16 +794,11 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const beached = t >= path.land;
     let x, y;
     if (part.kind === "ext") {
-      const s =
-        beached && part.rest !== undefined
-          ? part.rest
-          : part.s0 + (beached ? 0 : part.speed * (t - part.since));
+      const s = part.s0 + (beached ? 0 : part.speed * (t - part.since));
       [x, y] = path.besideExt(s, part.side);
       if (live) y += live(x1) - line.y(x1);
     } else if (part.kind === "main") {
-      x = beached
-        ? (part.rest ?? part.x0)
-        : part.x0 + part.speed * (t - part.since);
+      x = part.x0 + (beached ? 0 : part.speed * (t - part.since));
       [x, y] = path.beside(x, part.side);
       if (live) y += live(x) - line.y(x);
     } else if (beached) [x, y] = path.beach;
@@ -773,26 +814,19 @@ function createSargassum(scene, run, scenery, breadth, under) {
     const size =
       smooth(speed * t, 0, 70) *
       (1 - smooth(speed * t, speed * path.end - 85, speed * path.end));
-    return { x, y, size, held: part.kind !== "free", beached };
+    return { x, y, size, kind: part.kind, held: part.kind !== "free", beached };
   }
 
   return {
     mesh,
-    mats,
-    speed: () => speed,
-    cycle: () => cycle,
-    velocity: () => v,
-    current: (x, y) => currentAt(water, set, x, y),
-    follow,
-    weather,
+    mats, forcing: drift.forcing, weather: drift.weather, route: drift.route, share: drift.share, current: drift.current,
+    supply: drift.supply, speed: drift.speed, velocity: drift.velocity, front: drift.front,
+    survey: drift.survey, follow: drift.follow, cycle: drift.cycle,
     locate,
-    route,
     pack,
     packed: () => packed.length,
     strand,
     stranded: () => stranded.length,
-    share,
-    front: () => front,
     update(frame, time, { show, wet, centre }) {
       mesh.visible = show;
       if (!show) return;
@@ -800,21 +834,39 @@ function createSargassum(scene, run, scenery, breadth, under) {
       mesh.renderOrder = wet ? 2.5 : -2;
       uniforms.clockS.value = frame.t_s;
       uniforms.centre.value.set(...centre);
+      const { stale, line, bare, ext, windrowAngle } = drift;
       if (stale) return;
       const now = frame.route.boom;
       const live = (x) => line.along((i) => now[i][1], x);
+      const netAngle = (x) => {
+        const a = Math.max(line.x0, x - 2.5), b = Math.min(line.x1, x + 2.5);
+        return Math.atan2(live(b) - live(a), b - a);
+      };
+      const extAngle = ext ? Math.atan2(ext.dir[1], ext.dir[0]) : 0;
       mats.forEach((mat, i) => {
         const at = locate(mat, time, bare ? null : live);
-        if (at) placed.setXYZ(i, at.x, at.y, mat.radius * at.size);
-        else placed.setXYZ(i, 0, 0, 0);
+        if (!at) return void placed.setXYZ(i, 0, 0, 0);
+        placed.setXYZ(i, at.x, at.y, mat.radius * at.size);
+        if (at.kind === "main") shape.setXY(i, netAngle(at.x), 2);
+        else if (at.kind === "ext") shape.setXY(i, extAngle, 2);
+        else shape.setXY(i, windrowAngle, 1.8);
       });
+      const endSway = ext ? live(line.x1) - line.y(line.x1) : 0;
       packed.forEach((mat, k) => {
-        const [x, y] = mat.at ?? [mat.x, live(mat.x) + mat.off];
-        placed.setXYZ(mats.length + k, x, y, mat.radius);
+        const i = mats.length + k;
+        if (mat.at) {
+          placed.setXYZ(i, mat.at[0], mat.at[1] + endSway, mat.radius);
+          shape.setXY(i, extAngle, 2);
+        } else {
+          placed.setXYZ(i, mat.x, live(mat.x) + mat.off, mat.radius);
+          shape.setXY(i, netAngle(mat.x), 2);
+        }
       });
-      stranded.forEach((mat, k) =>
-        placed.setXYZ(mats.length + packed.length + k, mat.x, mat.y, mat.radius),
-      );
+      stranded.forEach((mat, k) => {
+        const i = mats.length + packed.length + k;
+        placed.setXYZ(i, mat.x, mat.y, mat.radius);
+        shape.setXY(i, mat.angle, 1.5);
+      });
       geometry.instanceCount = mats.length + packed.length + stranded.length;
       for (let i = 0; i < geometry.instanceCount; i++) {
         surf.read(here, placed.getX(i), placed.getY(i));
@@ -822,6 +874,7 @@ function createSargassum(scene, run, scenery, breadth, under) {
       }
       surfed.needsUpdate = true;
       placed.needsUpdate = true;
+      shape.needsUpdate = true;
     },
     dispose() {
       scene.remove(mesh);

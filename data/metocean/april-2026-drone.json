@@ -1,0 +1,75 @@
+{
+  "archive": {
+    "url": "https://archive-api.open-meteo.com/v1/archive?latitude=20.4&longitude=-87.3&start_date=2026-04-20&end_date=2026-04-26&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&cell_selection=nearest&timezone=America%2FCancun",
+    "latitude": 20.421791,
+    "longitude": -87.28369,
+    "timezone": "America/Cancun",
+    "utc_offset_seconds": -18000,
+    "hourly_units": {
+      "time": "iso8601",
+      "wind_speed_10m": "m/s",
+      "wind_direction_10m": "°"
+    },
+    "hours": [
+      {
+        "time": "2026-04-20T15:00",
+        "wind_speed_10m": 5.38,
+        "wind_direction_10m": 72
+      },
+      {
+        "time": "2026-04-23T13:00",
+        "wind_speed_10m": 4.73,
+        "wind_direction_10m": 147
+      },
+      {
+        "time": "2026-04-25T14:00",
+        "wind_speed_10m": 4.45,
+        "wind_direction_10m": 147
+      },
+      {
+        "time": "2026-04-26T14:00",
+        "wind_speed_10m": 4.75,
+        "wind_direction_10m": 139
+      }
+    ]
+  },
+  "marine": {
+    "url": "https://marine-api.open-meteo.com/v1/marine?latitude=20.4&longitude=-87.3&start_date=2026-04-20&end_date=2026-04-26&hourly=wave_height,wave_period,wave_direction&timezone=America%2FCancun",
+    "latitude": 20.375,
+    "longitude": -87.20833,
+    "timezone": "America/Cancun",
+    "utc_offset_seconds": -18000,
+    "hourly_units": {
+      "time": "iso8601",
+      "wave_height": "m",
+      "wave_period": "s",
+      "wave_direction": "°"
+    },
+    "hours": [
+      {
+        "time": "2026-04-20T15:00",
+        "wave_height": 0.42,
+        "wave_period": 4.7,
+        "wave_direction": 94
+      },
+      {
+        "time": "2026-04-23T13:00",
+        "wave_height": 0.66,
+        "wave_period": 5.6,
+        "wave_direction": 106
+      },
+      {
+        "time": "2026-04-25T14:00",
+        "wave_height": 0.58,
+        "wave_period": 4.7,
+        "wave_direction": 123
+      },
+      {
+        "time": "2026-04-26T14:00",
+        "wave_height": 0.7,
+        "wave_period": 4.7,
+        "wave_direction": 124
+      }
+    ]
+  }
+}

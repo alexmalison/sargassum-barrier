@@ -1,0 +1,11 @@
+{
+  "source": "VIDEO-2026-12-17-17-03-55.mp4",
+  "frame_s": 55.322,
+  "date": "2026-04-26",
+  "width_px": 848,
+  "north_tip_px": [72, 201],
+  "south_tip_px": [767, 284],
+  "offshore_runs_x_px": [[345, 395], [449, 480], [515, 553], [598, 694]],
+  "contact_runs_x_px": [[344, 368], [448, 471], [509, 542], [672, 695]],
+  "method": "Manual broadside reading. Broken streaks on the offshore side grouped by image column. Contact means visually adjacent within the resolution of the image. Endpoints and runs are approximate."
+}

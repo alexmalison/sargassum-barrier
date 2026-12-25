@@ -146,8 +146,10 @@ verify-three:
     node --check src/barrier/three/live.js
     node --check src/barrier/three/currents.js
     node --check src/barrier/three/bay.js
+    node --check src/barrier/three/transport.js
     node --check src/barrier/three/sargassum.js
     node scripts/check_three.cjs
+    node scripts/check_transport.cjs
 
 # Repeat the numerical convergence checks, limiting cases and parameter variations.
 validate jobs="1":

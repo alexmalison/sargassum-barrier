@@ -1,8 +1,8 @@
 /* global THREE, barrierSite */
 
 // Surveyed relief and mapped surroundings in reach metres [along, shoreward, up].
-// The loads come from a uniform depth and never read this terrain. The bay's waves and
-// currents do, through `chart`.
+// The bay solver reads the terrain through `chart`. The load solver also has
+// separate depths at the assumed anchors and barrier nodes.
 async function loadSite() {
   const site = barrierSite;
   async function unpack(text, Type) {

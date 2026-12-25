@@ -74,13 +74,14 @@ def test_build_up_keeps_its_mass_and_depends_on_grip(saved):
         const run=(drift,grip,hours,cover=.01)=>{const b=buildUp(spec,layout,{drift,grip,hours,cover,
           clogged:0,closed:false,caught:new Array(75).fill(8)});
           return {...b,most:Math.max(...b.blocked)}};
-        const drift=[-.05,.4],caught=new Array(75).fill(8);
-        const escapes=escaping(layout,drift,.35);
-        const under=buildUp(spec,layout,{drift,grip:.5,hours:24,cover:.01,clogged:0,closed:false,caught,escapes});
-        return {under:{...under,most:Math.max(...under.blocked),all:escapes.every(Boolean),
-            slow:escaping(layout,[-.05,.3],.35).some(Boolean),
-            along:escaping(layout,[-.5,.0],.35).some(Boolean),
-            never:escaping(layout,drift,0).some(Boolean)},
+        const drift=[-.05,.55],caught=new Array(75).fill(8);
+        const test=(current,escape=.35)=>buildUp(spec,layout,{drift,current,grip:.5,hours:24,
+          cover:.01,clogged:0,closed:false,caught,escape});
+        const under=test(drift);
+        return {under:{...under,most:Math.max(...under.blocked),all:under.leakage.every(p=>p===1),
+            partial:test([-.05,.3]).leakage.some(p=>p>0 && p<1),
+            along:test([-.5,.0]).leakage.some(Boolean),
+            never:test(drift,0).leakage.some(Boolean)},
           along:run([-.3,.1],.5,24),onto:run([-.05,.3],.5,24),none:run([-.05,.3],.5,0),
           flood:run([0,1],.5,72,.2)}""",
         saved,
@@ -98,5 +99,34 @@ def test_build_up_keeps_its_mass_and_depends_on_grip(saved):
     under = result["under"]
     assert under["all"] and under["held_t"] == 0 and under["most"] == 0
     assert under["under_t"] == pytest.approx(under["arrived_t"]) and under["arrived_t"] > 0
-    assert not (under["slow"] or under["along"] or under["never"])
+    assert under["partial"] and not (under["along"] or under["never"])
     assert result["flood"]["most"] == 1 and result["flood"]["past_t"] > 0
+
+
+def test_scenario_loads_recover_uniform_reference(saved):
+    """On a flat bed the local wave and current equations reduce to the reference replay."""
+    spec = json.loads((DESTINATION / "case1-h1.json").read_text())["assumptions"]
+    result = javascript(
+        """const [saved,spec]=args,layout=liveLayout(saved,"optimized",null);
+        const y0=layout.posts[0][1];
+        for(const p of layout.posts) p[1]-=y0;
+        for(const leg of layout.legs) {leg.y-=y0; leg.depth_m=7.5;}
+        layout.depth.fill(7.5);
+        const w=2*Math.PI/spec.period_s, g=spec.g_m_s2;
+        let lo=0,hi=1;
+        for(let n=0;n<60;n++) {
+          const k=(lo+hi)/2;
+          if(g*k*Math.tanh(7.5*k)<w*w) lo=k; else hi=k;
+        }
+        const load={current:[-.1,.08],wind:[2,3],blocked:layout.posts.map(()=>.2)};
+        const wave={k_rad_m:hi,omega_rad_s:w,amplitude_m:.5};
+        const ref=solveLoads(spec,wave,layout,load);
+        const nodes=layout.posts.map(()=>({current:load.current,dx:0,dy:1,rms:1}));
+        const r=scenarioPeaks(spec,layout,load,{nodes,period:spec.period_s,level:0});
+        return {net:r.net-ref.peak_net_N,errors:Object.entries(r.peaks).map(
+          ([key,p])=>p.force-Math.max(...ref.peak[key]))}""",
+        saved,
+        spec,
+    )
+    assert abs(result["net"]) < 0.01
+    assert len(result["errors"]) == 4 and max(map(abs, result["errors"])) < 0.01
