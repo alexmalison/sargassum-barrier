@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half Moon Bay • Extension angles and historical weather</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#102f3a;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1000px;margin:auto;padding:40px 4%}header{border-top:5px solid #00756f;padding:20px 0 8px}
+nav{display:flex;gap:8px 20px;flex-wrap:wrap;margin-bottom:18px;font-size:14px}
+section{padding:24px 0;border-top:1px solid #bcd3d2}h1,h2,h3{line-height:1.15;letter-spacing:-.025em;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px);max-width:780px}h2{font-size:26px}h3{font-size:18px;margin-top:24px}
+p{margin:10px 0 17px;max-width:84ch}b,strong,a{color:#006761}.tag{font-size:12px;letter-spacing:.13em;font-weight:750;text-transform:uppercase;color:#056763;margin-bottom:15px}
+.intro{font-size:19px;max-width:72ch}.fig{padding:20px;background:white;border:1px solid #d3e2df;border-radius:12px;margin:20px 0}
+select,button{font:inherit;padding:6px 10px;background:white;color:#13404d;border:1px solid #a6c1c1;border-radius:6px;max-width:100%}
+button{cursor:pointer}button:hover{background:#e0efea}label{display:block;font-size:14px;font-weight:600}
+.tools,.stats,.slider{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.stats{margin:15px 0}.stats div{flex:1 0 125px}.stats span{display:block;font-size:26px;font-weight:700;color:#006761}
+input{accent-color:#00756f;flex:1;min-width:115px}svg{display:block;width:100%;height:265px;cursor:crosshair}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
+td,th{text-align:right;border-bottom:1px solid #d6e2df;padding:9px 10px}td:first-child,th:first-child{text-align:left}
+thead{color:#536a72}tr.key{background:#dceee8;font-weight:600}.small,small{color:#49636b;font-size:14px}
+summary{cursor:pointer;font-weight:650}details{padding:14px 0}output{width:45px;font-size:20px;font-weight:750}
+@media(max-width:520px){main{padding:20px 14px}.fig{padding:13px}.stats div{flex-basis:110px}.stats span{font-size:23px}.slider{gap:7px}button{font-size:13px}}
+@media print{body{background:white}main{padding:0}.fig,table,tr,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}.table{overflow:visible}td,th{padding:5px;font-size:12px}.slider{display:none}section{padding:12px 0}}
+</style>
+<main>
+<nav><a href="../../index.html#reports">← Reports</a><a href="extension.html">Original scenarios</a>
+<a href="../three.html?waves=auto&amp;view=bay&amp;ext=-25">Open simulator</a>
+<a href="weather-cases.csv" download>Download all runs (CSV)</a></nav>
+<header>
+<div class="tag">Half Moon Bay · 200 m extension · 2024–25</div>
+<h1>How does the best angle change with the weather?</h1>
+<p class="intro" id="finding"></p>
+<p id="tradeoff"></p>
+<p>Each weather pattern keeps the wind and waves from the same hour. Try different currents to see how much the result depends on the flow along the barrier. Negative angles turn the extension toward shore.</p>
+</header>
+<section>
+<h2>Compare all 80 angles</h2>
+<div class="fig">
+<div class="tools">
+<label>Weather and current<br><select id="group">
+<option>Weather mix · five currents</option><option>Weather mix · no current</option>
+<option>Weather mix · SW 0.2 m/s</option><option>Weather mix · NE 0.2 m/s</option>
+<option>Weather mix · west 0.2 m/s</option><option>Weather mix · shoreward 0.35 m/s</option>
+<option>June storm · building</option><option>June storm · peak</option><option>June storm · easing</option>
+<option>July peak · 5 July 2024</option></select></label>
+<label>Measure<br><select id="metric">
+<option value="beach">Beach landings · m³</option><option value="entry">Bay entry · m³</option>
+<option value="held">Held on the net · m³</option><option value="frequent">Frequent breaking · % of cases</option>
+<option value="occasional">Any flagged breaking · % of cases</option></select></label>
+</div>
+<p id="context" class="small"></p>
+<svg id="curve" role="img" aria-label="Scenario results by extension angle"></svg>
+<div class="slider"><label for="angle">Angle</label><input id="angle" type="range" min="-59" max="20" value="-25">
+<output id="turn"></output><button id="best">Least on beach</button><button id="mapped">Mapped −25°</button></div>
+<div class="stats" aria-live="polite"><div>Selected<span id="value"></span></div><div>Mapped<span id="reference"></span></div><div>Main only<span id="main"></span></div></div>
+<p id="result"></p>
+<p id="replay"></p>
+</div>
+<p id="sensitivity"></p>
+<p>Volumes are means over independent 24-hour scenarios. A smaller beach total can reflect temporary storage on the net, passage out of the bay or mats still afloat. The reference influx is 100 m³/day in the absence of a barrier, limited by the available drift.</p>
+<p>Breaking percentages count scenarios where at least one location reaches the selected band. Frequent starts at 1 in 100 waves and any flagged breaking at 1 in 1,000. These are scenario shares, not measured annual frequencies.</p>
+</section>
+<section>
+<h2>Component peaks on assumed moorings</h2>
+<p>Largest modeled forces in kN across the selected group. Hinge columns cover moorings 32 and 63, the two main end legs at the junction. They do not measure the joint itself. Select a row to compare transport above.</p>
+<div class="table"><table><thead><tr><th>Angle</th><th>Hinge bed</th><th>Hinge eye</th><th>Any bed</th><th>Any eye</th><th>Upper tie</th><th>Lower tie</th><th>Net lines</th></tr></thead><tbody id="forces"></tbody></table></div>
+<p id="flag" class="small"></p>
+<p>Loads were solved for the mapped and straight layouts, the minimum for each current and the overall minimum with its immediate neighbors. Each peak comes from one representative wave. Impacts, fatigue and verified component limits are missing. No angle or weather here establishes a safe operating or removal threshold.</p>
+</section>
+<section><h2>What the calculation represents</h2>
+<p>32 representative model hours stand for 16,712 of 17,544 hours. Each carries the number of hours in its cluster. The other 832 arrivals fall outside the solver’s 87–167° wave sector. The four storm checks are separate, equally weighted across the same five currents. They do not add extra weight to the weather mix.</p>
+<p>The five current choices are equally weighted assumptions. Wind and waves come from different offshore grids, about 36 and 11 km from the bay. Depths, reef losses, local currents, drift and the load on the assumed layout are recalculated for each case. Each hour is held fixed for a day with no starting stock. The results describe sensitivity, not a sequence of actual landings.</p>
+<p>Sources include <a href="https://open-meteo.com/en/docs/historical-weather-api">ECMWF ERA5 via Open-Meteo</a> and <a href="https://open-meteo.com/en/docs/marine-weather-api">Météo-France MFWAM via Open-Meteo</a>. <a href="../../docs/model.md">Model notes</a></p>
+</section></main>
+<script>
+const {groups,events,selected,omissions}=__RESULTS__;
+const el=id=>document.getElementById(id);
+const deg=a=>a==="main"?"Main":(a<0?"−":a>0?"+":"")+Math.abs(a)+"°";
+const least=rows=>rows.slice(2).reduce((a,b)=>a.beach<=b.beach?a:b);
+const fixed=x=>x.toFixed(2);
+const topChoice=least(groups[0]);
+el("finding").textContent="With equal weight for the five assumed currents, "+deg(topChoice.angle)+
+  " gave the lowest average beach landings at "+fixed(topChoice.beach)+" m³ in 24 hours, compared with "+
+  fixed(groups[0][36].beach)+" m³ at the mapped −25°. This comparison ranks transport only.";
+const mapped=groups[0].find(r=>r.angle===-25), mid=groups[0].find(r=>r.angle===-29);
+el("tradeoff").textContent="The trade-off at "+deg(topChoice.angle)+" is more exposure. Frequent wave breaking appears in "+
+  topChoice.frequent.toFixed(1)+"% of the weighted scenarios, compared with "+mapped.frequent.toFixed(1)+
+  "% at −25°. The highest modeled load at either junction anchor rises from "+fixed(mapped.hinge_anchor_kN)+
+  " to "+fixed(topChoice.hinge_anchor_kN)+" kN on the assumed moorings. At −29°, landings average "+
+  fixed(mid.beach)+" m³ and the junction anchor peak is "+fixed(mid.hinge_anchor_kN)+" kN.";
+el("sensitivity").textContent="How stable is the minimum? Leaving out each weather pattern in turn gave "+
+  [...new Set(omissions)].sort((a,b)=>a-b).map(a=>deg(a)+" in "+omissions.filter(x=>x===a).length+(omissions.filter(x=>x===a).length===1?" run":" runs")).join(", ")+
+  ". Small differences between nearby angles should be checked against field observations.";
+function draw(){
+  const g=el("group").selectedIndex, rows=groups[g], event=events[g-6], best=least(rows);
+  const m=el("metric").value, a=+el("angle").value, j=a+61;
+  const unit=["frequent","occasional"].includes(m)?"%":" m³";
+  const show=r=>fixed(r[m])+unit;
+  el("turn").textContent=deg(a);
+  el("value").textContent=show(rows[j]);
+  el("reference").textContent=show(rows[36]);
+  el("main").textContent=show(rows[1]);
+  el("context").textContent=event?event.source.replace("T"," ")+" · "+event.wind_mps+" m/s from "+
+    event.wind_from+"° · "+event.height+" m waves from "+event.from+"° every "+event.period+" s · Five currents":
+    "Weighted by offshore weather frequency · "+(g?"32":"160")+" scenarios";
+  el("result").textContent="Least on beach in this group at "+deg(best.angle)+" ("+fixed(best.beach)+
+    " m³). At "+deg(a)+", "+fixed(rows[j].held)+" m³ remains on the net.";
+  el("replay").innerHTML=event?'<a href="../three.html?waves=history&view=bay&ext='+a+
+    '&hour='+event.source.slice(0,16)+'">Open this hour in 3D with no current ↗</a>':"";
+  const svg=el("curve"), w=svg.clientWidth, h=svg.clientHeight;
+  const x=i=>40+(w-60)*(i+59)/79, high=Math.max(1,...rows.slice(2).map(r=>r[m]))*1.08;
+  const y=v=>h-34-(h-52)*v/high;
+  let s="";
+  for(let i=0;i<=4;i++){
+    const v=i*high/4,b=y(v);
+    s+='<path d="M40 '+b+' H'+(w-20)+'" stroke="#d2e1e2"/><text x="35" y="'+(b+4)+'" text-anchor="end">'+
+      v.toFixed(high<10?1:0)+'</text>';
+  }
+  for(const k of [-59,-40,-25,0,20]) s+='<text x="'+x(k)+'" y="'+(h-10)+'" text-anchor="middle">'+deg(k)+'</text>';
+  s+='<polyline fill="none" stroke="#00756f" stroke-width="2.5" points="'+rows.slice(2).map(r=>x(r.angle)+","+y(r[m])).join(" ")+'"/>';
+  s+='<path d="M'+x(a)+' 10 V'+(h-34)+'" stroke="#b34c22" stroke-dasharray="4 3"/><circle cx="'+x(a)+'" cy="'+y(rows[j][m])+'" r="5" fill="#bc4d1e"/>';
+  svg.innerHTML='<g font-size="12" fill="#415b69">'+s+'</g>';
+  const loads=rows.filter(r=>r.anchor_kN!=null);
+  el("forces").innerHTML=loads.map(r=>'<tr class="'+(r.angle===a?"key":"")+'"><td>'+
+    (r.angle==="main"?"Main":'<button data-turn="'+r.angle+'">'+deg(r.angle)+'</button>')+
+    (r.grounding?" *":"")+'</td>'+["hinge_anchor_kN","hinge_eye_kN","anchor_kN","tension_kN",
+      "bridle_upper_kN","bridle_lower_kN","net_kN"].map(k=>'<td>'+fixed(r[k])+'</td>').join("")+'</tr>').join("");
+  el("flag").textContent=(loads.some(r=>r.grounding)?"* Possible bed contact. ":"")+
+    "Maximum movement between the last two cycles is "+fixed(Math.max(...loads.map(r=>r.cycle_drift_m)))+" m. "+
+    (selected.includes(a)?"":"Loads were not solved at this angle.");
+}
+function choose(a){el("angle").value=a;draw()}
+el("curve").onclick=e=>choose(Math.round((e.clientX-e.currentTarget.getBoundingClientRect().left-40)*79/(e.currentTarget.clientWidth-60)-59));
+el("forces").onclick=e=>{if(e.target.dataset.turn)choose(e.target.dataset.turn)};
+el("best").onclick=()=>choose(least(groups[el("group").selectedIndex]).angle);
+el("mapped").onclick=()=>choose(-25);
+for(const id of ["angle","group","metric"])el(id).oninput=draw;
+window.addEventListener("resize",draw);
+draw();
+</script></html>

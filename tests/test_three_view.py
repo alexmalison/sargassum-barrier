@@ -32,6 +32,9 @@ def local_files(tmp_path, monkeypatch):
     save(tmp_path / "data/metocean/april-2026-drone.json", {})
     (tmp_path / "sargassum.js").write_text("function createSargassum(){}")
     (tmp_path / "sea.js").write_text("function ocean(){}")
+    (tmp_path / "weather.js").write_text("function waveArchive(){}")
+    for name in ("era5", "mfwam"):
+        save(tmp_path / f"data/metocean/2024-25-{name}.json", {"hourly": {"time": []}})
     (tmp_path / "breakers.js").write_text("function breakingZones(){}")
     (tmp_path / "viewer.js").write_text('const text = "__THREE_CATALOG__";')
     save(

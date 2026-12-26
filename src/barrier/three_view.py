@@ -265,6 +265,20 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
             (VIEW / name).read_text(encoding="utf-8") for name in ("breakers.js", "viewer.js")
         ),
     }
+    wind = json.loads(Path("data/metocean/2024-25-era5.json").read_text())["hourly"]
+    waves = json.loads(Path("data/metocean/2024-25-mfwam.json").read_text())["hourly"]
+    if wind["time"] != waves["time"]:
+        raise ValueError("Wind and wave hours do not match")
+    weather = {**wind, **waves}
+    for key in ("time", "swell_wave_height", "swell_wave_period", "swell_wave_direction"):
+        weather.pop(key, None)
+    parts["__THREE_VIEWER__"] = (
+        (VIEW / "weather.js").read_text(encoding="utf-8")
+        + "\nconst windArchive = waveArchive("
+        + _json(weather)
+        + ");\n"
+        + parts["__THREE_VIEWER__"]
+    )
     items = catalog(include_peaks=include_peaks)
     parts["__THREE_CATALOG__"] = _json(
         {key: {k: v for k, v in item.items() if k != "data"} for key, item in items.items()}

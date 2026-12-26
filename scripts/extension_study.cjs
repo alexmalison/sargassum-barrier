@@ -64,6 +64,17 @@ assert(out && ["loads","transport"].includes(mode));
 const angles = selection==="all" ? all : selection.split(",").map(Number);
 assert(angles.every(a=>all.includes(a)));
 fs.mkdirSync(out,{recursive:true});
+const seasonal = group==="season";
+const zones = seasonal && new Function(fs.readFileSync("src/barrier/three/breakers.js","utf8")
+  .split("function comparisonAlerts")[0]+";return breakingZones")();
+if(seasonal) {
+  cases.length=0;
+  require("./season_cases.cjs").forEach((weather,i)=>{
+    for(const [direction,current_mps,current_to] of currents)
+      cases.push({...weather,id:"H"+i+"-"+direction,group,current_mps,current_to,
+        level:0,inferredCrest:true,windage:3,grip:0.5,escape:0.35,influx:100,pattern:false,hours:24});
+  });
+}
 const started = Date.now();
 for (const [i,c] of cases.entries()) {
   if (i % Number(workers) !== Number(index)) continue;
@@ -73,7 +84,7 @@ for (const [i,c] of cases.entries()) {
   const {wind_mps,wind_from,current_mps,current_to,from,height,...rest} = c;
   Object.assign(driftWeather,{wind_mps,wind_from,current_mps,current_to});
   Object.assign(seaState,rest,{from});
-  water(height,from ? reachAxes(bearing(from+180),north) : [0,1]);
+  const flow = water(height,from ? reachAxes(bearing(from+180),north) : [0,1]);
   const bare = check(null,true);
   const measure = (angle,r) => {
     const b=r.balance, a=r.build;
@@ -86,6 +97,12 @@ for (const [i,c] of cases.entries()) {
       const tip=layout(angle).posts.at(-1);
       row.tip_depth_m=c.level-surveyed(...tip);
     }
+    if (seasonal && a) {
+      const line = layout(angle==="main"?null:angle);
+      const bands = zones(flow,line.posts,line.main,saved.step_m);
+      row.break_band=bands[0]?.band||0;
+      row.extension_band=bands.find(b=>b.ext)?.band||0;
+    }
     if (mode==="loads" && a) {
       const deg=angle==="main"?null:angle;
       const forces=scenarioPeaks(run.assumptions,layout(deg),{...localFlow(north),...a},drift.forcing(deg));
@@ -94,6 +111,13 @@ for (const [i,c] of cases.entries()) {
         assert(val.id && Number.isFinite(val.force));
         row[key.replace("_N","_kN")]=val.force/1000;
         row[key.replace("_N","_leg")]=val.id;
+      }
+      if(seasonal) {
+        const line=layout(deg);
+        const hinge=line.legs.flatMap((l,j)=>l.node===line.main-1?[j]:[]);
+        assert.equal(hinge.length,2);
+        row.hinge_anchor_kN=Math.max(...hinge.map(j=>forces.byLeg.anchor_N[j]))/1000;
+        row.hinge_eye_kN=Math.max(...hinge.map(j=>forces.byLeg.tension_N[j]))/1000;
       }
       Object.assign(row,{net_kN:forces.net/1000,cycle_drift_m:forces.drift,possible_grounding:forces.grounding});
     }

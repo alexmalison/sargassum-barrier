@@ -8,8 +8,7 @@
 // meet it, or go under it where the current is too fast to hold them. Mats that miss both
 // or go under and reach the bay strand on its beach.
 // The usual south-east wind and no current outside, so the wind alone carries the mats in
-// along their own streaks, as the owner sees them move. Only the opening wave is that of the
-// photograph of 15 April 2026.
+// along their own streaks, as the owner sees them move.
 const usualWeather = {
   current_mps: 0,
   current_to: 180, // degrees from north that it flows towards

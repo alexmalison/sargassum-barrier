@@ -252,8 +252,12 @@ async function drift(page) {
   const pace = await page.evaluate(async () => {
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
     await wait(500);
+    // A busy software renderer can miss the entire wall-clock window.
+    // Sample distinct animation ticks even when a frame takes several seconds.
+    await new Promise(requestAnimationFrame);
     const [a, t] = [driftS, lastTick];
     await wait(3000);
+    await new Promise(requestAnimationFrame);
     return (driftS - a) / ((lastTick - t) / 1000);
   });
   assert(Math.abs(pace - 1) < 0.01, "Sargassum pace " + pace);
@@ -956,9 +960,64 @@ async function whole(page) {
   console.log("Verified the whole-route case, its bed and the section seam.");
 }
 
-async function opening(page) {
-  // It opens with the wave of the photograph of 15 April 2026 and the usual wind.
+async function coupling(page) {
   await open(page, url.split("?")[0]);
+  const reading = () => page.evaluate(()=>({
+    mode: waveMode, height: bayHeight(), wind: driftWeather.wind_mps, from: seaState.from,
+    period: seaState.period, watts: bay.flow().barrier.power,
+    peak: extension.result().scenario.net, link: viewLink(),
+  }));
+  const start = await reading();
+  assert.equal(start.mode,"auto");
+  assert.equal(start.height,1.35);
+  await page.click("#wind-rose [data-nudge='1']");
+  await ready(page);
+  const stronger = await reading();
+  assert(stronger.height>start.height && stronger.watts>start.watts && stronger.peak!==start.peak);
+  await page.click("#flow-open");
+  await page.selectOption("#wind-trend","rising");
+  await ready(page);
+  assert.notEqual((await reading()).height,stronger.height);
+  await page.selectOption("#swell-kind","custom");
+  await ready(page);
+  const custom = await reading();
+  assert.notEqual(custom.height,stronger.height);
+  await open(page,custom.link);
+  const shared = await reading();
+  for(const k of ["height","wind","from","period","mode","watts"]) assert.equal(shared[k],custom[k]);
+  await page.click("#flow-open");
+  await page.selectOption("#wave-mode","history");
+  await ready(page);
+  const june = await reading();
+  assert.deepEqual([june.height,june.wind,june.from,june.period],[2.6,11.2,125,7.75]);
+  await page.click("#hour-play");
+  await page.waitForFunction(() => hour > stormHour);
+  await page.click("#hour-play");
+  await ready(page);
+  assert.match((await reading()).link,/hour=2024-06-18T04%3A00/);
+  await page.click("#hour-back");
+  await ready(page);
+  assert.equal((await reading()).height, june.height);
+  await page.click("#hour-next");
+  await ready(page);
+  assert.match((await reading()).link,/hour=2024-06-18T04%3A00/);
+  await page.selectOption("#weather-event","2024-06-19T03:00");
+  await ready(page);
+  assert.equal((await reading()).height,1.68);
+  await page.click("#close-flow");
+  await page.selectOption("#wave-height","1");
+  await ready(page);
+  await page.click("#wind-rose [data-nudge='1']");
+  await ready(page);
+  const manual = await reading();
+  assert.equal(manual.mode,"manual");
+  assert.equal(manual.height,1);
+  console.log("Automatic, historical, manual and shared weather",start.height,stronger.height,custom.height,june.height,manual.height);
+}
+
+async function opening(page) {
+  // Legacy manual links retain the 1 m reference wave.
+  await open(page, url.split("?")[0]+"?case=route-case1-h1");
   const start = await page.evaluate(() => ({
     preset, height: 2 * run.wave.amplitude_m, ...driftWeather, period: seaState.period,
     extension: !layers.hidden.has("extension"), landed: approach.ashore,
@@ -1276,6 +1335,7 @@ async function release(page) {
 const parts = {
   desktop: { mobile: false, run: [desktop, bay, net, release] },
   whole: { mobile: false, run: [whole] },
+  weather: { mobile: false, run: [coupling] },
   conditions: { mobile: false, run: [opening, drifting] },
   flow: { mobile: false, run: [flowing] },
   field: { mobile: false, run: [field] },

@@ -49,6 +49,10 @@ irregular jobs="1":
 angle-study jobs="5":
     bash scripts/angle_study.sh {{ quote(jobs) }}
 
+# Screen representative 2024–25 hours and four separate storm snapshots.
+season-study jobs="5":
+    bash scripts/season_study.sh {{ quote(jobs) }}
+
 # Track six mooring ropes, anchors, bridle branches and the screen for 30 minutes per seed.
 longrun jobs="1":
     OPENBLAS_NUM_THREADS=1 python -m barrier.longrun --jobs {{ quote(jobs) }}
@@ -158,6 +162,9 @@ verify-three:
     bash -n scripts/angle_study.sh
     node scripts/check_three.cjs
     node scripts/check_breakers.cjs
+    node scripts/check_weather.cjs
+    node --check scripts/season_report.cjs
+    bash -n scripts/season_study.sh
     node scripts/check_transport.cjs
 
 # Repeat the numerical convergence checks, limiting cases and parameter variations.

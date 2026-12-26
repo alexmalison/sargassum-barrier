@@ -2019,6 +2019,21 @@
         font-size: 12px;
         z-index: 5;
       }
+      #flow-panel #weather-hour {
+        background: #102934;
+        color: inherit;
+        border: 1px solid #54727c;
+        border-radius: 4px;
+        color-scheme: dark;
+        font: inherit;
+        padding: 2px;
+        box-sizing: border-box;
+      }
+      #historical .row { display: flex; margin-top: 5px; }
+      #historical button { flex: 1; padding: 6px 0; color: var(--sea); background: #143744; border-radius: 4px; }
+      #flow-panel #hour-error, #flow-panel #estimate-warning { color: #ffbc7b; }
+      #flow-panel #sea-estimate { color: var(--sea); font-weight: 650; font-size: 13px; }
+      #flow-panel a { color: var(--sea); }
       #flow-panel .row {
         gap: 6px;
       }
@@ -2797,6 +2812,81 @@
             </button>
           </div>
           <fieldset>
+            <legend>Wind, everywhere</legend>
+            <label
+              ><span>Speed</span
+              ><input
+                id="wind-speed"
+                type="range"
+                min="0"
+                max="25"
+                step="1"
+                aria-label="Wind speed in metres per second"
+              /><output id="wind-speed-now"></output
+            ></label>
+            <label
+              ><span>Blows</span
+              ><input
+                id="wind-way"
+                type="range"
+                min="0"
+                max="355"
+                step="5"
+                aria-label="Wind direction in degrees from north"
+              /><output id="wind-way-now"></output
+            ></label>
+          </fieldset>
+          <fieldset id="coupling">
+            <legend>Offshore waves</legend>
+            <select id="wave-mode" aria-label="Wave source">
+              <option value="auto">Automatic · follow wind</option>
+              <option value="manual">Manual · independent waves</option>
+              <option value="history">Historical · 2024–25</option>
+            </select>
+            <div id="automatic">
+              <select id="wind-trend" aria-label="Wind history">
+                <option value="rising">Developing from calm</option>
+                <option value="steady">Sustained wind</option>
+                <option value="falling">Subsiding from 5 m/s stronger</option>
+              </select>
+              <label><span>Lasting</span><input type="range" id="wind-duration" min="1" max="48"
+                aria-label="Wind duration in hours"><output id="wind-duration-now"></output></label>
+              <select id="swell-kind" aria-label="Background swell">
+                <option value="archive">Swell from similar weather</option>
+                <option value="custom">Replace background swell</option>
+              </select>
+              <div id="custom-swell">
+                <label><span>Height</span><input type="range" id="sw-height" min="0" max="4" step="0.1"
+                  aria-label="Swell height in metres"><output id="sw-height-now"></output></label>
+                <label><span>Period</span><input type="range" id="sw-period" min="4" max="14" step="0.5"
+                  aria-label="Swell period in seconds"><output id="sw-period-now"></output></label>
+                <label><span>From</span><input type="range" id="sw-from" min="87" max="167"
+                  aria-label="Swell direction from true north"><output id="sw-from-now"></output></label>
+              </div>
+            </div>
+            <div id="historical" hidden>
+              <select id="weather-event" aria-label="Weather event">
+                <option value="">Choose an hour below</option>
+                <option value="2024-06-17T03:00">June storm · building</option>
+                <option value="2024-06-18T03:00">June storm · peak</option>
+                <option value="2024-06-19T03:00">June storm · easing</option>
+                <option value="2024-07-05T09:00">July 2024 · highest waves</option>
+              </select>
+              <input id="weather-hour" type="datetime-local" aria-label="Archive hour in UTC"
+                min="2024-01-01T00:00" max="2025-12-31T23:00" step="3600">
+              <div class="row">
+                <button id="hour-back">−1 h</button><button id="hour-play">Play hours</button>
+                <button id="hour-next">+1 h</button>
+              </div>
+              <p>UTC · Each hour is an independent scenario with your current and influx settings. Playback stops outside the modeled sector.</p>
+              <p id="hour-error" role="alert"></p>
+            </div>
+            <p id="sea-estimate" aria-live="polite"></p>
+            <p id="estimate-detail"></p>
+            <p id="estimate-warning"></p>
+            <p id="wave-credit">Offshore models via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · ERA5 and Météo-France. <a href="angle-study/weather.html" target="_blank" rel="noopener">Compare extension angles ↗</a></p>
+          </fieldset>
+          <fieldset>
             <legend>Sargassum influx, daily average</legend>
             <label
               ><span>Influx</span
@@ -2825,7 +2915,7 @@
           <fieldset>
             <legend>Approach and weather</legend>
             <select id="april-day" aria-label="Regional wind and waves">
-              <option value="0">Manual weather</option>
+              <option value="0">No April preset</option>
               <option value="1">20 April 2026 · 15:00</option>
               <option value="2">23 April 2026 · 13:00</option>
               <option value="3">25 April 2026 · 14:00</option>
@@ -2879,31 +2969,6 @@
             ></label>
           </fieldset>
           <fieldset>
-            <legend>Wind, everywhere</legend>
-            <label
-              ><span>Speed</span
-              ><input
-                id="wind-speed"
-                type="range"
-                min="0"
-                max="25"
-                step="1"
-                aria-label="Wind speed in metres per second"
-              /><output id="wind-speed-now"></output
-            ></label>
-            <label
-              ><span>Blows</span
-              ><input
-                id="wind-way"
-                type="range"
-                min="0"
-                max="355"
-                step="5"
-                aria-label="Wind direction in degrees from north"
-              /><output id="wind-way-now"></output
-            ></label>
-          </fieldset>
-          <fieldset>
             <legend>Waves in the bay</legend>
             <label><span>From</span><input id="sea-from" type="range" min="0"
               step="1" aria-label="Wave direction from north in degrees"
@@ -2925,8 +2990,7 @@
               barrier. The mooring loads leave out the blow of a breaking wave.
             </p>
             <p>
-              Longer waves break harder on the reefs. The usual swell here is
-              about 6 s. The mooring loads keep their own 5 s waves.
+              The bay and scenario peaks use the selected mean period. The animation and replay traces keep a regular 5 s cycle.
             </p>
           </fieldset>
           <fieldset>
@@ -3552,8 +3616,11 @@
         at an assumed 3% of the wind speed. Inside the bay the solved local currents take over. Turn an arrow by dragging round its rose, and change its speed with − and +.
         <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
-        screen. It opens with 1 m waves 6.5 s apart, as in a drone photograph
-        of 15 April 2026, and the usual wind: 8 m/s from the south-east, with no
+        screen. Automatic waves use similar weather from 2024–25. Change wind
+        duration and trend or replace the background swell in Conditions.
+        Select a fixed wave height for manual tests. Historical mode steps through
+        individual UTC hours. Each scenario starts with the stock you set.
+        The opening wind is 8 m/s from the south-east, with no
         current outside the barrier and the main barrier alone. Mats that meet the barrier or its
         extension slide along it, or stay where the flow presses them on too hard
         to slide. They move at real speed unless you speed them up with the button

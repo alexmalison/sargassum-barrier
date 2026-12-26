@@ -426,6 +426,7 @@ function ocean() {
   function readSurf() {
     if (surfSeen === surf.version) return;
     surfSeen = surf.version;
+    if (run.route) uniforms.swell.value.x = swell[0] = run.wave.amplitude_m;
     const out = [0, 0, 0, 0],
       farSurf = farGeometry.getAttribute("surf");
     for (let i = 0; i < farPlace.count; i++) {

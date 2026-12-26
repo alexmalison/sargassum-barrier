@@ -167,7 +167,21 @@ function syncWaveMenu() {
       if (opt.value === "") continue;
       opt.disabled = !Object.hasOwn(map, opt.value);
     }
-    waveSel.value = catalog[preset]?.height ?? "";
+    const linked = catalog[preset]?.height != null && (waveMode !== "manual" || seaState.drone);
+    for (const option of el("case").options) {
+      const info = catalog[option.value];
+      if (info?.height == null) continue;
+      const source = waveMode === "auto" ? "Automatic" : seaState.drone ? "April" : "Historical";
+      const label = linked && option.value === preset
+        ? info.title.split(" · ").slice(0,2).join(" · ") + " · " + source
+        : info.title;
+      if (option.textContent !== label) option.textContent = label;
+    }
+    waveSel.options[0].textContent = linked && run?.route
+      ? (waveMode==="auto" ? "Auto " : "Past ")+bayHeight().toFixed(2)+" m" +
+        (estimate?.weak || estimate?.clipped ? " ⚠" : "")
+      : catalog[preset]?.height != null ? "Auto · wind" : "Wave: —";
+    waveSel.value = linked ? "" : catalog[preset]?.height ?? "";
   }
   if (tenWrap && tenSel) {
     const hasHigh = Object.keys(tensionWaveCases.high).length > 0;
@@ -1539,22 +1553,155 @@ function useDrone(day) {
 const givenDay = Number(query.get("april"));
 if (Number.isInteger(givenDay) && givenDay >= 1 && givenDay <= archive.marine.hours.length)
   useDrone(givenDay);
-const bayHeight = () => seaState.drone
-  ? archive.marine.hours[seaState.drone - 1].wave_height : 2 * run.wave.amplitude_m;
+const defaultWaves = {
+  duration: 12, trend: "steady", custom: false, swell: 0.8, seconds: 7, bearing: 125,
+};
+const tuning = { ...defaultWaves };
+const [duration, trend, kind, swell, seconds, bearingFrom] = (query.get("growth") || "").split(",");
+for (const [key, value, lo, hi, step] of [
+  ["duration",duration,1,48,1], ["swell",swell,0,4,0.1],
+  ["seconds",seconds,4,14,0.5], ["bearing",bearingFrom,87,167,1],
+]) if (value && +value>=lo && +value<=hi)
+  tuning[key] = +(Math.round(+value/step)*step).toFixed(1);
+if (["rising","steady","falling"].includes(trend)) tuning.trend = trend;
+tuning.custom = kind === "1";
+const requestedMode = query.get("waves");
+const openingMode = query.has("april") ? "manual" :
+  ["auto","manual","history"].includes(requestedMode) ? requestedMode :
+  query.has("case") || query.has("sea") ? "manual" : "auto";
+const stormHour = hourIndex("2024-06-18T03:00");
+const requestedHour = hourIndex(query.get("hour") || "");
+let hour = windArchive.valid(requestedHour) ? requestedHour : stormHour;
+let waveMode = openingMode, estimate = null, hourTimer = null;
+let manualPeriod = seaState.period, manualFrom = seaState.from;
+function stopHours() {
+  cancelAnimationFrame(hourTimer);
+  hourTimer = null;
+  el("hour-play").textContent = "Play hours";
+}
+function changeMode(mode) {
+  stopHours();
+  if (waveMode === "manual" && !seaState.drone) {
+    manualPeriod = seaState.period;
+    manualFrom = seaState.from;
+  }
+  seaState.drone = 0;
+  waveMode = mode;
+  if (mode === "manual") Object.assign(seaState,{period:manualPeriod,from:manualFrom});
+  el("hour-error").textContent = "";
+}
+function waveControls() {
+  el("wave-mode").value = waveMode;
+  el("automatic").hidden = waveMode !== "auto";
+  el("historical").hidden = waveMode !== "history";
+  el("custom-swell").hidden = !tuning.custom;
+  el("swell-kind").value = tuning.custom ? "custom" : "archive";
+  el("wind-trend").value = tuning.trend;
+  for (const [id,key,unit] of [["wind-duration","duration"," h"],["sw-height","swell"," m"],
+    ["sw-period","seconds"," s"],["sw-from","bearing","°"]]) {
+    el(id).value = tuning[key];
+    el(id+"-now").textContent = tuning[key]+unit;
+  }
+  if (waveMode==="history" && query.has("hour") && !windArchive.valid(requestedHour)
+      && !flowed && hour===stormHour)
+    el("hour-error").textContent = "Requested hour unavailable. Showing the June peak instead.";
+  el("weather-hour").value = hourStamp(hour);
+  el("weather-event").value = hourStamp(hour);
+  if (el("weather-event").selectedIndex<0) el("weather-event").value = "";
+  const automatic = waveMode==="auto", history = waveMode==="history";
+  const { wind_mps, wind_from } = driftWeather;
+  estimate = automatic ? windArchive.estimate(wind_mps,wind_from,tuning) :
+    history ? windArchive.read(hour) : null;
+  if (estimate) {
+    if (history) Object.assign(driftWeather,{wind_mps:estimate.speed,wind_from:estimate.direction});
+    Object.assign(seaState,{period:estimate.period,from:estimate.from});
+  }
+  const height = seaState.drone ? archive.marine.hours[seaState.drone-1].wave_height :
+    estimate?.height ?? Number(catalog[preset].height);
+  run.wave.amplitude_m = height/2;
+  el("sea-estimate").textContent = "Hs "+height.toFixed(2)+" m · "+seaState.period+" s · "+
+    (seaState.from ? "from "+seaState.from+"°" : "shoreward");
+  el("estimate-detail").textContent = automatic
+    ? "Middle 80% of 100 similar hours, "+estimate.low.toFixed(2)+"–"+estimate.high.toFixed(2)+
+      " m. Offshore estimate only. Choose a height above for manual control."
+    : history ? hourStamp(hour).replace("T"," ")+" UTC · Modeled wind and waves. Changing wind switches to Automatic."
+    : seaState.drone ? "Regional April preset. Adjust wind or waves to leave this preset."
+    : "Choose a height above and adjust direction and period under Waves in the bay.";
+  el("estimate-warning").textContent = [
+    estimate?.weak ? "Poor wind match. Use measured waves or Manual for extremes." : "",
+    estimate?.clipped ? "Wave bearing limited to the 87–167° sector." : "",
+  ].filter(Boolean).join(" ");
+  el("wave-credit").hidden = !estimate;
+  for(const id of ["sea-from","sea-period"]) el(id).closest("label").hidden = !!estimate;
+  syncWaveMenu();
+}
+function stepHour(next) {
+  if (!windArchive.valid(next)) {
+    stopHours();
+    el("hour-error").textContent = Number.isInteger(next) && next>=0 && next<windArchive.count
+      ? "That direction is outside 87–167°. Choose another hour. Previous weather retained."
+      : "Choose a whole UTC hour in 2024 or 2025. Previous weather retained.";
+    el("weather-hour").value = hourStamp(hour);
+    return;
+  }
+  el("hour-error").textContent = "";
+  hour = next;
+  paint();
+}
+function bindWaves(changed) {
+  el("wave-mode").onchange = e => { changeMode(e.target.value); changed(); };
+  for(const [id,key] of [["wind-duration","duration"],["sw-height","swell"],
+    ["sw-period","seconds"],["sw-from","bearing"]]) {
+    el(id).oninput = e => { tuning[key] = +e.target.value; changed(); };
+  }
+  el("wind-trend").onchange = e => { tuning.trend = e.target.value; changed(); };
+  el("swell-kind").onchange = e => { tuning.custom = e.target.value==="custom"; changed(); };
+  for (const id of ["weather-event","weather-hour"]) el(id).onchange = e => {
+    stopHours();
+    if (e.target.value) stepHour(hourIndex(e.target.value));
+  };
+  el("hour-back").onclick = () => { stopHours(); stepHour(hour-1); };
+  el("hour-next").onclick = () => { stopHours(); stepHour(hour+1); };
+  el("hour-play").onclick = () => {
+    if (hourTimer) return stopHours();
+    el("hour-play").textContent = "Pause";
+    // Hold each completed result on screen for three seconds, including
+    // on phones where a solve can take longer than the playback interval.
+    let readyAt = null;
+    function advance(now) {
+      if (busy || !loadsReady()) readyAt = null;
+      else if (readyAt === null) readyAt = now;
+      else if (now - readyAt >= 3000) {
+        readyAt = null;
+        stepHour(hour+1);
+      }
+      if (hourTimer !== null) hourTimer = requestAnimationFrame(advance);
+    }
+    hourTimer = requestAnimationFrame(advance);
+  };
+}
+function editWind() {
+  if (waveMode==="history") changeMode("auto");
+  else if (seaState.drone) changeMode("manual");
+}
+const bayHeight = () => 2 * run.wave.amplitude_m;
+const weatherKey = () => [preset,waveMode,hour,...Object.values(tuning),
+  ...Object.values(driftWeather),...Object.values(seaState)].join();
 let flowed = "";
 function flowNote() {
   for (const id of ["current-rose", "wind-rose"]) el(id).hidden = !sargassum;
   if (!sargassum) el("flow-panel").hidden = true;
-  const key = Object.values({ ...driftWeather, ...seaState }).join();
+  const key = weatherKey();
   if (key === flowed) return;
-  flowed = key;
+  if (sargassum) waveControls();
+  flowed = weatherKey();
   el("april-day").value = seaState.drone;
   el("front-pattern").value = seaState.pattern ? "april" : "uniform";
   const wave = archive.marine.hours[seaState.drone - 1];
   el("april-weather").textContent = wave
     ? "Regional wind and waves at " + wave.time.slice(11) + " local time. Bay waves " +
       wave.wave_height + " m from " + wave.wave_direction + "°. Set the current separately. " +
-      "Source Open-Meteo. The replay uses the case wave."
+      "Source Open-Meteo. The replay keeps a 5 s period."
     : "The April windrows use the visible offshore patches on 26 April. Their relative weights are assumed.";
   el("north-reef").value = seaState.inferredCrest ? "photo" : "chart";
   el("stock-note").textContent = seaState.initial
@@ -1627,7 +1774,7 @@ function bindRose(name, f, changed) {
     // The arrow follows the finger. Wind is named by where it comes from.
     const toward =
       (Math.atan2(x, -y) * 180) / Math.PI - roseTurn - (name === "wind" ? 180 : 0);
-    if (name === "wind") seaState.drone = 0;
+    if (name === "wind") editWind();
     driftWeather[f.way] = (((5 * Math.round(toward / 5)) % 360) + 360) % 360;
     changed();
   });
@@ -1644,7 +1791,7 @@ function bindRose(name, f, changed) {
   );
   for (const button of rose.querySelectorAll("[data-nudge]"))
     button.onclick = () => {
-      if (name === "wind") seaState.drone = 0;
+      if (name === "wind") editWind();
       const next = driftWeather[f.speed] + button.dataset.nudge * f.step;
       driftWeather[f.speed] = +clamp(next, 0, f.most).toFixed(2);
       changed();
@@ -1654,6 +1801,7 @@ function bindFlow() {
   const panel = el("flow-panel");
   const toggle = (open) => {
     panel.hidden = !open;
+    if (!open) stopHours();
     for (const b of document.querySelectorAll("[data-flow]"))
       b.setAttribute("aria-expanded", String(open));
   };
@@ -1664,13 +1812,14 @@ function bindFlow() {
     if (busy || !sargassum) return;
     paint();
   };
+  bindWaves(changed);
   for (const [name, f] of Object.entries(flows))
     for (const [part, key] of [
       ["speed", f.speed],
       ["way", f.way],
     ])
       el(name + "-" + part).oninput = (e) => {
-        if (name === "wind") seaState.drone = 0;
+        if (name === "wind") editWind();
         driftWeather[key] = +e.target.value;
         changed();
       };
@@ -1678,12 +1827,13 @@ function bindFlow() {
     const input = el("sea-" + name);
     input.max = steps.length - 1;
     input.oninput = () => {
-      if (name === "period" || name === "from") seaState.drone = 0;
+      if ((name === "period" || name === "from") && seaState.drone) changeMode("manual");
       seaState[name] = steps[+input.value];
       changed();
     };
   }
   el("april-day").onchange = (e) => {
+    changeMode("manual");
     useDrone(+e.target.value);
     changed();
   };
@@ -1724,12 +1874,16 @@ function bindFlow() {
   };
   for (const [name, f] of Object.entries(flows)) bindRose(name, f, changed);
   el("usual-flow").onclick = () => {
+    changeMode(openingMode === "manual" ? "manual" : "auto");
+    Object.assign(tuning,defaultWaves);
+    hour = stormHour;
     Object.assign(driftWeather, usualWeather);
     Object.assign(seaState, usualSea);
     changed();
   };
   el("storm-flow").onclick = () => {
     if (busy || !sargassum) return;
+    changeMode("manual");
     stormFlow();
     changed();
   };
@@ -1774,7 +1928,7 @@ function conditions() {
   const angle = extension.limit(
     Number.isFinite(extensionAngle) ? extensionAngle : mappedAngle,
   );
-  const flow = [...Object.values(driftWeather), seaState.period, seaState.level, seaState.inferredCrest, seaState.from, seaState.windage, seaState.pattern, seaState.drone].join(),
+  const flow = [bayHeight(), ...Object.values(driftWeather), seaState.period, seaState.level, seaState.inferredCrest, seaState.from, seaState.windage, seaState.pattern, seaState.drone].join(),
     sea = Object.values(seaState).join();
   return { barrier, on, angle, flow, key: [barrier && on && angle, flow, sea, barrier].join("|") };
 }
@@ -2121,6 +2275,7 @@ function fallbackLink(id) {
 }
 function pickCase(id) {
   if (!Object.hasOwn(catalog, id)) return;
+  stopHours();
   preset = id;
   const fallback =
     id === "swan-d-rig"
@@ -2211,6 +2366,8 @@ async function acceptBarrierCase(id, data) {
       el("extension-angle").max = extension.most;
       // The file holds a saved storm. Replace it before anything is shown.
       el("loading").querySelector("span").textContent = "Working out the currents…";
+      flowed = "";
+      flowNote();
       await settleWater();
       if (id !== preset) return;
       syncExtension();
@@ -2383,6 +2540,11 @@ function viewLink() {
           driftWeather[f.speed] + "," + driftWeather[f.way],
         ]),
       )),
+    ...(sargassum && { waves:waveMode }),
+    ...(sargassum && waveMode==="history" && { hour:hourStamp(hour) }),
+    ...(sargassum && waveMode==="auto" && {
+      growth:[tuning.duration,tuning.trend,+tuning.custom,tuning.swell,tuning.seconds,tuning.bearing].join(),
+    }),
     ...(sargassum && !seaState.inferredCrest && { reef: "chart" }),
     ...(sargassum && seaState.drone && { april: seaState.drone }),
     ...(sargassum && seaState.pattern && { rows: "april" }),
@@ -2714,7 +2876,10 @@ function bind() {
     }
     groups.get(group).append(new Option(title, id));
   }
-  el("case").onchange = (e) => pickCase(e.target.value);
+  el("case").onchange = (e) => {
+    changeMode("manual");
+    pickCase(e.target.value);
+  };
   function switchRouteVariant(mode, h) {
     const targetId = tensionWaveCases[mode]?.[h];
     if (!targetId || !Object.hasOwn(catalog, targetId) || targetId === preset)
@@ -2732,11 +2897,16 @@ function bind() {
   if (el("wave-height"))
     el("wave-height").onchange = (e) => {
       const mode = el("tension-mode")?.value || "optimized";
-      switchRouteVariant(mode, e.target.value);
+      const height = e.target.value;
+      changeMode(height ? "manual" : "auto");
+      if (!height || tensionWaveCases[mode]?.[height]===preset) {
+        syncWaveMenu();
+        paint();
+      } else switchRouteVariant(mode, height);
     };
   if (el("tension-mode"))
     el("tension-mode").onchange = (e) => {
-      const h = el("wave-height")?.value || "2";
+      const h = catalog[preset]?.height ?? "2";
       switchRouteVariant(e.target.value, h);
     };
   syncWaveMenu();
@@ -2826,7 +2996,7 @@ function bind() {
     }
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) play(false);
+    if (document.hidden) { stopHours(); play(false); }
   });
 }
 try {

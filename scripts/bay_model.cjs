@@ -36,7 +36,9 @@ const arm = angle => {
 };
 function water(height = 1, toward = [0, 1]) {
   const wave = { height, period: seaState.period, toward, drawn: 5, number: run.wave.k_rad_m };
-  drift.weather(bayCurrents(chart, { ...localFlow(north), level: seaState.level, inferredCrest: seaState.inferredCrest, wave }));
+  const flow = bayCurrents(chart, { ...localFlow(north), level: seaState.level, inferredCrest: seaState.inferredCrest, wave });
+  drift.weather(flow);
+  return flow;
 }
 function check(angle = null, bare = false) {
   const result = drift.share(angle === null ? null : arm(angle), bare);

@@ -11,6 +11,7 @@ A survey, a wave model and a time-domain mooring experiment for Bahía de la Med
 | Open | What to try |
 | --- | --- |
 | [Three.js model](reports/three.html) | Orbit the Blender rig, strip away layers, isolate a mooring, plot its force and save a still. |
+| [Wind, waves and extension angles](reports/angle-study/weather.html) | Weather-weighted transport at 80 angles, storm-hour comparisons and component peaks on assumed moorings. |
 | [200 m extension scenarios](reports/angle-study/extension.html) | Compare beach deposits and component loads across extension angles, explore different currents and download the scenario tables. |
 | [Limiting scenarios](reports/limits.html) | Change the component and comparison load, inspect each weather path and open 13 paired 3D replays. Copy a point link to share the selected conditions. |
 | [Bay, rigging and forces](reports/barrier.html) · [MP4](reports/barrier.mp4) | Watch the 36 s film from the mapped route to the bridle, moving net, anchor forces and half-hour context. |
