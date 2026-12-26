@@ -147,29 +147,10 @@ function loadKey() {
 }
 let customWater = query.has("water");
 let keepCamera = null;
-const tensionWaveCases = {
-  optimized: {
-    0: "route-case1-h0",
-    1: "route-case1-h1",
-    2: "route-case1",
-    3: "route-case1-h3",
-    4: "route-case1-h4",
-    5: "route-case1-h5",
-  },
-  high: {
-    0: "route-case1-high-h0",
-    1: "route-case1-high-h1",
-    2: "route-case1-high-h2",
-    3: "route-case1-high-h3",
-    4: "route-case1-high-h4",
-    5: "route-case1-high-h5",
-  },
-};
-function currentTensionWave() {
-  for (const [mode, map] of Object.entries(tensionWaveCases))
-    for (const [h, id] of Object.entries(map))
-      if (id === preset) return { mode, h };
-  return null;
+const tensionWaveCases = { optimized: {}, high: {} };
+for (const [id, { tension, height }] of Object.entries(catalog)) {
+  if (Object.hasOwn(tensionWaveCases, tension))
+    tensionWaveCases[tension][height] = id;
 }
 function syncWaveMenu() {
   const waveWrap = el("wave-control");
@@ -177,24 +158,19 @@ function syncWaveMenu() {
   const tenWrap = el("tension-control");
   const tenSel = el("tension-mode");
   if (!waveWrap || !waveSel) return;
-  const match = currentTensionWave();
-  const mode = match ? match.mode : "optimized";
+  const mode = catalog[preset]?.tension ?? "optimized";
   const map = tensionWaveCases[mode];
-  const anyWave = Object.values(tensionWaveCases).some((m) =>
-    Object.values(m).some((id) => Object.hasOwn(catalog, id)),
-  );
+  const anyWave = Object.values(tensionWaveCases).some((m) => Object.keys(m).length);
   waveWrap.hidden = !anyWave;
   if (anyWave) {
     for (const opt of waveSel.options) {
       if (opt.value === "") continue;
-      opt.disabled = !Object.hasOwn(catalog, map[opt.value]);
+      opt.disabled = !Object.hasOwn(map, opt.value);
     }
-    waveSel.value = match ? match.h : "";
+    waveSel.value = catalog[preset]?.height ?? "";
   }
   if (tenWrap && tenSel) {
-    const hasHigh = Object.values(tensionWaveCases.high).some((id) =>
-      Object.hasOwn(catalog, id),
-    );
+    const hasHigh = Object.keys(tensionWaveCases.high).length > 0;
     tenWrap.hidden = !hasHigh;
     if (hasHigh) tenSel.value = mode;
   }
@@ -1808,6 +1784,9 @@ let watering = null;
 const waterKey = () =>
   [...Object.values(driftWeather), bayHeight(), seaState.period, seaState.level, seaState.inferredCrest, seaState.from, seaState.drone, run.wave.k_rad_m].join();
 function settleWater() {
+  // A tension change can reuse the flow. A solve with no await would clear
+  // watering before the assignment below and leave a finished job in its place.
+  if (!extension || bay.key() === waterKey()) return Promise.resolve();
   return (watering ??= (async () => {
     try {
       while (extension && bay.key() !== waterKey()) {

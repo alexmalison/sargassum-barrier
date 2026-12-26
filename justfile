@@ -31,10 +31,10 @@ simulate case="":
 route case="case1":
     python -m barrier.route {{ quote(case) }}
 
-# Pre-compute whole-barrier wave heights 0 to 5 m in 1 m increments for both tension profiles.
+# Pre-compute the half-metre steps. The 2 m optimized case comes from the route recipe.
 route-waves case="case1":
-    python -m barrier.route {{ quote(case) }} --tension optimized --heights 0 1 3 4 5
-    python -m barrier.route {{ quote(case) }} --tension high --heights 0 1 2 3 4 5
+    python -m barrier.route {{ quote(case) }} --tension optimized --heights 0 0.5 1 1.5 2.5 3 3.5 4 4.5 5
+    python -m barrier.route {{ quote(case) }} --tension high --heights 0 0.5 1 1.5 2 2.5 3 3.5 4 4.5 5
 
 # Compare custom regular wave, wind, current and blockage cases locally.
 scenarios csv="data/examples/weather-cases.csv" seconds="10":

@@ -976,6 +976,26 @@ async function opening(page) {
   assert.match(calm.shown, /^3\.\d kW\/m$/);
   assert.match(calm.note, /None break on it/);
   assert.match(calm.limits, /from 1\.\d m .* 1 in 100 from 2\.\d m/);
+  const heights = () => page.locator("#wave-height option:enabled").evaluateAll(
+    opts => opts.filter(o => o.value).map(o => Number(o.value)),
+  );
+  const steps = Array.from({ length: 11 }, (_, i) => i / 2);
+  assert.deepEqual(await heights(), steps);
+  await page.selectOption("#wave-height", "1.5");
+  await ready(page);
+  assert.equal(await page.evaluate(() => bayHeight()), 1.5);
+  assert((await power()).watts > calm.watts);
+  await page.selectOption("#tension-mode", "high");
+  await ready(page);
+  assert.deepEqual(await heights(), steps);
+  assert.equal(await page.inputValue("#wave-height"), "1.5");
+  assert.equal(await page.evaluate(() => run.route.tension_profile), "high");
+  assert.equal(await page.evaluate(() => run.wave.amplitude_m), 0.75);
+  assert.equal(new URL((await pose(page)).link).searchParams.get("case"), "route-case1-high-h1p5");
+  await page.selectOption("#wave-height", "2.5");
+  await ready(page);
+  assert.equal(await page.evaluate(() => bayHeight()), 2.5);
+  assert.equal(await page.evaluate(() => run.route.tension_profile), "high");
   await open(page, url.split("?")[0] + "?case=route-case1-h3&view=bay");
   const rough = await power();
   console.log(rough);

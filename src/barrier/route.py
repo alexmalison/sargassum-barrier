@@ -1106,7 +1106,8 @@ def run(
         cfg["title"] = f"{cfg['title']} · Optimized tension"
     else:
         prefix = f"{name}-{tension}" if tension != "optimized" else name
-        stem = f"{prefix}-h{tag}"
+        # Keep decimal heights in the title, but use URL-safe viewer case IDs.
+        stem = f"{prefix}-h{str(tag).replace('.', 'p')}"
         cfg["case"] = stem
         cfg["height_m"] = h
         label = "High tension" if tension == "high" else "Optimized tension"

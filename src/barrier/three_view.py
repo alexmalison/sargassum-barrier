@@ -149,6 +149,12 @@ def catalog(*, include_peaks: bool = True) -> dict[str, dict[str, str]]:
         if case["case"] != f"route-{path.stem}" or "route" not in case:
             raise ValueError(f"{path}: expected a whole-route section of {path.stem}")
         add(case["case"], "Whole barrier", case)
+        # Use the solver's actual height, including the original unsuffixed 2 m case.
+        if path.stem == "case1" or path.stem.startswith("case1-"):
+            items[case["case"]].update(
+                tension=case["route"]["tension_profile"],
+                height=f"{2 * case['wave']['amplitude_m']:g}",
+            )
     for path, key, group in (
         (replay.IRREGULAR, "swan-d", "Directional waves"),
         (replay.HEAVE, "heave-case1", "Free heave"),
@@ -259,7 +265,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
     }
     items = catalog(include_peaks=include_peaks)
     parts["__THREE_CATALOG__"] = _json(
-        {key: {"title": item["title"], "group": item["group"]} for key, item in items.items()}
+        {key: {k: v for k, v in item.items() if k != "data"} for key, item in items.items()}
     )
     levels = json.loads(LIMITS.read_text(encoding="utf-8"))["references"]
     parts["__THREE_LIMITS__"] = _json(

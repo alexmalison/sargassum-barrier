@@ -172,6 +172,16 @@ def test_section_reads_as_a_pilot_case(short, tmp_path):
     assert np.allclose(frame["route"]["boom"][first], frame["boom"][0], atol=0.006)
 
 
+def test_fractional_height_has_distinct_viewer_case(tmp_path):
+    path = route.run("case1", tmp_path, height_m=1.5, tension="high", warmup=2, duration=1)
+    assert path.name == "case1-high-h1p5.json"
+    case = replay._read_case(path)
+    assert case["case"] == "route-case1-high-h1p5"
+    assert case["wave"]["amplitude_m"] == 0.75
+    assert "1.5 m wave" in case["title"]
+    assert path.with_name("case1-high-h1p5-legs.csv").is_file()
+
+
 def test_wave_height_override_writes_named_route_case(tmp_path):
     path = route.run("case1", tmp_path, height_m=0.0, warmup=2, duration=1)
     assert path.name == "case1-h0.json"
