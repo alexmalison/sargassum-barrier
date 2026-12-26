@@ -128,7 +128,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   const peak = { tension_N: F(m), anchor_N: F(m), bridle_upper_N: F(m), bridle_lower_N: F(m),
     net_axial_N: F(m) };
   const [cx, cy] = load.current, [wx, wy] = load.wind;
-  let peakNet = 0, sumX = 0, sumY = 0;
+  let peakNet = 0, peakSpan = 0, sumX = 0, sumY = 0;
   const first = { qx: null, qy: null };
 
   for (let step = 0; ; step++) {
@@ -214,7 +214,10 @@ function solveLoads(spec, wave, layout, load, options = {}) {
       uz[j] += go * (Hv[j] - vertical + drag * sz + lift0 * sunk - g * dryBuoy);
     }
     if (saving) {
-      for (let i = 0; i < n - 1; i++) if (axial[i] > peakNet) peakNet = axial[i];
+      for (let i = 0; i < n - 1; i++) if (axial[i] > peakNet) {
+        peakNet = axial[i];
+        peakSpan = i;
+      }
       const save = (step - begin) % every === 0;
       const near = save ? F(m) : null;
       for (let j = 0; j < m; j++) {
@@ -274,7 +277,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   for (let i = 0; i < n; i++)
     drift = Math.max(drift, Math.hypot(qx[i] - first.qx[i], qy[i] - first.qy[i]));
   const count = steps - begin + 1;
-  return { frames, peak, peak_net_N: peakNet, drift_m: drift,
+  return { frames, peak, peak_net_N: peakNet, peakSpan, drift_m: drift,
     pull_N: [sumX / count, sumY / count],
     state: { qx, qy, vx, vy, z, ex, ey, ez, ux, uy, uz, bs } };
 }
@@ -309,6 +312,6 @@ function scenarioPeaks(spec, layout, load, { nodes, period, level }) {
     const force = Math.max(...r.peak[key]);
     peaks[key] = { force, id: legs[r.peak[key].indexOf(force)].id };
   }
-  return { peaks, period, net: r.peak_net_N, drift: r.drift_m,
+  return { peaks, byLeg: r.peak, peakSpan: r.peakSpan, period, net: r.peak_net_N, drift: r.drift_m,
     grounding: depth.some((d, i) => d - Math.min(0.39 * d, local[i].rms / 2) <= spec.draft_m) };
 }

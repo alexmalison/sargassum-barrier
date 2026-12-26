@@ -500,5 +500,6 @@ function bayCurrents(chart, conditions) {
   const { nx, ny, step, x0, y0 } = grid, { line, wave } = conditions;
   const barrier = line && { ...wavesOnLine(grid, flow, line),
     first: seaThatBreaks(grid, wave, line, 0.001), often: seaThatBreaks(grid, wave, line, 0.01) };
-  return { ...flow, ...(barrier && { barrier }), nx, ny, step, x0, y0, wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
+  return { ...flow, ...(barrier && { barrier }), nx, ny, step, x0, y0,
+    depth: Float32Array.from(grid.depth), wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
 }

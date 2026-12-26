@@ -62,6 +62,14 @@ Mats that meet the barrier or its extension slide along whichever face they meet
 
 The charted depths and seabed cover feed the bay's waves and currents, and the drift. The rest of the scenery feeds no calculation. Building heights, vegetation, gap fills, the offshore slope and land relief are indicative. In the whole-barrier cases the height of the waves over the bay, the way their crests bend and where they break come from [the solved waves](model.md#waves-and-currents-in-the-bay). The shapes of the breakers, the foam, the wash on the beach and the spray on the rocks are drawn for appearance. In the other cases the sea outside the saved wave field is one depth-limited swell train.
 
+### Wave breaking and component warnings
+
+In the [bay with the extension](../reports/three.html?case=route-case1&view=bay&ext=-25), click **kW/m** between the current and wind controls. Power is the main-line average. Its colour and frequency label describe the most exposed point on either active section. Yellow means occasional breaking (at least one wave in 1,000), orange means frequent breaking (at least one in 100). The overlay follows the net in Bay and Full reach. Use the checkbox in the list to hide it.
+
+Each row gives the range along the net and the estimated frequency, depth, wave height, power and nearest moorings at its most exposed point. Measure along the main from the south end and along the extension from its hinge. Pick a row to zoom in. A single wave can break across several locations, so avoid adding the hourly counts.
+
+Red dots and the **Load ≥ ref** button identify scenario peaks at or above a configured comparison load. Open the list to see the component, peak and reference in kN. The side panel and trace show the separate replay. Set comparisons under **Layers → Colour by load**. Rope and bridle comparisons start unset. These estimates use assumed moorings and exclude impact loads from breaking waves. They cannot predict a failure or tell you when to remove the barrier.
+
 ## What the two renders share
 
 [The Blender waterline model](../models/waterline.blend) supplies the post shafts, bindings, caps, two post floats and seams, the curved screen, lacing, edge lines, two-ring mooring body, eyes, pins and illustrative sargassum. `just export-three` exports its rest mesh, material parameters, UVs, skin weights and 101 joints with Blender's glTF exporter. The resulting GLB is in `build/three/waterline.glb`. A compressed copy in [a local script](../reports/assets/waterline.glb.js) allows the browser to load it even from a file URL.

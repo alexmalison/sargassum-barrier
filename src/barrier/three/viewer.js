@@ -703,6 +703,7 @@ function focus() {
   return target;
 }
 function setView(next, resetWater = true, measure = false) {
+  markedZone = null;
   measuring = Boolean(measure && eventPoint?.dip);
   view = extension && layers.hidden.has("barrier") ? "bay" : next;
   anchor = focus();
@@ -826,6 +827,7 @@ function paint() {
   scene.fog.density =
     under > 0.5 ? (wide() ? 0.0025 : 0.012) : wide() ? 0.0004 : 0.0012;
   renderer.render(scene, camera);
+  drawBreakers();
   placeNames(range);
   compass();
   probeLabel();
@@ -1084,7 +1086,7 @@ function updateEndTensions() {
   groups.forEach((g, idx) => {
     const tag = tags[idx];
     const hasSelected = g.lines.some((l) => l.id === chosen);
-    const showTag = !measuring && !(labels && hasSelected);
+    const showTag = !markedZone && !measuring && !(labels && hasSelected);
     if (!showTag) {
       tag.hidden = true;
       return;
@@ -1998,19 +2000,18 @@ const kilowatts = (watts) => (watts / 1000).toFixed(watts < 9950 ? 1 : 0);
 function powerNote() {
   const { power, height, breaking, at, first, often } = bay.flow().barrier;
   const oneIn = breaking >= 0.001 && Math.round(+(1 / breaking).toPrecision(2));
-  el("wave-power").textContent = kilowatts(power) + " kW/m" + (oneIn ? " · breaking" : "");
-  el("wave-power").classList.toggle("breaks", Boolean(oneIn));
+  updateBreakers();
   const place = at < -120 ? "south end" : at > 130 ? "north end" : "middle";
   el("power-now").textContent = height
-    ? "At the barrier: " + height.toFixed(1) + " m waves, " + kilowatts(power) + " kW/m. " +
+    ? "Along the main alignment, " + height.toFixed(1) + " m waves, " + kilowatts(power) + " kW/m. " +
       (oneIn
         ? "About 1 wave in " + oneIn + " breaks on the " + place + ", " +
           Math.max(1, Math.round((3600 / seaState.period) * breaking)) + " an hour."
-        : "None break on it.")
+        : "Below 1 in 1,000 on the main line.")
     : "No waves.";
   const sea = (s) => s.height.toFixed(1) + " m (" + kilowatts(s.power) + " kW/m)";
   el("power-limits").textContent = first
-    ? "With this period the first few break on the barrier from " + sea(first) +
+    ? "With this period the first few break on the main line from " + sea(first) +
       (often ? ", and 1 in 100 from " + sea(often) : "") + "."
     : "";
 }
@@ -2135,6 +2136,7 @@ function pickCase(id) {
     fallbackLink(id);
   busy = true;
   play(false);
+  el("breaker-map").hidden = true;
   el("loading").hidden = false;
   el("loading").querySelector("span").textContent = "Loading the 3D model…";
   el("loading").querySelector("a").hidden = true;
@@ -2667,6 +2669,7 @@ function bindLayers() {
     const { id, checked, dataset, value } = e.target;
     if (dataset.limit) {
       limits[dataset.limit] = value > 0 ? 1000 * value : null;
+      updateLoadAlerts();
       plot();
     } else if (id === "loads") {
       colourLoads(checked);
@@ -2694,6 +2697,7 @@ function bindLayers() {
   };
 }
 function bind() {
+  bindBreakers();
   bindLayers();
   bindStills();
   bindProbe();

@@ -149,6 +149,7 @@ verify-three:
     node --check src/barrier/three/buildup.js
     node --check src/barrier/three/live.js
     node --check src/barrier/three/currents.js
+    node --check src/barrier/three/breakers.js
     node --check src/barrier/three/bay.js
     node --check src/barrier/three/transport.js
     node --check src/barrier/three/sargassum.js
@@ -156,6 +157,7 @@ verify-three:
     node --check scripts/angle_report.cjs
     bash -n scripts/angle_study.sh
     node scripts/check_three.cjs
+    node scripts/check_breakers.cjs
     node scripts/check_transport.cjs
 
 # Repeat the numerical convergence checks, limiting cases and parameter variations.

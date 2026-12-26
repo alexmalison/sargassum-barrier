@@ -261,7 +261,9 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
             + (VIEW / "sargassum.js").read_text(encoding="utf-8")
         ),
         "__THREE_SEA__": (VIEW / "sea.js").read_text(encoding="utf-8"),
-        "__THREE_VIEWER__": (VIEW / "viewer.js").read_text(encoding="utf-8"),
+        "__THREE_VIEWER__": "\n".join(
+            (VIEW / name).read_text(encoding="utf-8") for name in ("breakers.js", "viewer.js")
+        ),
     }
     items = catalog(include_peaks=include_peaks)
     parts["__THREE_CATALOG__"] = _json(

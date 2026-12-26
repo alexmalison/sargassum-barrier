@@ -974,7 +974,10 @@ async function opening(page) {
   const calm = await power();
   console.log(calm);
   assert.match(calm.shown, /^3\.\d kW\/m$/);
-  assert.match(calm.note, /None break on it/);
+  assert.match(calm.note, /Below 1 in 1,000 on the main line/);
+  await page.click("#wave-power");
+  assert.match(await page.innerText("#break-zones"), /Below 1 in 1,000/);
+  await page.keyboard.press("Escape");
   assert.match(calm.limits, /from 1\.\d m .* 1 in 100 from 2\.\d m/);
   const heights = () => page.locator("#wave-height option:enabled").evaluateAll(
     opts => opts.filter(o => o.value).map(o => Number(o.value)),
@@ -999,9 +1002,16 @@ async function opening(page) {
   await open(page, url.split("?")[0] + "?case=route-case1-h3&view=bay");
   const rough = await power();
   console.log(rough);
-  assert.match(rough.shown, /breaking/);
+  assert.match(rough.shown, /Frequent/);
   assert.match(rough.note, /breaks on the south end/);
   assert(rough.watts > 6 * calm.watts);
+  await page.click("#wave-power");
+  assert(await page.isVisible("#break-zones button"));
+  assert.equal(await page.locator("#break-loads button").count(), 0);
+  await page.click("#break-zones button:first-child");
+  assert(await page.isHidden("#breaker-dialog"));
+  assert(await page.isVisible("#breaker-map"));
+  assert(await page.evaluate(() => markedZone.band === 2 && !markedZone.ext));
 }
 
 const wholeBay = url.replace("case=case1", "case=route-case1").replace("surface", "bay");

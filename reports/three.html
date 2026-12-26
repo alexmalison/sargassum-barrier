@@ -1619,14 +1619,91 @@
       #reaching {
         display: grid;
         text-align: right;
+        margin-left: auto;
       }
       :is(#landed, #wave-power) {
         font-size: 0.86em;
       }
-      #wave-power.breaks {
-        color: #ff8a70;
-        font-weight: 700;
+      #breaker-map {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
       }
+      #extension #reaching button {
+        color: #abe7fb;
+        font-size: 0.92em;
+        font-weight: 650;
+        padding: 2px 3px;
+        min-height: 20px;
+        margin-top: 2px;
+        border-color: currentColor;
+        border-radius: 5px;
+      }
+      #app.solving #reaching button { opacity: 0.5; pointer-events: none; }
+      #extension #reaching [data-band="1"] { color: #ffe062; }
+      #extension #reaching [data-band="2"] { color: #ff902f; }
+      #extension #reaching #load-alert { background: #a11d31; color: white; }
+      #breaker-dialog { width: 480px; max-height: 90dvh; padding: 0 18px 18px; }
+      #breaker-dialog .break-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: sticky;
+        top: 0;
+        background: #092836;
+        padding: 12px 0 8px;
+        border-bottom: 1px solid #31515d;
+      }
+      #breaker-dialog h2 { font-size: 18px; }
+      #break-summary { font-size: 16px; color: var(--sea); margin-top: 12px; }
+      #breaker-dialog h3 { margin: 15px 0 5px; font-size: 15px; scroll-margin-top: 65px; }
+      #breaker-dialog p, #breaker-dialog small {
+        font-size: 12px;
+        line-height: 1.5;
+        color: #bed3dc;
+        margin: 4px 0 8px;
+      }
+      #breaker-dialog label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+      #break-strips div {
+        display: grid;
+        grid-template-columns: 63px 1fr 40px;
+        align-items: center;
+        gap: 7px;
+        margin: 5px 0;
+        color: #c6dfe9;
+        font-size: 12px;
+      }
+      #break-strips span {
+        position: relative;
+        background: #396170;
+        border-radius: 4px;
+        overflow: hidden;
+        height: 7px;
+      }
+      #break-strips i { position: absolute; top: 0; bottom: 0; }
+      #show-breakers { width: 17px; height: 17px; margin: 0; accent-color: var(--sea); }
+      .break-list { font-size: 13px; margin: 8px 0; }
+      .break-list button {
+        display: flex;
+        align-items: baseline;
+        gap: 2px 8px;
+        flex-wrap: wrap;
+        text-align: left;
+        justify-content: space-between;
+        width: 100%;
+        padding: 9px 11px;
+        margin: 6px 0;
+        border: 1px solid #325969;
+        border-left: 4px solid var(--ink);
+        border-radius: 8px;
+        background: #123948;
+      }
+      .break-list button:hover { background: #205164; }
+      .break-list strong { color: var(--ink); }
+      #breaker-dialog .break-list small { width: 100%; margin: 0; }
+      #break-loads:has(button) { max-height: 31dvh; overflow: auto; }
       /* No barrier in the water, so no loads to show. */
       #app.bare
         :is(#anchors, #leg-tension, #pins, #end-tensions, .end-tag, #load-key, #dipLabel),
@@ -2350,7 +2427,7 @@
       #app.clean > :is(header, aside, footer),
       #app.clean
         #stage
-        > :not(#viewport, #navigation, #loading, .rose, #extension, #flow-panel),
+        > :not(#viewport, #breaker-map, #navigation, #loading, .rose, #extension, #flow-panel),
       #app.clean #clean-slash {
         display: none !important;
       }
@@ -2470,6 +2547,28 @@
         #water {
           min-width: 34px;
         }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        #app:not(.clean):has(#extension:not([hidden])) {
+          grid-template-rows: auto minmax(275px, 1fr) auto;
+        }
+      }
+      @media (min-width: 621px) and (max-height: 500px) {
+        .case-row { flex-wrap: nowrap; }
+        .case-row > .select { flex-basis: 0; }
+      }
+      @media (max-width: 389px) and (orientation: portrait) {
+        #extension #barrier-mode button { padding-inline: 3px; font-size: 10px; }
+        #extension #reaching button { font-size: 9px; }
+        #extension { column-gap: 3px; }
+      }
+      @media (max-width: 620px) and (orientation: portrait) {
+        #app:not(.clean):has(#extension:not([hidden])) {
+          min-height: 790px;
+        }
+      }
+      @media (min-width: 841px) and (max-width: 1120px) and (min-height: 621px) {
+        #app:not(.clean) { --grow: 1.2; }
       }
     </style>
   </head>
@@ -2600,6 +2699,7 @@
           aria-label="Interactive barrier"
           aria-describedby="gesture"
         ></canvas>
+        <canvas id="breaker-map" aria-hidden="true" hidden></canvas>
         <div id="anchors" hidden></div>
         <div id="load-key" class="hud" role="status" hidden>
           <span>Load ÷ comparison</span>
@@ -2940,10 +3040,8 @@
               id="landed"
               title="Loose volume that reaches the bay's beach in the hours set under Conditions"
             ></span>
-            <span
-              id="wave-power"
-              title="Wave power at the barrier, per metre of wave crest"
-            ></span>
+            <button id="wave-power" aria-haspopup="dialog" aria-controls="breaker-dialog"></button>
+            <button id="load-alert" aria-haspopup="dialog" aria-controls="breaker-dialog" hidden></button>
           </div>
         </div>
         <div class="hud tabs" aria-label="Camera views">
@@ -3380,6 +3478,29 @@
         <output id="clock">0.00 <small>/ 10.00 s</small></output>
       </footer>
     </div>
+    <dialog id="breaker-dialog" aria-labelledby="break-title">
+      <div class="break-head">
+        <h2 id="break-title">Wave breaking &amp; loads</h2>
+        <button class="icon" aria-label="Close" autofocus onclick="this.closest('dialog').close()">✕</button>
+      </div>
+      <div id="break-summary"></div>
+      <p id="break-sea"></p>
+      <label><input type="checkbox" id="show-breakers" checked /> Show breaking zones in Bay and Full reach</label>
+      <h3>Where waves break</h3>
+      <p>Yellow · occasional from 1 in 1,000 waves. Orange · frequent from 1 in 100.
+        Select a row to zoom to its peak. Main distances start at the south end, extension distances at the hinge.</p>
+      <div id="break-strips" aria-hidden="true"></div>
+      <div id="break-zones" class="break-list"></div>
+      <p>Estimates use the 10 m grid. Each row shows the highest local chance, nearby mooring IDs,
+        water depth, significant wave height and power at that location.</p>
+      <h3 id="break-load-heading">Component comparisons</h3>
+      <p>Red marks show where a modeled peak reaches a reference load. Select a row to locate it.</p>
+      <div id="break-loads" class="break-list"></div>
+      <p id="break-references"></p>
+      <p>Adjust references under Layers → Colour by load. These are unverified comparisons on assumed moorings.
+        Scenario peaks cover one representative wave cycle and exclude breaking-wave impacts.
+        They cannot establish failure or safe operating limits.</p>
+    </dialog>
     <dialog id="still" aria-labelledby="still-title">
       <div class="row">
         <h2 id="still-title">Inspection still</h2>
@@ -3742,7 +3863,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   const peak = { tension_N: F(m), anchor_N: F(m), bridle_upper_N: F(m), bridle_lower_N: F(m),
     net_axial_N: F(m) };
   const [cx, cy] = load.current, [wx, wy] = load.wind;
-  let peakNet = 0, sumX = 0, sumY = 0;
+  let peakNet = 0, peakSpan = 0, sumX = 0, sumY = 0;
   const first = { qx: null, qy: null };
 
   for (let step = 0; ; step++) {
@@ -3828,7 +3949,10 @@ function solveLoads(spec, wave, layout, load, options = {}) {
       uz[j] += go * (Hv[j] - vertical + drag * sz + lift0 * sunk - g * dryBuoy);
     }
     if (saving) {
-      for (let i = 0; i < n - 1; i++) if (axial[i] > peakNet) peakNet = axial[i];
+      for (let i = 0; i < n - 1; i++) if (axial[i] > peakNet) {
+        peakNet = axial[i];
+        peakSpan = i;
+      }
       const save = (step - begin) % every === 0;
       const near = save ? F(m) : null;
       for (let j = 0; j < m; j++) {
@@ -3888,7 +4012,7 @@ function solveLoads(spec, wave, layout, load, options = {}) {
   for (let i = 0; i < n; i++)
     drift = Math.max(drift, Math.hypot(qx[i] - first.qx[i], qy[i] - first.qy[i]));
   const count = steps - begin + 1;
-  return { frames, peak, peak_net_N: peakNet, drift_m: drift,
+  return { frames, peak, peak_net_N: peakNet, peakSpan, drift_m: drift,
     pull_N: [sumX / count, sumY / count],
     state: { qx, qy, vx, vy, z, ex, ey, ez, ux, uy, uz, bs } };
 }
@@ -3923,7 +4047,7 @@ function scenarioPeaks(spec, layout, load, { nodes, period, level }) {
     const force = Math.max(...r.peak[key]);
     peaks[key] = { force, id: legs[r.peak[key].indexOf(force)].id };
   }
-  return { peaks, period, net: r.peak_net_N, drift: r.drift_m,
+  return { peaks, byLeg: r.peak, peakSpan: r.peakSpan, period, net: r.peak_net_N, drift: r.drift_m,
     grounding: depth.some((d, i) => d - Math.min(0.39 * d, local[i].rms / 2) <= spec.draft_m) };
 }
 // How much sargassum the net holds after some hours of steady drift, and how it loads the net.
@@ -4691,7 +4815,8 @@ function bayCurrents(chart, conditions) {
   const { nx, ny, step, x0, y0 } = grid, { line, wave } = conditions;
   const barrier = line && { ...wavesOnLine(grid, flow, line),
     first: seaThatBreaks(grid, wave, line, 0.001), often: seaThatBreaks(grid, wave, line, 0.01) };
-  return { ...flow, ...(barrier && { barrier }), nx, ny, step, x0, y0, wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
+  return { ...flow, ...(barrier && { barrier }), nx, ny, step, x0, y0,
+    depth: Float32Array.from(grid.depth), wet: Uint8Array.from(grid.depth, (d) => (d ? 1 : 0)) };
 }
 
     </script>
@@ -8168,7 +8293,265 @@ function ocean() {
 ;
     </script>
     <script>
-      /* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, createBay, localFlow, stretches, stretchOf, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+      // Wave breaking is a local probability. Component warnings compare independent
+// 240 Hz scenario peaks with the configured reference forces, never with kW/m.
+"use strict";
+
+const waveBands = ["Below threshold", "Occasional", "Frequent"];
+const waveInk = ["#81adba", "#ffe062", "#ff902f"];
+
+// Group adjacent 10 m bins of the same class, always splitting at the hinge.
+// Use every solver station, including the last tip. Keep the worst station's
+// local values together, rather than mixing a depth and a power from two cells.
+function breakingZones(flow, posts, main, step) {
+  const { x0, y0, nx, ny, over, depth, power, hrms } = flow;
+  const zones = [];
+  for (const [begin, end] of [[0, main - 1], [main - 1, posts.length - 1]]) {
+    const ext = begin > 0;
+    const stride = Math.round(flow.step / step);
+    for (let i = begin; i < end; i += stride) {
+      const next = Math.min(i + stride, end);
+      const last = next === end ? end : next - 1;
+      let share = 0, cell, at;
+      for (let j = i; j <= last; j++) {
+        const [x, y] = posts[j];
+        const col = Math.floor((x - x0) / flow.step), row = Math.floor((y - y0) / flow.step);
+        if (col < 0 || col >= nx || row < 0 || row >= ny) continue;
+        const n = row * nx + col;
+        if (depth[n] > 0 && over[n] > share) {
+          share = over[n];
+          cell = n;
+          at = (j - begin) * step;
+        }
+      }
+      if (share < 0.001) continue;
+      const band = share >= Math.fround(0.01) ? 2 : 1;
+      const start = (i - begin) * step;
+      let z = zones.at(-1);
+      if (!z || z.ext !== ext || z.end !== start || z.band !== band) {
+        z = { ext, band, start, share: 0 };
+        zones.push(z);
+      }
+      z.end = (next - begin) * step;
+      if (share > z.share) Object.assign(z, {
+        at, share, depth: depth[cell], height: Math.SQRT2 * hrms[cell], power: power[cell],
+      });
+    }
+  }
+  return zones.sort((a, b) => b.share - a.share);
+}
+
+function comparisonAlerts(scenario, legs, refs, main, step) {
+  const alerts = [];
+  if (!scenario || scenario.error) return alerts;
+  const compare = (metric, name, force, limit, node, id) => {
+    if (!(limit > 0 && force >= limit)) return;
+    const ext = node > main - 1;
+    const at = (node - (ext ? main - 1 : 0)) * step;
+    alerts.push({ metric, name, force, limit, ext, at, id });
+  };
+  const p = scenario.byLeg;
+  legs.forEach(({ node, id }, i) => {
+    compare("anchor", "Anchor at bed", p.anchor_N[i], refs.anchor, node, id);
+    compare("rope", "Rope at eye", p.tension_N[i], refs.rope, node, id);
+    compare("upper", "Upper bridle", p.bridle_upper_N[i], refs.tie, node, id);
+    compare("lower", "Lower bridle", p.bridle_lower_N[i], refs.tie, node, id);
+  });
+  compare("net", "Combined net", scenario.net, refs.net, scenario.peakSpan + 0.5);
+  return alerts.sort((a, b) => b.force / b.limit - a.force / a.limit);
+}
+
+let waveZones = [], loadAlerts = [], markedZone = null;
+const zoneName = (z) => z.ext ? "Extension" : "Main";
+const zoneDistance = (z) => zoneName(z) + " · " + z.start + "–" + z.end + " m";
+const zoneLine = (z) => z.ext ? frame.route.arm : frame.route.boom;
+function nearbyLegs(z) {
+  const legs = run.route.legs.filter(l => (l.part === "extension") === z.ext);
+  const distance = l => Math.abs((z.ext ? l.station_m : l.chainage_m) - z.at);
+  const nearest = Math.min(...legs.map(distance));
+  return legs.filter(l => distance(l) === nearest).map(l => l.id);
+}
+
+function updateBreakers() {
+  const flow = bay.flow(), { barrier, on, angle } = conditions();
+  const live = extension.result();
+  waveZones = barrier ? breakingZones(flow, extension.layout(on ? angle : null).posts,
+    live.main, savedMoorings.step_m) : [];
+  markedZone = null;
+  const level = waveZones[0]?.band || 0;
+  const button = el("wave-power");
+  button.dataset.band = level;
+  button.textContent = kilowatts(flow.barrier.power) + " kW/m" + (level ? " · " + waveBands[level] : "");
+  button.title = "Main barrier average power. Open wave breaking and component comparisons.";
+  button.setAttribute("aria-label", button.textContent + ". Show wave breaking zones and component comparisons");
+  updateLoadAlerts();
+}
+
+function updateLoadAlerts() {
+  const live = extension?.result();
+  loadAlerts = live && !layers.hidden.has("barrier")
+    ? comparisonAlerts(live.scenario, live.legs, limits, live.main, savedMoorings.step_m) : [];
+  el("load-alert").hidden = !loadAlerts.length;
+  el("load-alert").textContent = "Load ≥ ref · " + loadAlerts.length;
+  el("load-alert").title = "Component peaks at or above comparison loads";
+}
+
+// A screen-space overlay stays legible at bay scale. Project the moving posts
+// after the camera has rendered. Positions are in metres along each part.
+function drawBreakers() {
+  const layer = el("breaker-map");
+  const visible = extension && wide() && loadsReady() && !layers.hidden.has("barrier") &&
+    (loadAlerts.length || (waveZones.length && el("show-breakers").checked));
+  layer.hidden = !visible;
+  if (!visible) return;
+  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = renderer.getPixelRatio();
+  if (layer.width !== canvas.width || layer.height !== canvas.height) {
+    layer.width = canvas.width;
+    layer.height = canvas.height;
+  }
+  const ctx = layer.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w + 1, h + 1);
+  const project = (line, m) => {
+    const p = point(line[Math.round(m)]).project(camera);
+    return p.z < -1 || p.z > 1 ? null : [(1 + p.x) * w / 2, (1 - p.y) * h / 2];
+  };
+  const dot = (z, color, radius) => {
+    const pos = project(zoneLine(z), z.at);
+    if (!pos) return;
+    ctx.beginPath();
+    ctx.arc(...pos, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+  };
+  ctx.lineCap = ctx.lineJoin = "round";
+  if (el("show-breakers").checked) {
+    for (let i = waveZones.length - 1; i >= 0; i--) {
+      const z = waveZones[i], line = zoneLine(z);
+      ctx.beginPath();
+      let connected = false;
+      for (let m = z.start; m <= z.end; m += 2) {
+        const pos = project(line, m);
+        if (pos) connected ? ctx.lineTo(...pos) : ctx.moveTo(...pos);
+        connected = Boolean(pos);
+      }
+      ctx.lineWidth = z === markedZone ? 9 : 6;
+      ctx.strokeStyle = z === markedZone ? "white" : "#051e2dba";
+      ctx.stroke();
+      ctx.lineWidth = z === markedZone ? 6 : 3.5;
+      ctx.strokeStyle = waveInk[z.band];
+      ctx.stroke();
+    }
+    if (markedZone?.band) dot(markedZone, waveInk[markedZone.band], 5);
+  }
+  for (const a of loadAlerts) dot(a, "#ed273c", a === markedZone ? 7 : 4);
+}
+
+function inspectZone(z) {
+  el("breaker-dialog").close();
+  if (!loadsReady() || busy) return;
+  if (z.band) el("show-breakers").checked = true;
+  chosen = z.id || nearbyLegs(z)[0] || chosen;
+  el("station").value = chosen;
+  if (z.metric) selectedMetric(z.metric);
+  else loadSeries();
+  setView("bay");
+  markedZone = z;
+  labels = false;
+  const target = point(zoneLine(z)[Math.round(z.at)]);
+  const range = Math.max(65, Math.min(200, z.end - z.start || 0) * 1.15 / camera.aspect);
+  controls.target.copy(target);
+  camera.position.copy(target).add(new THREE.Vector3(0, range, 0.55 * range));
+  controls.update();
+  show(index);
+  // Keep the selected point between the readings above and the navigation below.
+  const bottom = el("navigation").offsetTop;
+  const top = Math.max(...["extension", "end-tensions", "load-key"].map(id => {
+    const item = el(id);
+    return item.offsetTop + item.offsetHeight;
+  }));
+  controls.pan(0, (Math.min(top, bottom - 30) + bottom - canvas.clientHeight) / 2);
+}
+
+// A distance scale remains readable even if one end lies outside the 3D view.
+function zoneStrips(on) {
+  const strips = el("break-strips");
+  strips.replaceChildren();
+  for (const ext of on ? [false, true] : [false]) {
+    const length = ext ? 200 : 750;
+    const row = document.createElement("div");
+    const bar = document.createElement("span");
+    row.append(ext ? "Extension" : "Main", bar, length + " m");
+    for (const z of waveZones.filter(z => z.ext === ext)) {
+      const mark = document.createElement("i");
+      mark.style.left = (100 * z.start / length) + "%";
+      mark.style.width = (100 * (z.end - z.start) / length) + "%";
+      mark.style.background = waveInk[z.band];
+      bar.append(mark);
+    }
+    strips.append(row);
+  }
+}
+
+function showBreakers(loadsFirst) {
+  if (!extension || busy || !loadsReady()) return;
+  const { barrier, on, angle } = conditions();
+  const r = extension.result()?.scenario;
+  const power = bay.flow().barrier.power;
+  el("break-summary").textContent = kilowatts(power) + " kW/m · " +
+    (barrier ? "main average" : "main alignment, barrier off") +
+    (on ? " · extension " + signed(angle) : "");
+  el("break-sea").textContent = bayHeight() + " m offshore · " + seaState.period +
+    " s · water level " + (seaState.level > 0 ? "+" : "") + seaState.level + " m";
+  const add = (list, z, heading, value, info) => {
+    const button = document.createElement("button");
+    button.style.setProperty("--ink", z.band ? waveInk[z.band] : "#ff6973");
+    for (const [tag, text] of [["b", heading], ["strong", value], ["small", info]]) {
+      const item = document.createElement(tag);
+      item.textContent = text;
+      button.append(item);
+    }
+    button.onclick = () => inspectZone(z);
+    list.append(button);
+  };
+  const waves = el("break-zones"), alerts = el("break-loads");
+  zoneStrips(on);
+  el("break-strips").hidden = !barrier;
+  waves.textContent = waveZones.length ? "" : barrier
+    ? "Below 1 in 1,000 along all active sections." : "No barrier in the water.";
+  for (const z of waveZones) {
+    const odds = "1 in " + Math.round(1 / z.share);
+    const count = 3600 * z.share / seaState.period;
+    add(waves, z, zoneDistance(z), waveBands[z.band] + " · " + odds,
+      "Near " + nearbyLegs(z).join(" / ") + " · " + z.depth.toFixed(1) + " m deep · " +
+      z.height.toFixed(1) + " m waves · " + kilowatts(z.power) + " kW/m · ≈ " +
+      count.toFixed(count < 10 ? 1 : 0) + " per hour");
+  }
+  alerts.textContent = loadAlerts.length ? "" : !barrier ? "No loads with barrier off." :
+    r?.error ? "Unavailable. " + r.error :
+    Object.values(limits).some(v => v > 0) ? "No configured comparison reached." : "No comparisons set.";
+  for (const z of loadAlerts)
+    add(alerts, z, z.name + (z.id ? " · " + z.id : ""), Math.round(100 * z.force / z.limit) + "% of reference",
+      zoneName(z) + " · near " + Math.round(z.at) + " m · " + kN(z.force) + " kN peak vs " +
+      kN(z.limit) + " kN reference");
+  el("break-references").textContent = [["Anchor", "anchor"], ["Net", "net"], ["Rope", "rope"], ["Bridles", "tie"]]
+    .map(([label, k]) => label + " " + (limits[k] ? kN(limits[k]) + " kN" : "unset")).join(" · ");
+  const dialog = el("breaker-dialog");
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  if (loadsFirst) el("break-load-heading").scrollIntoView({ block: "start" });
+}
+
+function bindBreakers() {
+  el("wave-power").onclick = () => showBreakers(false);
+  el("load-alert").onclick = () => showBreakers(true);
+  el("show-breakers").onchange = paint;
+}
+
+/* global THREE, createAssembly, createRoute, createLive, mappedAngle, seaState, usualSea, matWeight, createSargassum, createBay, localFlow, stretches, stretchOf, driftWeather, usualWeather, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -8873,6 +9256,7 @@ function focus() {
   return target;
 }
 function setView(next, resetWater = true, measure = false) {
+  markedZone = null;
   measuring = Boolean(measure && eventPoint?.dip);
   view = extension && layers.hidden.has("barrier") ? "bay" : next;
   anchor = focus();
@@ -8996,6 +9380,7 @@ function paint() {
   scene.fog.density =
     under > 0.5 ? (wide() ? 0.0025 : 0.012) : wide() ? 0.0004 : 0.0012;
   renderer.render(scene, camera);
+  drawBreakers();
   placeNames(range);
   compass();
   probeLabel();
@@ -9254,7 +9639,7 @@ function updateEndTensions() {
   groups.forEach((g, idx) => {
     const tag = tags[idx];
     const hasSelected = g.lines.some((l) => l.id === chosen);
-    const showTag = !measuring && !(labels && hasSelected);
+    const showTag = !markedZone && !measuring && !(labels && hasSelected);
     if (!showTag) {
       tag.hidden = true;
       return;
@@ -10168,19 +10553,18 @@ const kilowatts = (watts) => (watts / 1000).toFixed(watts < 9950 ? 1 : 0);
 function powerNote() {
   const { power, height, breaking, at, first, often } = bay.flow().barrier;
   const oneIn = breaking >= 0.001 && Math.round(+(1 / breaking).toPrecision(2));
-  el("wave-power").textContent = kilowatts(power) + " kW/m" + (oneIn ? " · breaking" : "");
-  el("wave-power").classList.toggle("breaks", Boolean(oneIn));
+  updateBreakers();
   const place = at < -120 ? "south end" : at > 130 ? "north end" : "middle";
   el("power-now").textContent = height
-    ? "At the barrier: " + height.toFixed(1) + " m waves, " + kilowatts(power) + " kW/m. " +
+    ? "Along the main alignment, " + height.toFixed(1) + " m waves, " + kilowatts(power) + " kW/m. " +
       (oneIn
         ? "About 1 wave in " + oneIn + " breaks on the " + place + ", " +
           Math.max(1, Math.round((3600 / seaState.period) * breaking)) + " an hour."
-        : "None break on it.")
+        : "Below 1 in 1,000 on the main line.")
     : "No waves.";
   const sea = (s) => s.height.toFixed(1) + " m (" + kilowatts(s.power) + " kW/m)";
   el("power-limits").textContent = first
-    ? "With this period the first few break on the barrier from " + sea(first) +
+    ? "With this period the first few break on the main line from " + sea(first) +
       (often ? ", and 1 in 100 from " + sea(often) : "") + "."
     : "";
 }
@@ -10305,6 +10689,7 @@ function pickCase(id) {
     fallbackLink(id);
   busy = true;
   play(false);
+  el("breaker-map").hidden = true;
   el("loading").hidden = false;
   el("loading").querySelector("span").textContent = "Loading the 3D model…";
   el("loading").querySelector("a").hidden = true;
@@ -10837,6 +11222,7 @@ function bindLayers() {
     const { id, checked, dataset, value } = e.target;
     if (dataset.limit) {
       limits[dataset.limit] = value > 0 ? 1000 * value : null;
+      updateLoadAlerts();
       plot();
     } else if (id === "loads") {
       colourLoads(checked);
@@ -10864,6 +11250,7 @@ function bindLayers() {
   };
 }
 function bind() {
+  bindBreakers();
   bindLayers();
   bindStills();
   bindProbe();
