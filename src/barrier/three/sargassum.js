@@ -831,6 +831,7 @@ function createSargassum(scene, run, scenery, live) {
       if (!show) return;
       // Without water the first net pass must still draw over the mats behind it.
       mesh.renderOrder = wet ? 2.5 : -2;
+      uniforms.swell.value.x = wave.amplitude_m;
       uniforms.clockS.value = frame.t_s;
       uniforms.centre.value.set(...centre);
       const { stale, line, bare, ext, windrowAngle } = drift;

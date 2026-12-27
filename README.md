@@ -11,6 +11,7 @@ A survey, a wave model and a time-domain mooring experiment for Bahía de la Med
 | Open | What to try |
 | --- | --- |
 | [Three.js model](reports/three.html) | Orbit the Blender rig, strip away layers, isolate a mooring, plot its force and save a still. |
+| [Live barrier simulation](reports/three.html?waves=live&view=bay) | Explore hourly Open-Meteo forecasts through 72 hours ahead. Requires internet. |
 | [Wind, waves and extension angles](reports/angle-study/weather.html) | Weather-weighted transport at 80 angles, storm-hour comparisons and component peaks on assumed moorings. |
 | [200 m extension scenarios](reports/angle-study/extension.html) | Compare beach deposits and component loads across extension angles, explore different currents and download the scenario tables. |
 | [Limiting scenarios](reports/limits.html) | Change the component and comparison load, inspect each weather path and open 13 paired 3D replays. Copy a point link to share the selected conditions. |
@@ -37,7 +38,7 @@ Start at the [waterline](reports/three.html?case=case1&view=surface&frame=89). U
 
 Open [the connections at O3](reports/three.html?case=case1&leg=O3&view=rig&frame=89) to inspect both buoy eyes. Choose [**Pan**](reports/three.html?case=case1&leg=O3&view=surface&frame=89&drag=pan) to move the view with one finger or a left drag. **Orbit** rotates the camera. Pinch or scroll to zoom. **Recenter** restores the current view preset. Use **Full reach** to jump to another mooring. Choose **Anchor**, **Rope**, **Upper tie** or **Lower tie** to change the trace, then **Peak pull** to see the highest 24 Hz sample in the clip. **Share view** keeps the case, frame, camera, drag mode, mooring, force, water mode and visible layers. File links work on the computer holding that copy. A served link works for anyone who can reach that server.
 
-The viewer needs WebGL 2 and the accompanying `reports/assets` directory. It loads one run at a time and works offline. The [Canvas replay](reports/replay.html) also works without WebGL. In a crossing case the **event** button points to the 3D frame nearest the extreme recorded at 240 Hz. That instant can fall between two animation frames. The water surface uses the saved phases. Fine ripples, the seabed texture and hardware details are illustrative. Slack bridle segments are drawn straight between their simulated endpoints.
+The viewer needs WebGL 2 and the accompanying `reports/assets` directory. It loads one run at a time. Only Live weather needs an internet connection. The [Canvas replay](reports/replay.html) also works without WebGL. In a crossing case the **event** button points to the 3D frame nearest the extreme recorded at 240 Hz. That instant can fall between two animation frames. The water surface uses the saved phases. Fine ripples, the seabed texture and hardware details are illustrative. Slack bridle segments are drawn straight between their simulated endpoints.
 
 **Save still** downloads a WebGL image. When the private renderer is connected, **Blender still** sends the camera and layer selection to Cycles. You can compare the two images and save either PNG. A checkout also supports `just render-view 'PASTE_SHARE_LINK_HERE'`. See [Blender geometry and stills](docs/interactive.md) for the export path, the optional private service and limits of the visualisation.
 

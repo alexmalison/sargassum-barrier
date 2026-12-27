@@ -960,6 +960,63 @@ async function whole(page) {
   console.log("Verified the whole-route case, its bed and the section seam.");
 }
 
+async function liveForecast(page) {
+  const { feed } = require("./check_forecast.cjs");
+  let failed = false, calls = 0;
+  await page.route("https://*.open-meteo.com/**", route => {
+    calls++;
+    return route.fulfill({
+      headers: {"access-control-allow-origin":"*"},
+      status: failed ? 503 : 200,
+      json: failed ? {} : feed(route.request().url(), Date.now()),
+    });
+  });
+  const base = url.split("?")[0]+"?view=bay&ext=-25";
+  await open(page,base);
+  assert.equal(calls,0);
+  await page.click("#flow-open");
+  await page.selectOption("#wave-mode","live");
+  await page.waitForFunction(()=>el("flow-open").textContent==="Live");
+  await ready(page);
+  assert.deepEqual(await page.evaluate(()=>[bayHeight(),driftWeather.wind_mps,
+    driftWeather.current_to,seaState.level,seaState.period]),[1.2,7,27,0.08,7]);
+  const power = await page.evaluate(()=>bay.flow().barrier.power);
+  await page.click("[data-lead='72']");
+  await ready(page);
+  assert.equal(await page.evaluate(()=>bayHeight()),1.8);
+  assert.notEqual(await page.evaluate(()=>bay.flow().barrier.power),power);
+  assert.equal(calls,2);
+  await page.locator("#current-speed").press("ArrowRight");
+  await ready(page);
+  const link = await page.evaluate(()=>viewLink());
+  assert.match(link,/ahead=72/);
+  assert.match(link,/localCurrent=1/);
+  const speed = await page.evaluate(()=>driftWeather.current_mps);
+  await open(page,link);
+  assert.equal(await page.evaluate(()=>driftWeather.current_mps),speed);
+  await page.click("#flow-open");
+  await page.click("#live-restore");
+  await ready(page);
+  assert.match(await page.innerText("#live-current"),/0.20 m\/s · offshore/);
+  failed = true;
+  await page.click("#live-refresh");
+  await page.waitForFunction(()=>el("flow-open").textContent.includes("Cached"));
+  assert.equal(await page.evaluate(()=>bayHeight()),1.8);
+  await open(page,base+"&waves=live");
+  assert.match(await page.innerText("#flow-open"),/No feed/);
+  assert(await page.isHidden("#live-values"));
+  failed = false;
+  await page.click("#flow-open");
+  await page.click("#live-refresh");
+  await page.waitForFunction(()=>el("flow-open").textContent==="Live");
+  await ready(page);
+  await page.selectOption("#wave-mode","manual");
+  await ready(page);
+  assert(await page.isHidden("#live-panel"));
+  assert.equal(await page.innerText("#flow-open"),"Conditions");
+  console.log("Live forecast, override sharing, unavailable feed and recovery passed");
+}
+
 async function coupling(page) {
   await open(page, url.split("?")[0]);
   const reading = () => page.evaluate(()=>({
@@ -1335,6 +1392,7 @@ async function release(page) {
 const parts = {
   desktop: { mobile: false, run: [desktop, bay, net, release] },
   whole: { mobile: false, run: [whole] },
+  forecast: { mobile: false, run: [liveForecast] },
   weather: { mobile: false, run: [coupling] },
   conditions: { mobile: false, run: [opening, drifting] },
   flow: { mobile: false, run: [flowing] },

@@ -171,14 +171,17 @@ function syncWaveMenu() {
     for (const option of el("case").options) {
       const info = catalog[option.value];
       if (info?.height == null) continue;
-      const source = waveMode === "auto" ? "Automatic" : seaState.drone ? "April" : "Historical";
+      const source = waveMode === "live"
+        ? (forecast.state(liveSettings.lead).point ? "Open-Meteo" : "Reference")
+        : waveMode === "auto" ? "Automatic" : seaState.drone ? "April" : "Historical";
       const label = linked && option.value === preset
         ? info.title.split(" · ").slice(0,2).join(" · ") + " · " + source
         : info.title;
       if (option.textContent !== label) option.textContent = label;
     }
     waveSel.options[0].textContent = linked && run?.route
-      ? (waveMode==="auto" ? "Auto " : "Past ")+bayHeight().toFixed(2)+" m" +
+      ? (waveMode==="live" ? liveSourceLabel(forecast.state(liveSettings.lead))+" " :
+        waveMode==="auto" ? "Auto " : "Past ")+bayHeight().toFixed(2)+" m" +
         (estimate?.weak || estimate?.clipped ? " ⚠" : "")
       : catalog[preset]?.height != null ? "Auto · wind" : "Wave: —";
     waveSel.value = linked ? "" : catalog[preset]?.height ?? "";
@@ -1567,13 +1570,127 @@ if (["rising","steady","falling"].includes(trend)) tuning.trend = trend;
 tuning.custom = kind === "1";
 const requestedMode = query.get("waves");
 const openingMode = query.has("april") ? "manual" :
-  ["auto","manual","history"].includes(requestedMode) ? requestedMode :
+  ["auto","manual","history","live"].includes(requestedMode) ? requestedMode :
   query.has("case") || query.has("sea") ? "manual" : "auto";
 const stormHour = hourIndex("2024-06-18T03:00");
 const requestedHour = hourIndex(query.get("hour") || "");
 let hour = windArchive.valid(requestedHour) ? requestedHour : stormHour;
 let waveMode = openingMode, estimate = null, hourTimer = null;
 let manualPeriod = seaState.period, manualFrom = seaState.from;
+// Only a Live selection starts network activity. A shared link follows the
+// chosen lead from the current hour and carries only deliberate overrides.
+const liveSettings = {
+  lead: clamp(Math.round(Number(query.get("ahead")) || 0), 0, 72),
+  current: query.get("localCurrent")==="1", level: query.get("localLevel")==="1",
+};
+let beforeLive = null, liveTimer = null, forecastRevision = 0;
+const forecast = forecastClient(() => {
+  if (waveMode !== "live") return;
+  forecastRevision++;
+  if (sargassum && !busy) paint();
+});
+function startForecast() {
+  if (liveTimer !== null) return;
+  beforeLive = { current_mps:driftWeather.current_mps, current_to:driftWeather.current_to,
+    level:seaState.level, speed:driftWeather.wind_mps, direction:driftWeather.wind_from,
+    period:seaState.period, from:seaState.from, height:bayHeight() };
+  function update(force = false) {
+    if (waveMode !== "live" || document.hidden) return;
+    forecastRevision++;
+    if (!busy) paint();
+    forecast.refresh(force);
+  }
+  liveTimer = setInterval(()=>update(),60000);
+  return forecast.refresh();
+}
+function endForecast() {
+  clearInterval(liveTimer);
+  liveTimer = null;
+  forecast.stop();
+  if (beforeLive) {
+    if (!liveSettings.current) {
+      driftWeather.current_mps = beforeLive.current_mps;
+      driftWeather.current_to = beforeLive.current_to;
+    }
+    if (!liveSettings.level) seaState.level = beforeLive.level;
+    driftWeather.wind_mps = beforeLive.speed;
+    driftWeather.wind_from = beforeLive.direction;
+  }
+  beforeLive = null;
+  liveSettings.current = liveSettings.level = false;
+}
+function liveSourceLabel(state) {
+  if (!state.point) return state.loading ? "Fetching" : "No feed";
+  if (state.failed) return "Cached";
+  return liveSettings.lead ? "+"+liveSettings.lead+"h" : "Live";
+}
+function showForecast() {
+  const { lead, current, level } = liveSettings;
+  const state = forecast.state(lead);
+  const { point:p, fetched, failed, loading, target } = state;
+  const issues = [];
+  if (!current) {
+    driftWeather.current_mps = p?.current?.speed ?? beforeLive.current_mps;
+    driftWeather.current_to = p?.current?.to ?? beforeLive.current_to;
+  }
+  if (!level) seaState.level = p?.level ?? beforeLive.level;
+  const label = liveSourceLabel(state);
+  el("live-lead").value = lead;
+  el("live-lead").setAttribute("aria-valuetext", lead ? lead+" hours ahead" : "Current hour");
+  for (const b of el("live-steps").children)
+    b.setAttribute("aria-pressed",String(Number(b.dataset.lead)===lead));
+  el("live-time").textContent = (lead ? "+"+lead+" h" : "Now")+" · "+forecastTimes.format(target)+" Akumal";
+  el("live-refresh").disabled = loading;
+  el("live-refresh").textContent = loading ? "Fetching…" : "Refresh";
+  el("live-status").textContent = fetched
+    ? "Fetched "+forecastTimes.format(fetched)+" · checks every 15 min"
+    : loading ? "Fetching wind and marine forecasts…" : "No forecast received.";
+  el("live-restore").hidden = !(current || level);
+  el("live-values").hidden = !p;
+  if (!p) {
+    issues.push((loading ? "Waiting for weather." : failed ? (fetched ? "Forecast expired. Refresh failed." : "Open-Meteo unavailable.") :
+      "Hour missing or beyond the model range.")+" Showing reference inputs only.");
+  } else {
+    const show = (n, suffix) => n === null ? "—" : n+suffix;
+    el("live-wind").textContent = p.direction+"° · "+p.speed+" m/s · gust "+show(p.gust," m/s");
+    el("live-waves").textContent = p.raw+"° · "+p.height+" m · "+p.period+" s";
+    el("live-swell").textContent = [show(p.swellFrom,"°"),show(p.swell," m"),show(p.swellPeriod," s")].join(" · ");
+    el("live-current").textContent = Math.round(driftWeather.current_to)+"° · "+
+      driftWeather.current_mps.toFixed(2)+" m/s · "+(current || !p.current ? "manual" : "offshore");
+    el("live-level").textContent = (seaState.level>0?"+":"")+seaState.level.toFixed(3)+
+      " m · "+(level || p.level===null ? "manual" : "relative");
+    if (failed) issues.push("Refresh failed. Using a cached forecast for this hour.");
+    if (p.clipped) issues.push("Wave bearing approximated at "+p.from+"° for the bay solver.");
+    if (!current && !p.current) issues.push("No usable offshore current. Using the prior setting.");
+    if (!level && p.level===null) issues.push("No usable level change. Using the prior offset.");
+  }
+  el("live-alert").textContent = issues.join(" ");
+  el("flow-open").textContent = (lead && label.startsWith("+") ? "Live " : "")+label+
+    (current || level ? " + manual" : "") + (issues.length && !loading ? " ⚠" : "");
+  el("flow-open").dataset.feed = issues.length ? "warn" : "ok";
+  el("flow-open").title = "Conditions · "+el("live-time").textContent+" · "+issues.join(" ");
+  return p || beforeLive;
+}
+function bindForecast(changed) {
+  const select = n => {
+    liveSettings.lead = n;
+    changed();
+  };
+  el("live-lead").oninput = e => select(+e.target.value);
+  for (const b of el("live-steps").children) b.onclick = () => select(+b.dataset.lead);
+  el("live-refresh").onclick = () => forecast.refresh(true);
+  el("live-restore").onclick = () => {
+    liveSettings.current = liveSettings.level = false;
+    changed();
+  };
+  document.addEventListener("visibilitychange",()=>{
+    if (!document.hidden && waveMode==="live" && sargassum) {
+      forecastRevision++;
+      changed();
+      forecast.refresh();
+    }
+  });
+}
 function stopHours() {
   cancelAnimationFrame(hourTimer);
   hourTimer = null;
@@ -1586,12 +1703,21 @@ function changeMode(mode) {
     manualFrom = seaState.from;
   }
   seaState.drone = 0;
+  if (waveMode === "live" && mode !== "live") endForecast();
   waveMode = mode;
+  if (mode === "live") startForecast();
   if (mode === "manual") Object.assign(seaState,{period:manualPeriod,from:manualFrom});
   el("hour-error").textContent = "";
 }
 function waveControls() {
+  const linkedLive = waveMode === "live";
   el("wave-mode").value = waveMode;
+  el("live-panel").hidden = !linkedLive;
+  if (!linkedLive) {
+    el("flow-open").textContent = "Conditions";
+    el("flow-open").title = "Set wind, waves, current and sargassum";
+    delete el("flow-open").dataset.feed;
+  }
   el("automatic").hidden = waveMode !== "auto";
   el("historical").hidden = waveMode !== "history";
   el("custom-swell").hidden = !tuning.custom;
@@ -1610,10 +1736,10 @@ function waveControls() {
   if (el("weather-event").selectedIndex<0) el("weather-event").value = "";
   const automatic = waveMode==="auto", history = waveMode==="history";
   const { wind_mps, wind_from } = driftWeather;
-  estimate = automatic ? windArchive.estimate(wind_mps,wind_from,tuning) :
+  estimate = linkedLive ? showForecast() : automatic ? windArchive.estimate(wind_mps,wind_from,tuning) :
     history ? windArchive.read(hour) : null;
   if (estimate) {
-    if (history) Object.assign(driftWeather,{wind_mps:estimate.speed,wind_from:estimate.direction});
+    if (history || linkedLive) Object.assign(driftWeather,{wind_mps:estimate.speed,wind_from:estimate.direction});
     Object.assign(seaState,{period:estimate.period,from:estimate.from});
   }
   const height = seaState.drone ? archive.marine.hours[seaState.drone-1].wave_height :
@@ -1621,7 +1747,9 @@ function waveControls() {
   run.wave.amplitude_m = height/2;
   el("sea-estimate").textContent = "Hs "+height.toFixed(2)+" m · "+seaState.period+" s · "+
     (seaState.from ? "from "+seaState.from+"°" : "shoreward");
-  el("estimate-detail").textContent = automatic
+  el("estimate-detail").textContent = linkedLive
+    ? "Wind and waves from the selected forecast hour when available. Each hour is a separate scenario."
+    : automatic
     ? "Middle 80% of 100 similar hours, "+estimate.low.toFixed(2)+"–"+estimate.high.toFixed(2)+
       " m. Offshore estimate only. Choose a height above for manual control."
     : history ? hourStamp(hour).replace("T"," ")+" UTC · Modeled wind and waves. Changing wind switches to Automatic."
@@ -1631,7 +1759,7 @@ function waveControls() {
     estimate?.weak ? "Poor wind match. Use measured waves or Manual for extremes." : "",
     estimate?.clipped ? "Wave bearing limited to the 87–167° sector." : "",
   ].filter(Boolean).join(" ");
-  el("wave-credit").hidden = !estimate;
+  el("wave-credit").hidden = !estimate || linkedLive;
   for(const id of ["sea-from","sea-period"]) el(id).closest("label").hidden = !!estimate;
   syncWaveMenu();
 }
@@ -1649,6 +1777,7 @@ function stepHour(next) {
   paint();
 }
 function bindWaves(changed) {
+  bindForecast(changed);
   el("wave-mode").onchange = e => { changeMode(e.target.value); changed(); };
   for(const [id,key] of [["wind-duration","duration"],["sw-height","swell"],
     ["sw-period","seconds"],["sw-from","bearing"]]) {
@@ -1680,12 +1809,20 @@ function bindWaves(changed) {
     hourTimer = requestAnimationFrame(advance);
   };
 }
-function editWind() {
-  if (waveMode==="history") changeMode("auto");
+function editFlow(name) {
+  if (name === "current") {
+    if (waveMode === "live") liveSettings.current = true;
+    return;
+  }
+  if (waveMode==="history" || waveMode==="live") {
+    const {wind_mps,wind_from} = driftWeather;
+    changeMode("auto");
+    Object.assign(driftWeather,{wind_mps,wind_from});
+  }
   else if (seaState.drone) changeMode("manual");
 }
 const bayHeight = () => 2 * run.wave.amplitude_m;
-const weatherKey = () => [preset,waveMode,hour,...Object.values(tuning),
+const weatherKey = () => [preset,waveMode,hour,forecastRevision,...Object.values(liveSettings),...Object.values(tuning),
   ...Object.values(driftWeather),...Object.values(seaState)].join();
 let flowed = "";
 function flowNote() {
@@ -1709,7 +1846,9 @@ function flowNote() {
       matWeight().loose_kg_m3) + " m³ on the net. Keep again to advance one more interval."
     : "Begin the next interval with the weed currently on the net. Afloat weed is excluded.";
   for (const [name, { steps, text }] of Object.entries(seaSteps)) {
-    el("sea-" + name).value = steps.indexOf(seaState[name]);
+    const idx = steps.indexOf(seaState[name]);
+    el("sea-" + name).value = idx>=0 ? idx : steps.reduce((a,v,i) =>
+      Math.abs(v-seaState[name]) < Math.abs(steps[a]-seaState[name]) ? i : a,0);
     el("sea-" + name + "-now").textContent = text(seaState[name]);
   }
   // Leave a number alone while it is being typed.
@@ -1774,7 +1913,7 @@ function bindRose(name, f, changed) {
     // The arrow follows the finger. Wind is named by where it comes from.
     const toward =
       (Math.atan2(x, -y) * 180) / Math.PI - roseTurn - (name === "wind" ? 180 : 0);
-    if (name === "wind") editWind();
+    editFlow(name);
     driftWeather[f.way] = (((5 * Math.round(toward / 5)) % 360) + 360) % 360;
     changed();
   });
@@ -1791,7 +1930,7 @@ function bindRose(name, f, changed) {
   );
   for (const button of rose.querySelectorAll("[data-nudge]"))
     button.onclick = () => {
-      if (name === "wind") editWind();
+      editFlow(name);
       const next = driftWeather[f.speed] + button.dataset.nudge * f.step;
       driftWeather[f.speed] = +clamp(next, 0, f.most).toFixed(2);
       changed();
@@ -1819,7 +1958,7 @@ function bindFlow() {
       ["way", f.way],
     ])
       el(name + "-" + part).oninput = (e) => {
-        if (name === "wind") editWind();
+        editFlow(name);
         driftWeather[key] = +e.target.value;
         changed();
       };
@@ -1828,6 +1967,7 @@ function bindFlow() {
     input.max = steps.length - 1;
     input.oninput = () => {
       if ((name === "period" || name === "from") && seaState.drone) changeMode("manual");
+      if (name === "level" && waveMode === "live") liveSettings.level = true;
       seaState[name] = steps[+input.value];
       changed();
     };
@@ -2366,6 +2506,11 @@ async function acceptBarrierCase(id, data) {
       el("extension-angle").max = extension.most;
       // The file holds a saved storm. Replace it before anything is shown.
       el("loading").querySelector("span").textContent = "Working out the currents…";
+      if (waveMode === "live") {
+        el("loading").querySelector("span").textContent = "Loading Open-Meteo forecasts…";
+        await startForecast();
+        if (id !== preset) return;
+      }
       flowed = "";
       flowNote();
       await settleWater();
@@ -2531,7 +2676,10 @@ function viewLink() {
     load: +stress,
     ...(driftRate > 1 && { drift: driftRate }),
     ...(extension && { ext: conditions().angle }),
-    ...(sargassum &&
+    ...(sargassum && waveMode==="live" && liveSettings.current && {
+      current: driftWeather.current_mps+","+driftWeather.current_to,
+    }),
+    ...(sargassum && waveMode!=="live" &&
       Object.values(driftWeather).join() !==
         Object.values(usualWeather).join() &&
       Object.fromEntries(
@@ -2541,6 +2689,11 @@ function viewLink() {
         ]),
       )),
     ...(sargassum && { waves:waveMode }),
+    ...(sargassum && waveMode==="live" && {
+      ahead: liveSettings.lead,
+      ...(liveSettings.current && { localCurrent:1 }),
+      ...(liveSettings.level && { localLevel:1 }),
+    }),
     ...(sargassum && waveMode==="history" && { hour:hourStamp(hour) }),
     ...(sargassum && waveMode==="auto" && {
       growth:[tuning.duration,tuning.trend,+tuning.custom,tuning.swell,tuning.seconds,tuning.bearing].join(),
@@ -2552,7 +2705,9 @@ function viewLink() {
     ...(sargassum && seaState.influx !== usualSea.influx && { influx: seaState.influx }),
     ...(sargassum &&
       Object.keys(seaSteps).some((k) => seaState[k] !== usualSea[k]) && {
-        sea: Object.keys(seaSteps).map((k) => seaState[k]).join(),
+        sea: Object.keys(seaSteps).map((k) => waveMode==="live" &&
+          (k==="period" || k==="from" || (k==="level" && !liveSettings.level))
+          ? usualSea[k] : seaState[k]).join(),
       }),
     ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
       ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),

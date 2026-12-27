@@ -2019,6 +2019,27 @@
         font-size: 12px;
         z-index: 5;
       }
+      #live-panel {
+        margin: 5px 0 9px;
+        font-variant-numeric: tabular-nums;
+        color: white;
+      }
+      #live-panel .row { display: flex; align-items: center; }
+      #live-panel button { background: #153b48; border-radius: 5px; padding: 6px 2px; color: var(--sea); }
+      #live-panel #live-refresh, #live-panel #live-restore { padding: 6px 9px; }
+      #live-panel #live-restore { margin-top: 6px; width: 100%; }
+      #live-panel #live-steps { display: grid; grid-template-columns: 1.25fr repeat(7, 1fr); gap: 3px; }
+      #live-panel #live-steps button { min-width: 0; font-size: 11px; }
+      #live-panel button[aria-pressed="true"] { color: var(--navy); background: var(--sea); }
+      #live-panel #live-status { color: var(--sea); }
+      #live-panel #live-alert { color: #ffbc7b; }
+      #live-panel #live-alert:empty { display: none; }
+      #live-values { display: grid; grid-template-columns: auto 1fr; gap: 5px; margin: 9px 0; }
+      #live-values dt { color: var(--dim); }
+      #live-values dd { margin: 0; text-align: right; }
+      #live-panel summary { cursor: pointer; margin-top: 5px; color: var(--sea); }
+      #drift #flow-open[data-feed="ok"] { color: var(--sea); border-color: var(--sea); }
+      #drift #flow-open[data-feed="warn"] { color: #ffbc7b; border-color: #ffbc7b; }
       #flow-panel #weather-hour {
         background: #102934;
         color: inherit;
@@ -2811,6 +2832,51 @@
               <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
             </button>
           </div>
+          <fieldset id="wave-source">
+            <legend>Weather source</legend>
+            <select id="wave-mode" aria-label="Weather source">
+              <option value="live">Live · Open-Meteo forecast</option>
+              <option value="auto">Automatic · follow wind</option>
+              <option value="manual">Manual · independent waves</option>
+              <option value="history">Historical · 2024–25</option>
+            </select>
+            <div id="live-panel" hidden>
+              <div class="row">
+                <b id="live-time"></b>
+                <button id="live-refresh">Refresh</button>
+              </div>
+              <input type="range" id="live-lead" min="0" max="72" step="1" aria-label="Hours ahead">
+              <div id="live-steps">
+                <button data-lead="0">Now</button><button data-lead="1">1h</button>
+                <button data-lead="3">3h</button><button data-lead="6">6h</button>
+                <button data-lead="12">12h</button><button data-lead="24">24h</button>
+                <button data-lead="48">48h</button><button data-lead="72">72h</button>
+              </div>
+              <p id="live-status" role="status"></p>
+              <p id="live-alert" role="alert"></p>
+              <dl id="live-values">
+                <dt>Wind from</dt><dd id="live-wind"></dd>
+                <dt>Waves from</dt><dd id="live-waves"></dd>
+                <dt>Swell from</dt><dd id="live-swell"></dd>
+                <dt>Current to</dt><dd id="live-current"></dd>
+                <dt>Level change</dt><dd id="live-level"></dd>
+              </dl>
+              <p id="live-credit">Akumal time · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecasts.
+                No beach sensor. Influx stays manual.</p>
+              <p>Model data from Météo-France, EU Copernicus Marine Service and
+                <a href="https://open-meteo.com/en/license" target="_blank" rel="noopener">forecast providers</a>.</p>
+              <details>
+                <summary>Sources and assumptions</summary>
+                <p>10 m wind near the bay. Gusts are shown for context. Total wave height already includes swell.
+                  Marine forecasts are offshore, about 11 km away. The barrier current uses a regional estimate including tides.
+                  Level change includes tides and uses the previous 24-hour mean. The chart datum offset is unknown.</p>
+                <p>Each hour uses your drift duration and starting stock. The replay keeps a 5 s cycle.
+                  Use the scenario peaks for comparison only. No breaking impacts or removal limits.</p>
+                <p>Wind edits switch to Automatic. Adjusting current or level overrides that input until you restore it.</p>
+              </details>
+              <button id="live-restore" hidden>Restore forecast current and level</button>
+            </div>
+          </fieldset>
           <fieldset>
             <legend>Wind, everywhere</legend>
             <label
@@ -2838,11 +2904,6 @@
           </fieldset>
           <fieldset id="coupling">
             <legend>Offshore waves</legend>
-            <select id="wave-mode" aria-label="Wave source">
-              <option value="auto">Automatic · follow wind</option>
-              <option value="manual">Manual · independent waves</option>
-              <option value="history">Historical · 2024–25</option>
-            </select>
             <div id="automatic">
               <select id="wind-trend" aria-label="Wind history">
                 <option value="rising">Developing from calm</option>
@@ -3616,7 +3677,9 @@
         at an assumed 3% of the wind speed. Inside the bay the solved local currents take over. Turn an arrow by dragging round its rose, and change its speed with − and +.
         <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
-        screen. Automatic waves use similar weather from 2024–25. Change wind
+        screen. Choose Live in Conditions for Open-Meteo wind and marine
+        forecasts for the current hour through 72 hours ahead. Adjusting a current
+        or water level overrides that forecast input. Automatic waves use similar weather from 2024–25. Change wind
         duration and trend or replace the background swell in Conditions.
         Select a fixed wave height for manual tests. Historical mode steps through
         individual UTC hours. Each scenario starts with the stock you set.

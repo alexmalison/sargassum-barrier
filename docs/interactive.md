@@ -64,13 +64,20 @@ The charted depths and seabed cover feed the bay's waves and currents, and the d
 
 ### Wind and waves
 
-Open **Conditions → Offshore waves** on the [whole barrier](../reports/three.html?waves=auto&view=bay).
+Open **Conditions → Weather source** on the [whole barrier](../reports/three.html?waves=auto&view=bay).
 
+- **[Live](../reports/three.html?waves=live&view=bay)** checks Open-Meteo every 15 minutes while the tab is visible. Select **Live** in the toolbar to open the weather panel. Slide from the current hour through +72 h or tap a shortcut. Times are local to Akumal. “Fetched” gives the time the browser received data. Shared links follow the selected number of hours ahead, so later visits can show a different forecast.
 - **Automatic** uses current wind speed and direction, a 1–48 hour history and a developing, steady or easing trend. The middle 80% of similar offshore model hours illustrates spread. Poor matches are flagged. Use the swell menu to replace background swell with your own height, period and bearing.
 - **Manual** keeps wind and waves independent. Picking a numeric height in the header or a specific saved case enters this mode. The first height option returns to automatic. Legacy case links keep their reference waves.
 - **Historical** loads paired offshore hours. Try the [June storm](../reports/three.html?waves=history&hour=2024-06-18T03:00&view=bay&ext=-25), choose a whole hour in UTC or play through consecutive hours. Wind edits leave the archive. Play stops if a wave direction falls outside the solver sector. Each hour stands alone with the selected current, drift duration and starting stock. Playback does not evolve the inventory from hour to hour.
 
 The reported Hs is the significant height at the seaward boundary. The solver estimates waves at the barrier from it. The separate animated replay uses the same input height in a regular five-second cycle. Link sharing preserves wave mode, wind history, custom swell and the selected archive hour as applicable. See the [weather-weighted angle comparison](../reports/angle-study/weather.html).
+
+### Using forecast conditions
+
+Live uses model forecasts. The beach station is not connected. Set incoming sargassum yourself. Adjust the current or water level to use a local measurement across forecast hours. **Restore forecast current and level** clears both overrides. Editing wind switches to Automatic. Choosing a fixed wave height switches to Manual.
+
+**Cached** means a refresh failed and the last forecast is less than an hour old. **No feed** means the selected hour is missing, expired or outside the supported range. The viewer then uses reference conditions and any manual overrides. Open the weather panel for details and **Refresh** to try again. Compare loads only after checking the source and warnings. The forecasts cannot establish when to remove the barrier.
 
 ### Wave breaking and component warnings
 

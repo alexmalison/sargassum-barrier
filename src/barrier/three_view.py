@@ -262,7 +262,8 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         ),
         "__THREE_SEA__": (VIEW / "sea.js").read_text(encoding="utf-8"),
         "__THREE_VIEWER__": "\n".join(
-            (VIEW / name).read_text(encoding="utf-8") for name in ("breakers.js", "viewer.js")
+            (VIEW / name).read_text(encoding="utf-8")
+            for name in ("forecast.js", "breakers.js", "viewer.js")
         ),
     }
     wind = json.loads(Path("data/metocean/2024-25-era5.json").read_text())["hourly"]
