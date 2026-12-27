@@ -1,0 +1,27 @@
+{
+  "source": "IMG_2480.JPG",
+  "sha256": "52435dc39611daf144ad776bc1bef28f56b4b4c29ca1b0cb4a64a6fbd081583c",
+  "camera": "Fortuna PLAYA",
+  "camera_timestamp": "2026-02-28T12:14:56",
+  "assumed_utc_offset": "-05:00",
+  "camera_clock_verified": false,
+  "camera_heading_deg_reported": 135,
+  "north_reference": null,
+  "image_size_px": [
+    2000,
+    1500
+  ],
+  "offshore_search_box_xyxy_px": [
+    1400,
+    390,
+    1830,
+    470
+  ],
+  "method": "Approximate search window in the original frame, left/top/right/bottom from upper left. Excludes the separate brown material at the beach. No position, area or distance inferred.",
+  "owner_report": "The offshore patch on the right recurs under certain wind and current conditions and appears stationary when present.",
+  "single_frame_limits": "Individual mat motion, persistence, duration and cause are unknown.",
+  "archives": {
+    "wind": "https://archive-api.open-meteo.com/v1/archive?latitude=20.4027&longitude=-87.3042&start_date=2026-02-28&end_date=2026-02-28&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&cell_selection=sea&timezone=UTC",
+    "sea": "https://marine-api.open-meteo.com/v1/marine?latitude=20.40&longitude=-87.21&start_date=2026-02-28&end_date=2026-02-28&hourly=wave_height,wave_period,wave_direction,ocean_current_velocity,ocean_current_direction,sea_level_height_msl&cell_selection=sea&timezone=UTC"
+  }
+}

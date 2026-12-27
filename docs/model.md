@@ -248,6 +248,22 @@ The offshore surface current (km/h divided by 3.6, bearing towards) stands in fo
 
 Wind speed above 25 m/s, height above 5 m, periods outside 2–20 s or wave bearings outside 67–187° make an hour unavailable. Within 20° of the solver sector, outlying bearings are limited to 87–167° with a warning. The 20° tolerance is an assumption. Missing or invalid inputs are never interpreted as calm weather. If the current exceeds 2 m/s, the absolute level change exceeds 0.30 m, or either calculation lacks data, that input falls back to its previous setting with a warning. Missing wind or wave inputs revert the scenario to reference conditions. Loads remain illustrative and have no validated failure or removal threshold.
 
+### HMB Fortuna wind observations
+
+The station owner places [HMB Fortuna, Akumal](https://ambientweather.net/dashboard/07445adc3bf5a93ff511f0edaf26471b) near the midpoint of the bay’s shoreline, approximately 15 m from the waterline. The reported sensor height is about 5 m. The height reference remains unconfirmed.
+
+The owner reports open exposure toward the sea except for one palm to the right when facing offshore. The owner identifies the camera heading in the annotated Fortuna PLAYA photograph (IMG_2480.JPG, camera date 28 February 2026) as southeast (135°). The north reference is unspecified. The marked station is near the left edge of the frame. The camera heading alone cannot establish the palm’s compass bearing or angular width from the sensor. Winds arriving through the crown may be disturbed. No directions have been excluded or corrected.
+
+Live mode still uses Open-Meteo wind at 10 m. Keep station observations at their measured height and compare simultaneous wind speeds and directions by sector. [Wind height adjustments](https://www.ndbc.noaa.gov/faq/adjust_wind.shtml) depend on exposure and atmospheric conditions. No fixed multiplier has been applied. Use the [field checks](field-plan.md#hmb-fortuna-wind-exposure) to assess whether readings represent wind at the barrier.
+
+### Recurring offshore patch at Fortuna
+
+The owner reports that a patch sometimes remains in the same place on the right of the seaward view under certain wind and current conditions. The [28 February 2026 record](../data/site/fortuna-2026-02-28.json) identifies the offshore streak separately from the brown material at the waterline. The single image establishes presence only. Its position relative to the reef and barrier is unknown.
+
+Assuming the camera read Akumal time, 12:14:56 corresponds to 17:14:56 UTC. At the nearest hour the [archived model fields](../data/README.md#fortuna-offshore-patch) give 10 m wind of 4.14 m/s from 137° and surface current of 1.0 km/h toward 31°. The current grid point is about 11 km offshore. The viewer adds 3% of the downwind velocity to that current. For a freely drifting mat in the uniform offshore region this gives 0.334 m/s toward 010°, or about 200 m in ten minutes if steady. The adjacent hours give 203 m and 198 m. Run `direnv exec . node scripts/fortuna_patch.cjs` to repeat this check.
+
+The same rule gives zero drift with a hypothetical current of 0.124 m/s toward 137°. Applying that current everywhere would stop the entire offshore supply. It cannot explain localized retention alongside moving mats. Alternatively, a persistent outline could form where floating material collects and leaves continuously. [Track the patch and its contents separately](field-plan.md#fortuna-offshore-patch) before fitting spatially varying currents or changing the extension study. This check leaves the flow, barrier and load calculations unchanged.
+
 ### Weather-weighted extension study
 
 Run `direnv exec . just season-study` to regenerate the [interactive report](../reports/angle-study/weather.html) and the [case table](../reports/angle-study/weather-cases.csv). Each selected hour uses its original paired wind and waves directly, independent of the automatic estimate. Group the eligible hours into Hs bands below 0.6, 0.6–1, 1–1.5, 1.5–2 and at least 2 m. Use 5, 10, 9, 5 and 3 representatives respectively. Within each band, iteratively assign to the nearest representative and use the actual hour closest to each cluster mean. Distance scales are 0.25 m height, 1.25 s period, 20° incoming bearing and 3 m/s per wind component. The initial seeds start at the first hour and repeatedly select the most distant hour from the existing set. Cluster size sets the weather weight. No estimate of year-to-year variability is implied.

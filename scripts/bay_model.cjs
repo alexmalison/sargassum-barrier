@@ -22,11 +22,11 @@ const surveyed = new Function("chart", "const {x0,y0,nx,ny,step,height}=chart," 
 const b = site.frame.grid_bearing_deg * Math.PI / 180;
 const north = { x: Math.cos(b), z: -Math.sin(b) };
 const { createDrift, seaState, driftWeather, localFlow, bayCurrents, liveLayout, scenarioPeaks,
-  bearing, reachAxes, arrivedFraction } = new Function("droneSurvey",
+  bearing, reachAxes, driftVelocity, arrivedFraction } = new Function("droneSurvey",
   ["loads", "buildup", "transport", "currents", "sargassum"].map(js).join("\n") +
   js("live").split("const liveSource")[0] +
   "const matSolver={heldMat,netCells,buildUp};return {createDrift,seaState,driftWeather,localFlow," +
-  "bayCurrents,liveLayout,scenarioPeaks,bearing,reachAxes,arrivedFraction};")({ pattern });
+  "bayCurrents,liveLayout,scenarioPeaks,bearing,reachAxes,driftVelocity,arrivedFraction};")({ pattern });
 const layout = angle => liveLayout(saved, "optimized", angle);
 const drift = createDrift(run, { north, surveyed }, { line: saved.posts, layout });
 const arm = angle => {
@@ -50,4 +50,4 @@ function check(angle = null, bare = false) {
   return result;
 }
 module.exports = { site, saved, run, archive, pattern, surveyed, north, driftWeather, seaState, layout,
-  arm, drift, water, check, localFlow, scenarioPeaks, reachAxes, bearing, arrivedFraction };
+  arm, drift, water, check, localFlow, scenarioPeaks, reachAxes, bearing, driftVelocity, arrivedFraction };

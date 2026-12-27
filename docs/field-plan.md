@@ -10,6 +10,22 @@ Collect simultaneous water level, surface velocity and tracks of real mats. The 
 4. **Quantify supply.** At a fixed upstream transect record mat speed, covered width, patch area, thickness and representative drained wet kg per m² using the same drainage procedure. Repeat photos of the held band every 10 m of net. Log collection, cleaning and beach deposition by section and time. A count of small fragments and a count of large rafts represent different amounts.
 5. **Record forcing.** Collect concurrent local wind speed, gusts, height and direction, significant wave height, period, wave direction and breaking location on both sides of the reef. Keep raw wave bursts and the instrument's period convention. Give wind and wave directions **from** and current direction **towards**, in degrees clockwise from true north. Synchronize everything to UTC.
 
+### HMB Fortuna wind exposure
+
+The Fortuna PLAYA camera faces southeast (135°). The owner reports one palm to the right when facing out to sea. From near the wind sensor, record the compass bearings to the left and right edges of the palm crown. Indicate true or magnetic north. Estimate the distance to the trunk and whether the fronds reach above the sensor. Confirm what the [reported 5 m height](model.md#hmb-fortuna-wind-observations) is measured from.
+
+After converting bearings to true north, flag winds **from** the crown’s direction for comparison with winds from clear sectors. Keep the original readings. Check for repeatable changes in speed, direction or gusts before applying any correction.
+
+If a second wind sensor is available at the barrier, compare simultaneous readings over the same averaging intervals. Record both mounting heights. Check speed and direction differences separately for winds arriving over water and winds arriving over land. Keep gusts separate from mean speeds.
+
+### Fortuna offshore patch
+
+When the offshore streak on the right reappears, save a continuous 20–30 minute clip with the Fortuna camera fixed. Include formation or dispersal if possible. Verify the camera time against local time and keep a comparable clip when the patch is absent. Preserve the original resolution and zoom.
+
+1. Check for camera motion against fixed landmarks. Mark both patch ends and the center once a minute, separately from the weed at the waterline.
+2. Follow a few recognizable clumps inside and just outside the patch every 5–10 seconds. Note whether they stay, cross the patch or leave along its edge. End a track if the clump becomes unrecognizable. Use image coordinates until landmarks or a simultaneous georeferenced drone view establish a scale on the water.
+3. Match the clips to local wind, current on both sides of the patch if available, tide stage and reef breaking. Note when material leaves and which way it travels relative to the planned extension. Compare with the [uniform drift check](model.md#recurring-offshore-patch-at-fortuna).
+
 ## Second priority — what carries the load?
 
 Use the [field register](../data/templates/README.md) to distinguish a surface GPS mark from a verified bottom anchor. Verify the as-installed chain and rope lengths, pretensions, seabed and anchor type, buoy displacement, bridle lengths, net condition, repairs, abrasion and wet force–extension curves. Obtain documented working limits and directional holding tests for the actual installation.
