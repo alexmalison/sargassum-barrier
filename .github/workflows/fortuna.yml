@@ -1,0 +1,48 @@
+name: HMB Fortuna wind
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3-58/5 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fortuna.yml', 'scripts/fortuna_wind.cjs']
+
+concurrency: fortuna-observation
+permissions:
+  contents: write
+
+jobs:
+  wind:
+    if: github.ref == 'refs/heads/main' && github.repository == 'alexmalison/sargassum-barrier'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment:
+      name: fortuna
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/fortuna_wind.cjs
+      - name: Read station wind only
+        env:
+          AMBIENT_API_KEY: ${{ secrets.AMBIENT_API_KEY }}
+          AMBIENT_APPLICATION_KEY: ${{ secrets.AMBIENT_APPLICATION_KEY }}
+        run: node scripts/fortuna_wind.cjs
+      - name: Update the single-file snapshot without rebuilding Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s wind.json || exit 0
+          ref=refs/heads/fortuna-wind
+          previous=$(git ls-remote origin "$ref" | cut -f1)
+          if [[ -n "$previous" ]]; then
+            git fetch --depth=1 origin "$ref"
+            test "$(git ls-tree --name-only "$previous")" = wind.json
+            if git show "$previous:wind.json" | cmp -s wind.json -; then exit 0; fi
+          fi
+          # One snapshot, independent of the site and its history.
+          blob=$(git hash-object -w wind.json)
+          tree=$(printf '100644 blob %s\twind.json\n' "$blob" | git mktree)
+          commit=$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -m "HMB Fortuna wind observation")
+          git push --force-with-lease="$ref:$previous" origin "$commit:$ref"
