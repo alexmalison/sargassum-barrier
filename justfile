@@ -164,6 +164,7 @@ verify-three:
     node scripts/check_breakers.cjs
     node scripts/check_weather.cjs
     node scripts/check_forecast.cjs
+    node scripts/check_fortuna.cjs
     node --check scripts/season_report.cjs
     bash -n scripts/season_study.sh
     node scripts/check_transport.cjs

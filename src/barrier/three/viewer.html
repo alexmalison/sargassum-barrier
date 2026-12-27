@@ -2032,6 +2032,12 @@
       #live-panel #live-steps button { min-width: 0; font-size: 11px; }
       #live-panel button[aria-pressed="true"] { color: var(--navy); background: var(--sea); }
       #live-panel #live-status { color: var(--sea); }
+      #wind-observation { border-top: 1px solid #ffffff33; margin-top: 9px; padding-top: 6px; }
+      #wind-observation #wind-source { color: var(--sea); }
+      #wind-observation #wind-compare { padding: 5px 8px; font-size: 11px; }
+      #wind-observation #wind-source-note { margin: 4px 0 0; }
+      #wind-observation #wind-source-note.wind-fallback { color: #ffbc7b; }
+      #live-values dd#wind-alternative { color: var(--dim); grid-column: span 2; font-size: 11px; }
       #live-panel #live-alert { color: #ffbc7b; }
       #live-panel #live-alert:empty { display: none; }
       #live-values { display: grid; grid-template-columns: auto 1fr; gap: 5px; margin: 9px 0; }
@@ -2835,7 +2841,7 @@
           <fieldset id="wave-source">
             <legend>Weather source</legend>
             <select id="wave-mode" aria-label="Weather source">
-              <option value="live">Live · Open-Meteo forecast</option>
+              <option value="live">Live · HMB Fortuna + forecast</option>
               <option value="auto">Automatic · follow wind</option>
               <option value="manual">Manual · independent waves</option>
               <option value="history">Historical · 2024–25</option>
@@ -2852,22 +2858,34 @@
                 <button data-lead="12">12h</button><button data-lead="24">24h</button>
                 <button data-lead="48">48h</button><button data-lead="72">72h</button>
               </div>
-              <p id="live-status" role="status"></p>
+              <div id="wind-observation">
+                <div class="row">
+                  <b id="wind-source"></b>
+                  <button id="wind-compare" hidden>Use forecast</button>
+                </div>
+                <p id="wind-source-note" role="status"></p>
+              </div>
               <p id="live-alert" role="alert"></p>
               <dl id="live-values">
                 <dt>Wind from</dt><dd id="live-wind"></dd>
+                <dd id="wind-alternative" hidden></dd>
                 <dt>Waves from</dt><dd id="live-waves"></dd>
                 <dt>Swell from</dt><dd id="live-swell"></dd>
                 <dt>Current to</dt><dd id="live-current"></dd>
                 <dt>Level change</dt><dd id="live-level"></dd>
               </dl>
-              <p id="live-credit">Akumal time · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecasts.
-                No beach sensor. Influx stays manual.</p>
+              <p id="live-status" role="status"></p>
+              <p id="live-credit">Akumal time · <a href="https://ambientweather.net/dashboard/07445adc3bf5a93ff511f0edaf26471b" target="_blank" rel="noopener">HMB Fortuna</a> via Ambient Weather ·
+                <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> forecasts.
+                Influx stays manual.</p>
               <p>Model data from Météo-France, EU Copernicus Marine Service and
                 <a href="https://open-meteo.com/en/license" target="_blank" rel="noopener">forecast providers</a>.</p>
               <details>
                 <summary>Sources and assumptions</summary>
-                <p>10 m wind near the bay. Gusts are shown for context. Total wave height already includes swell.
+                <p>Now uses the beach station at about 5 m without height correction. A nearby palm may affect some directions.
+                  The station feed is checked every 2 minutes. At 15 minutes old the reading expires.
+                  Future hours and fallback use 10 m forecast wind. Gusts are shown for context.</p>
+                <p>Total wave height already includes swell.
                   Marine forecasts are offshore, about 11 km away. The barrier current uses a regional estimate including tides.
                   Level change includes tides and uses the previous 24-hour mean. The chart datum offset is unknown.</p>
                 <p>Each hour uses your drift duration and starting stock. The replay keeps a 5 s cycle.
@@ -3677,8 +3695,8 @@
         at an assumed 3% of the wind speed. Inside the bay the solved local currents take over. Turn an arrow by dragging round its rose, and change its speed with − and +.
         <b>Conditions</b> sets the speed and direction of both, and
         the two roses show them, with each arrow pointing the way it flows on
-        screen. Choose Live in Conditions for Open-Meteo wind and marine
-        forecasts for the current hour through 72 hours ahead. Adjusting a current
+        screen. Choose Live in Conditions for HMB Fortuna wind now and
+        Open-Meteo forecasts through 72 hours ahead. Adjusting a current
         or water level overrides that forecast input. Automatic waves use similar weather from 2024–25. Change wind
         duration and trend or replace the background swell in Conditions.
         Select a fixed wave height for manual tests. Historical mode steps through

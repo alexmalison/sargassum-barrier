@@ -962,7 +962,14 @@ async function whole(page) {
 
 async function liveForecast(page) {
   const { feed } = require("./check_forecast.cjs");
-  let failed = false, calls = 0;
+  let failed = false, calls = 0, stationCalls = 0, age = 0;
+  await page.route("https://raw.githubusercontent.com/**/fortuna-wind/wind.json*", route => {
+    stationCalls++;
+    return route.fulfill({
+      headers: {"access-control-allow-origin":"*"},
+      json: {observed_ms:Date.now()-age, speed_mps:2.51, from_deg:128, gust_mps:4.3},
+    });
+  });
   await page.route("https://*.open-meteo.com/**", route => {
     calls++;
     return route.fulfill({
@@ -974,16 +981,30 @@ async function liveForecast(page) {
   const base = url.split("?")[0]+"?view=bay&ext=-25";
   await open(page,base);
   assert.equal(calls,0);
+  assert.equal(stationCalls,0);
   await page.click("#flow-open");
   await page.selectOption("#wave-mode","live");
-  await page.waitForFunction(()=>el("flow-open").textContent==="Live");
+  await page.waitForFunction(()=>estimate?.observed && el("flow-open").textContent==="Live");
   await ready(page);
+  assert.equal(stationCalls,1);
+  assert.match(await page.innerText("#wind-source"),/HMB Fortuna/);
+  assert.deepEqual(await page.evaluate(()=>[driftWeather.wind_mps,driftWeather.wind_from,
+    estimate.gust,bayHeight()]),[2.51,128,4.3,1.2]);
+  await page.click("#wind-compare");
+  await ready(page);
+  assert.match(await page.evaluate(()=>viewLink()),/modelWind=1/);
   assert.deepEqual(await page.evaluate(()=>[bayHeight(),driftWeather.wind_mps,
     driftWeather.current_to,seaState.level,seaState.period]),[1.2,7,27,0.08,7]);
+  await page.click("#wind-compare");
+  await ready(page);
+  assert.equal(await page.evaluate(()=>driftWeather.wind_mps),2.51);
   const power = await page.evaluate(()=>bay.flow().barrier.power);
   await page.click("[data-lead='72']");
   await ready(page);
   assert.equal(await page.evaluate(()=>bayHeight()),1.8);
+  assert.equal(await page.evaluate(()=>driftWeather.wind_mps),7);
+  assert(await page.isHidden("#wind-compare"));
+  assert.equal(stationCalls,1);
   assert.notEqual(await page.evaluate(()=>bay.flow().barrier.power),power);
   assert.equal(calls,2);
   await page.locator("#current-speed").press("ArrowRight");
@@ -1002,6 +1023,7 @@ async function liveForecast(page) {
   await page.click("#live-refresh");
   await page.waitForFunction(()=>el("flow-open").textContent.includes("Cached"));
   assert.equal(await page.evaluate(()=>bayHeight()),1.8);
+  age = 16*60000;
   await open(page,base+"&waves=live");
   assert.match(await page.innerText("#flow-open"),/No feed/);
   assert(await page.isHidden("#live-values"));
@@ -1009,6 +1031,12 @@ async function liveForecast(page) {
   await page.click("#flow-open");
   await page.click("#live-refresh");
   await page.waitForFunction(()=>el("flow-open").textContent==="Live");
+  await ready(page);
+  assert.match(await page.innerText("#wind-source-note"),/expired/);
+  assert.equal(await page.evaluate(()=>driftWeather.wind_mps),7);
+  age = 0;
+  await page.click("#live-refresh");
+  await page.waitForFunction(()=>driftWeather.wind_mps===2.51);
   await ready(page);
   await page.selectOption("#wave-mode","manual");
   await ready(page);

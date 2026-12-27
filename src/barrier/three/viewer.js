@@ -172,7 +172,7 @@ function syncWaveMenu() {
       const info = catalog[option.value];
       if (info?.height == null) continue;
       const source = waveMode === "live"
-        ? (forecast.state(liveSettings.lead).point ? "Open-Meteo" : "Reference")
+        ? (estimate?.observed ? "HMB Fortuna" : forecast.state(liveSettings.lead).point ? "Open-Meteo" : "Reference")
         : waveMode === "auto" ? "Automatic" : seaState.drone ? "April" : "Historical";
       const label = linked && option.value === preset
         ? info.title.split(" · ").slice(0,2).join(" · ") + " · " + source
@@ -1581,14 +1581,20 @@ let manualPeriod = seaState.period, manualFrom = seaState.from;
 // chosen lead from the current hour and carries only deliberate overrides.
 const liveSettings = {
   lead: clamp(Math.round(Number(query.get("ahead")) || 0), 0, 72),
+  modelWind: query.get("modelWind")==="1",
   current: query.get("localCurrent")==="1", level: query.get("localLevel")==="1",
 };
 let beforeLive = null, liveTimer = null, forecastRevision = 0;
-const forecast = forecastClient(() => {
+function weatherChanged() {
   if (waveMode !== "live") return;
   forecastRevision++;
   if (sargassum && !busy) paint();
-});
+}
+const forecast = forecastClient(weatherChanged);
+const fortuna = fortunaClient(weatherChanged);
+function refreshWeather(force = false) {
+  return Promise.all([forecast.refresh(force), fortuna.refresh(force)]);
+}
 function startForecast() {
   if (liveTimer !== null) return;
   beforeLive = { current_mps:driftWeather.current_mps, current_to:driftWeather.current_to,
@@ -1598,15 +1604,16 @@ function startForecast() {
     if (waveMode !== "live" || document.hidden) return;
     forecastRevision++;
     if (!busy) paint();
-    forecast.refresh(force);
+    refreshWeather(force);
   }
   liveTimer = setInterval(()=>update(),60000);
-  return forecast.refresh();
+  return refreshWeather();
 }
 function endForecast() {
   clearInterval(liveTimer);
   liveTimer = null;
   forecast.stop();
+  fortuna.stop();
   if (beforeLive) {
     if (!liveSettings.current) {
       driftWeather.current_mps = beforeLive.current_mps;
@@ -1627,7 +1634,29 @@ function liveSourceLabel(state) {
 function showForecast() {
   const { lead, current, level } = liveSettings;
   const state = forecast.state(lead);
-  const { point:p, fetched, failed, loading, target } = state;
+  const { point:marine, fetched, failed, loading, target } = state;
+  const { wind, last, loading:checking } = fortuna.state();
+  const local = !lead && !liveSettings.modelWind && wind;
+  // Preserve the model frame for comparison and all future forecast hours.
+  const p = marine && local ? {...marine, ...local} : marine;
+  const windTime = last ? forecastTimes.format(last) : "";
+  const active = local && marine;
+  el("wind-compare").hidden = !!lead || !wind || !marine;
+  el("wind-compare").textContent = active ? "Use forecast" : "Use station";
+  el("wind-source").textContent = !marine ? "Reference wind" :
+    active ? "HMB Fortuna · ~5 m" : "Open-Meteo · 10 m";
+  el("wind-source-note").textContent = !marine ? "" : lead ? "Forecast wind · future hour" :
+    active ? "Observed "+windTime+" · "+Math.max(0, Math.floor((Date.now()-wind.observed)/60000))+" min ago" :
+    wind ? "Station override off · observed "+windTime :
+    last ? "Station expired · last reading "+windTime :
+    checking ? "Checking HMB Fortuna…" : "Station unavailable · using forecast";
+  el("wind-source-note").classList.toggle("wind-fallback", !!marine && !lead && !wind && !checking);
+  el("wind-alternative").hidden = !marine || !!lead || !wind;
+  if (marine && wind && !lead) {
+    const alt = active ? marine : wind;
+    el("wind-alternative").textContent = (active ? "Forecast" : "HMB Fortuna")+" · "+
+      (alt.speed ? alt.direction+"° · "+alt.speed+" m/s" : "Calm");
+  }
   const issues = [];
   if (!current) {
     driftWeather.current_mps = p?.current?.speed ?? beforeLive.current_mps;
@@ -1640,10 +1669,10 @@ function showForecast() {
   for (const b of el("live-steps").children)
     b.setAttribute("aria-pressed",String(Number(b.dataset.lead)===lead));
   el("live-time").textContent = (lead ? "+"+lead+" h" : "Now")+" · "+forecastTimes.format(target)+" Akumal";
-  el("live-refresh").disabled = loading;
-  el("live-refresh").textContent = loading ? "Fetching…" : "Refresh";
+  el("live-refresh").disabled = loading || checking;
+  el("live-refresh").textContent = loading || checking ? "Fetching…" : "Refresh";
   el("live-status").textContent = fetched
-    ? "Fetched "+forecastTimes.format(fetched)+" · checks every 15 min"
+    ? "Forecast fetched "+forecastTimes.format(fetched)+" · 15 min checks"
     : loading ? "Fetching wind and marine forecasts…" : "No forecast received.";
   el("live-restore").hidden = !(current || level);
   el("live-values").hidden = !p;
@@ -1652,7 +1681,8 @@ function showForecast() {
       "Hour missing or beyond the model range.")+" Showing reference inputs only.");
   } else {
     const show = (n, suffix) => n === null ? "—" : n+suffix;
-    el("live-wind").textContent = p.direction+"° · "+p.speed+" m/s · gust "+show(p.gust," m/s");
+    el("live-wind").textContent = (p.speed ? p.direction+"° · "+p.speed+" m/s" : "Calm · 0 m/s")+
+      " · gust "+show(p.gust," m/s");
     el("live-waves").textContent = p.raw+"° · "+p.height+" m · "+p.period+" s";
     el("live-swell").textContent = [show(p.swellFrom,"°"),show(p.swell," m"),show(p.swellPeriod," s")].join(" · ");
     el("live-current").textContent = Math.round(driftWeather.current_to)+"° · "+
@@ -1668,7 +1698,8 @@ function showForecast() {
   el("flow-open").textContent = (lead && label.startsWith("+") ? "Live " : "")+label+
     (current || level ? " + manual" : "") + (issues.length && !loading ? " ⚠" : "");
   el("flow-open").dataset.feed = issues.length ? "warn" : "ok";
-  el("flow-open").title = "Conditions · "+el("live-time").textContent+" · "+issues.join(" ");
+  el("flow-open").title = "Conditions · "+el("live-time").textContent+" · "+
+    el("wind-source").textContent+" · "+issues.join(" ");
   return p || beforeLive;
 }
 function bindForecast(changed) {
@@ -1678,7 +1709,11 @@ function bindForecast(changed) {
   };
   el("live-lead").oninput = e => select(+e.target.value);
   for (const b of el("live-steps").children) b.onclick = () => select(+b.dataset.lead);
-  el("live-refresh").onclick = () => forecast.refresh(true);
+  el("live-refresh").onclick = () => refreshWeather(true);
+  el("wind-compare").onclick = () => {
+    liveSettings.modelWind = !liveSettings.modelWind;
+    changed();
+  };
   el("live-restore").onclick = () => {
     liveSettings.current = liveSettings.level = false;
     changed();
@@ -1687,7 +1722,7 @@ function bindForecast(changed) {
     if (!document.hidden && waveMode==="live" && sargassum) {
       forecastRevision++;
       changed();
-      forecast.refresh();
+      refreshWeather();
     }
   });
 }
@@ -1748,7 +1783,7 @@ function waveControls() {
   el("sea-estimate").textContent = "Hs "+height.toFixed(2)+" m · "+seaState.period+" s · "+
     (seaState.from ? "from "+seaState.from+"°" : "shoreward");
   el("estimate-detail").textContent = linkedLive
-    ? "Wind and waves from the selected forecast hour when available. Each hour is a separate scenario."
+    ? "Each hour is a separate scenario. The Now setting uses fresh station wind when available."
     : automatic
     ? "Middle 80% of 100 similar hours, "+estimate.low.toFixed(2)+"–"+estimate.high.toFixed(2)+
       " m. Offshore estimate only. Choose a height above for manual control."
@@ -2507,7 +2542,7 @@ async function acceptBarrierCase(id, data) {
       // The file holds a saved storm. Replace it before anything is shown.
       el("loading").querySelector("span").textContent = "Working out the currents…";
       if (waveMode === "live") {
-        el("loading").querySelector("span").textContent = "Loading Open-Meteo forecasts…";
+        el("loading").querySelector("span").textContent = "Checking HMB Fortuna and Open-Meteo…";
         await startForecast();
         if (id !== preset) return;
       }
@@ -2691,6 +2726,7 @@ function viewLink() {
     ...(sargassum && { waves:waveMode }),
     ...(sargassum && waveMode==="live" && {
       ahead: liveSettings.lead,
+      ...(liveSettings.modelWind && { modelWind:1 }),
       ...(liveSettings.current && { localCurrent:1 }),
       ...(liveSettings.level && { localLevel:1 }),
     }),

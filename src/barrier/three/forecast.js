@@ -123,3 +123,60 @@ function forecastClient(onChange, get = fetch, clock = Date.now) {
   }
   return { state, refresh, stop };
 }
+
+// The public station snapshot contains only wind and its observation time.
+// Use the sampling time, never a cache timestamp, to decide whether to use it.
+const fortunaURL = "https://raw.githubusercontent.com/alexmalison/sargassum-barrier/fortuna-wind/wind.json";
+const fortunaLifetime = 15 * 60000;
+function fortunaWind(sample, now) {
+  const {observed_ms:t, speed_mps:speed, from_deg:direction, gust_mps:gust} = sample ?? {};
+  if (!Number.isSafeInteger(t) || t > now + 60000 || now - t >= fortunaLifetime ||
+      !Number.isFinite(speed) || speed < 0 || speed > 25 ||
+      !Number.isFinite(direction) || direction < 0 || direction >= 360) return null;
+  return {observed:t, speed, direction,
+    gust:Number.isFinite(gust) && gust >= 0 && gust <= 120 ? gust : null};
+}
+
+function fortunaClient(onChange, get = fetch, clock = Date.now) {
+  let sample = null, checked = 0, request = null, expiry = null;
+  function stop() {
+    clearTimeout(expiry);
+    request?.abort();
+    request = null;
+    sample = null;
+    checked = 0;
+  }
+  function state() {
+    return { wind:fortunaWind(sample, clock()), last:sample?.observed_ms, loading:!!request };
+  }
+  async function refresh(force = false) {
+    const now = clock();
+    if (request || (!force && checked && now >= checked && now - checked < 120000)) return;
+    checked = now;
+    const controller = request = new AbortController();
+    const timer = setTimeout(()=>controller.abort(), 5000);
+    try {
+      const response = await get(fortunaURL+"?v="+Math.floor(now/60000), {
+        signal:controller.signal, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer",
+      });
+      if (!response.ok) return;
+      const next = await response.json();
+      if (request !== controller || !Number.isSafeInteger(next?.observed_ms) ||
+          next.observed_ms > clock()+60000 || next.observed_ms < (sample?.observed_ms ?? 0)) return;
+      if (!fortunaWind(next,clock()) && clock()-next.observed_ms < fortunaLifetime) return;
+      sample = next;
+      clearTimeout(expiry);
+      const remaining = sample.observed_ms + fortunaLifetime - clock();
+      if (remaining > 0) expiry = setTimeout(onChange, remaining+1);
+    } catch {
+      // A failed poll never extends the lifetime of an earlier observation.
+    } finally {
+      clearTimeout(timer);
+      if (request === controller) {
+        request = null;
+        onChange();
+      }
+    }
+  }
+  return { state, refresh, stop };
+}
